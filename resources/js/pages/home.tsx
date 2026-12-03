@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 
 import { Cta } from '@/features/landing/components/cta';
+import { Faq } from '@/features/landing/components/faq';
 import { Features } from '@/features/landing/components/features';
 import { Footer } from '@/features/landing/components/footer';
 import { Header } from '@/features/landing/components/header';
@@ -30,6 +31,7 @@ export default function LandingPage() {
                 <Hero />
                 <Steps />
                 <Features />
+                <Faq />
                 <Cta />
             </main>
             <Footer />

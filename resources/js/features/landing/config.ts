@@ -15,4 +15,5 @@ export const contactHref = `mailto:${legalContactEmail}`;
 export const sections = {
     howItWorks: 'cara-kerja',
     features: 'fitur',
+    faq: 'faq',
 };

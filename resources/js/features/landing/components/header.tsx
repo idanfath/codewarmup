@@ -19,6 +19,7 @@ import { sections } from '../config';
 const navLinks = [
     { label: 'Cara kerja', href: `#${sections.howItWorks}` },
     { label: 'Fitur', href: `#${sections.features}` },
+    { label: 'FAQ', href: `#${sections.faq}` },
 ];
 
 export function Header() {

@@ -14,6 +14,7 @@ const columns: FooterColumn[] = [
         links: [
             { label: 'Cara kerja', href: `#${sections.howItWorks}` },
             { label: 'Fitur', href: `#${sections.features}` },
+            { label: 'FAQ', href: `#${sections.faq}` },
             { label: 'Mulai pemanasan', href: register.url(), internal: true },
         ],
     },
