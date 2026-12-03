@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AppController;
+use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +44,8 @@ Route::middleware(['auth', 'verified'])
     ->name('app.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/soal', [ProblemController::class, 'index'])->name('problems.index');
+        Route::patch('/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
         Route::get('/user', [AppController::class, 'user'])->name('user');
 
         Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
@@ -57,4 +61,8 @@ Route::middleware(['auth', 'verified'])
         Route::put('/account/password', [AccountController::class, 'updatePassword'])
             ->middleware('throttle:6,1')
             ->name('account.password');
+
+        if (app()->isLocal()) {
+            Route::inertia('/ui', 'app/ui')->name('ui');
+        }
     });

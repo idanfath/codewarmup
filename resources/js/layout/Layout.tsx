@@ -3,9 +3,12 @@ import { useEffect } from 'react';
 import type { PropsWithChildren } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useAppearance } from '@/hooks/use-appearance';
 
 export default function Layout({ children }: PropsWithChildren) {
     const { flash } = usePage().props as any;
+
+    useAppearance();
 
     useEffect(() => {
         if (flash?.success) {

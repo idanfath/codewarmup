@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Enums\Theme;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
@@ -31,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureFreshMigrationStorageCleanup();
+
+        View::composer('app', function ($view): void {
+            $view->with('appearance', (auth()->user()?->theme ?? Theme::System)->value);
+        });
 
         Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
             // useHttp / json clients need laravel's default response

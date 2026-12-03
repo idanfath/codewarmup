@@ -1,8 +1,8 @@
-import { House, Settings, UserRound } from 'lucide-react';
+import { LayoutGrid, List, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import app from '@/routes/app';
-import { UserRole } from '@/types';
+import type { UserRole } from '@/types';
 import type { RouteDefinition } from '@/wayfinder';
 
 export type AppNavigationItem = {
@@ -10,73 +10,53 @@ export type AppNavigationItem = {
   icon: LucideIcon;
   href: RouteDefinition<'get'>;
   allowedRoles?: UserRole[];
-  avatar?: boolean;
 };
 
 export type AppNavigationCategory = {
-  id: 'application' | 'account' | string;
+  id: 'application' | 'mobile' | string;
   hidden?: boolean;
   label: string;
   items: AppNavigationItem[];
 };
 
+const dashboard: AppNavigationItem = {
+  label: 'Dashboard',
+  icon: LayoutGrid,
+  href: app.dashboard(),
+};
+
+const problems: AppNavigationItem = {
+  label: 'Soal Saya',
+  icon: List,
+  href: app.problems.index(),
+};
+
+const settings: AppNavigationItem = {
+  label: 'Pengaturan',
+  icon: Settings,
+  href: app.account(),
+};
+
 export const appNavigation: AppNavigationCategory[] = [
   {
     id: 'application',
+    hidden: true,
     label: 'Aplikasi',
-    items: [
-      {
-        label: 'Beranda',
-        icon: House,
-        href: app.dashboard(),
-      },
-    ],
-  },
-  {
-    id: 'account',
-    label: 'Akun',
-    items: [
-      {
-        label: 'Profil',
-        icon: UserRound,
-        href: app.profile(),
-      },
-      {
-        label: 'Pengaturan',
-        icon: Settings,
-        href: app.account(),
-      },
-    ],
+    items: [dashboard, problems],
   },
 ];
 
 export const mobileAppNavigation: AppNavigationCategory = {
   id: 'mobile',
   label: 'Navigasi',
-  items: [
-    {
-      label: 'Beranda',
-      icon: House,
-      href: app.dashboard(),
-    },
-    {
-      label: 'Profil',
-      icon: UserRound,
-      href: app.profile(),
-    },
-    {
-      label: 'Pengaturan',
-      icon: Settings,
-      href: app.account(),
-    },
-    {
-      label: 'Akun',
-      icon: UserRound,
-      href: app.user(),
-      avatar: true,
-    },
-  ],
+  items: [dashboard, problems, settings],
 };
+
+export function isNavItemActive(item: AppNavigationItem, path: string): boolean {
+  const target = item.href.url;
+
+  return path === target || (target !== app.dashboard().url && path.startsWith(`${target}/`));
+}
 
 export function isNavItemAllowed(
   item: AppNavigationItem,

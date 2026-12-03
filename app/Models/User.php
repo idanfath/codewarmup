@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Theme;
 use App\Enums\UserRole;
 use App\Services\AuthMailService;
 use Database\Factories\UserFactory;
@@ -40,6 +41,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'date_of_birth' => 'date',
             'role' => UserRole::class,
+            'theme' => Theme::class,
             'is_banned' => 'boolean',
         ];
     }

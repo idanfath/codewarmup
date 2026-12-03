@@ -2,9 +2,9 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const appPageClassName =
-    'mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-6';
+    'mx-auto flex w-full max-w-5xl flex-col gap-6';
 
-const appPageCardClassName = 'rounded-2xl border bg-card p-6 shadow-xs';
+const appPageCardClassName = 'rounded-3xl border bg-card p-6';
 
 type AppPageProps = ComponentProps<'div'> & {
     title?: ReactNode;
@@ -23,7 +23,7 @@ function AppPage({
             {(title || description) && (
                 <div className="flex flex-col gap-1">
                     {title ? (
-                        <h1 className="text-2xl font-semibold tracking-tight">
+                        <h1 className="font-heading text-2xl font-bold tracking-tight">
                             {title}
                         </h1>
                     ) : null}
@@ -58,7 +58,7 @@ function AppPageCard({
             {hasHeader && (
                 <div className="flex flex-col gap-1">
                     {title ? (
-                        <h2 className="text-base font-semibold tracking-tight">
+                        <h2 className="font-heading text-lg font-bold tracking-tight">
                             {title}
                         </h2>
                     ) : null}

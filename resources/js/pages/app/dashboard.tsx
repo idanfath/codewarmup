@@ -11,7 +11,7 @@ const Dashboard: InertiaPageWithLayout<{
 };
 
 Dashboard.layout = (page: ReactNode) => (
-  <AppLayout title="Beranda">{page}</AppLayout>
+  <AppLayout title="Dashboard">{page}</AppLayout>
 );
 
 export default Dashboard;

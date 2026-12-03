@@ -1,0 +1,63 @@
+<?php
+
+use App\Enums\Theme;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(LazilyRefreshDatabase::class);
+
+test('guests get the system appearance', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('appearance', 'system'));
+});
+
+test('a new user defaults to the system theme', function () {
+    $user = User::factory()->create();
+
+    expect($user->fresh()->theme)->toBe(Theme::System);
+});
+
+test('a user can update their theme', function (string $theme) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->from(route('app.dashboard'))
+        ->patch(route('app.appearance.update'), ['theme' => $theme])
+        ->assertRedirect(route('app.dashboard'));
+
+    expect($user->fresh()->theme->value)->toBe($theme);
+})->with(Theme::values());
+
+test('an invalid theme is rejected', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patch(route('app.appearance.update'), ['theme' => 'neon'])
+        ->assertSessionHasErrors('theme');
+
+    expect($user->fresh()->theme)->toBe(Theme::System);
+});
+
+test('guests cannot update the theme', function () {
+    $this->patch(route('app.appearance.update'), ['theme' => 'dark'])
+        ->assertRedirect(route('login'));
+});
+
+test('the shared appearance prop reflects the saved theme', function () {
+    $user = User::factory()->create(['theme' => Theme::Dark]);
+
+    $this->actingAs($user)
+        ->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('appearance', 'dark'));
+});
+
+test('the dark class is rendered on first paint for dark users', function () {
+    $user = User::factory()->create(['theme' => Theme::Dark]);
+
+    $this->actingAs($user)
+        ->get(route('app.dashboard'))
+        ->assertOk()
+        ->assertSee('<html lang="en" class="dark">', false);
+});

@@ -13,6 +13,13 @@ export const NotificationTargetType = {
 } as const;
 export type NotificationTargetType = typeof NotificationTargetType[keyof typeof NotificationTargetType];
 
+export const Theme = {
+  Light: "light",
+  Dark: "dark",
+  System: "system",
+} as const;
+export type Theme = typeof Theme[keyof typeof Theme];
+
 export const UserRole = {
   User: "user",
   Admin: "admin",
