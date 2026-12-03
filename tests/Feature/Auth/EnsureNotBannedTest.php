@@ -71,3 +71,18 @@ test('error page never shows framework messages to users', function () {
             ->where('message', null)
         );
 });
+
+test('404 on an unknown url still knows the signed-in user and their theme', function () {
+    $user = User::factory()->create(['theme' => 'dark']);
+
+    $this->actingAs($user)
+        ->get('/halaman-yang-tidak-ada')
+        ->assertNotFound()
+        // the session cookie proves the web middleware ran (via Route::fallback)
+        ->assertCookie(config('session.cookie'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('errorPage')
+            ->where('auth.user.id', $user->id)
+            ->where('appearance', 'dark')
+        );
+});

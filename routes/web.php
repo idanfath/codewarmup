@@ -64,3 +64,7 @@ Route::middleware(['auth', 'auth.session', 'verified'])
             Route::inertia('/ui', 'app/ui')->name('ui');
         }
     });
+
+// Unknown URLs still go through the web middleware (session, auth), so the
+// 404 page knows who is signed in and uses their saved theme.
+Route::fallback(fn () => abort(404));
