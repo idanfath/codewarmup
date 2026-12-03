@@ -66,5 +66,6 @@ Route::middleware(['auth', 'auth.session', 'verified'])
     });
 
 // Unknown URLs still go through the web middleware (session, auth), so the
-// 404 page knows who is signed in and uses their saved theme.
+// 404 page knows who is signed in and uses their saved theme. Error pages are
+// sent with Cache-Control: no-store (see AppServiceProvider).
 Route::fallback(fn () => abort(404));

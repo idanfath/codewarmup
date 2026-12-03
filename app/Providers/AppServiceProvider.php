@@ -56,10 +56,17 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if (in_array($response->statusCode(), [403, 404, 419, 500, 503])) {
-                return $response->render('errorPage', [
+                $page = $response->render('errorPage', [
                     'status' => $response->statusCode(),
                     'message' => $this->publicErrorMessage($response->exception, $response->statusCode()),
-                ])->withSharedData();
+                ])->withSharedData()->toResponse($response->request);
+
+                // Error pages carry the signed-in user's shared props on any URL,
+                // including made-up ones like /x/style.css (the fallback route),
+                // so no cache may store them (web cache deception).
+                $page->headers->set('Cache-Control', 'no-store, private');
+
+                return $page;
             }
         });
     }
