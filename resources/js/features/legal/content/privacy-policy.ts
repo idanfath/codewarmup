@@ -1,4 +1,4 @@
-import { appName, legalContactEmail } from '../config';
+import { appName } from '../config';
 import type { LegalDocumentContent } from '../types';
 
 // Edit the text below. The page layout reads everything from this object.
@@ -98,13 +98,6 @@ export const privacyPolicy: LegalDocumentContent = {
             title: 'Perubahan kebijakan',
             content: [
                 'Kalau kebijakan ini berubah, tanggal di atas halaman ini ikut diperbarui. Untuk perubahan penting, kami memberi tahu lewat notifikasi di aplikasi.',
-            ],
-        },
-        {
-            id: 'kontak',
-            title: 'Hubungi kami',
-            content: [
-                `Pertanyaan tentang privasi bisa dikirim ke ${legalContactEmail}.`,
             ],
         },
     ],

@@ -1,4 +1,4 @@
-import { appName, legalContactEmail } from '../config';
+import { appName } from '../config';
 import type { LegalDocumentContent } from '../types';
 
 // Edit the text below. The page layout reads everything from this object.
@@ -81,13 +81,6 @@ export const termsOfService: LegalDocumentContent = {
             title: 'Perubahan ketentuan',
             content: [
                 'Ketentuan ini bisa diperbarui. Tanggal di atas halaman ini menunjukkan perubahan terakhir. Tetap memakai layanan setelah perubahan berarti kamu menyetujui versi terbaru.',
-            ],
-        },
-        {
-            id: 'kontak',
-            title: 'Hubungi kami',
-            content: [
-                `Pertanyaan tentang ketentuan ini bisa dikirim ke ${legalContactEmail}.`,
             ],
         },
     ],
