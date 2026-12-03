@@ -8,6 +8,7 @@ import {
   isNavItemActive,
 } from '@/components/layout/app-navigation';
 import { UserMenu } from '@/components/layout/user-menu';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Sidebar,
@@ -17,6 +18,7 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -37,6 +39,7 @@ function AppSidebar({ className }: AppSidebarProps) {
   const collapsed = state === 'collapsed';
   const currentPath = url.split('?')[0];
   const user = auth.user;
+  const unreadCount = auth.unread_notifications_count ?? 0;
   const categories = filterNavCategories(appNavigation, user?.role);
 
   const toggle = (
@@ -72,6 +75,7 @@ function AppSidebar({ className }: AppSidebarProps) {
                 {category.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = isNavItemActive(item, currentPath);
+                  const unread = item.unreadBadge ? unreadCount : 0;
 
                   return (
                     <SidebarMenuItem key={item.label}>
@@ -84,10 +88,25 @@ function AppSidebar({ className }: AppSidebarProps) {
                           href={item.href}
                           aria-current={isActive ? 'page' : undefined}
                         >
-                          <Icon />
+                          <span className="relative flex">
+                            <Icon />
+                            {unread > 0 && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute -top-0.5 -right-0.5 hidden size-2 rounded-full bg-ember ring-2 ring-sidebar group-data-[collapsible=icon]:block"
+                              />
+                            )}
+                          </span>
                           <span>{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
+                      {unread > 0 && (
+                        <SidebarMenuBadge className="right-3 peer-data-[size=default]/menu-button:top-2.5">
+                          <Badge variant="accent" aria-label={`${unread} belum dibaca`}>
+                            {unread > 99 ? '99+' : unread}
+                          </Badge>
+                        </SidebarMenuBadge>
+                      )}
                     </SidebarMenuItem>
                   );
                 })}

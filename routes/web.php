@@ -2,12 +2,13 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AppController;
-use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'home')->name('home');
@@ -45,7 +46,9 @@ Route::middleware(['auth', 'verified'])
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/soal', [ProblemController::class, 'index'])->name('problems.index');
-        Route::patch('/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
+        Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
+        Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
+        Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');
         Route::get('/user', [AppController::class, 'user'])->name('user');
 
         Route::get('/profile', [ProfileController::class, 'index'])->name('profile');

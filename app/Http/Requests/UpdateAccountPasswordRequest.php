@@ -37,4 +37,14 @@ class UpdateAccountPasswordRequest extends FormRequest
 
         return $rules;
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'current_password.current_password' => 'Password saat ini salah.',
+        ];
+    }
 }

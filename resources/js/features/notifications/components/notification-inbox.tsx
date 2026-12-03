@@ -1,21 +1,13 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
-import { AppPage } from '@/components/layout/app-page';
-import { ListToolbar } from '@/components/ui/list-toolbar';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Card } from '@/components/ui/card';
 import { useNotificationInbox } from '@/features/notifications/hooks/use-notification-inbox';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import app from '@/routes/app';
-import { NotificationCategory } from '@/types/enum';
 import { NotificationDetailPanel } from './notification-detail-panel';
 import { NotificationList } from './notification-list';
 import { NotificationPagination } from './notification-pagination';
+import { NotificationToastPreference } from './notification-toast-preference';
 import { NotificationToolbar } from './notification-toolbar';
 
 const BREAKPOINT_CROSS_DEBOUNCE_MS = 250;
@@ -37,6 +29,7 @@ export function NotificationInbox() {
     unreadCount,
     toggleCompact,
     openMessage,
+    markRead,
     deleteMessage,
     markAllRead,
   } = useNotificationInbox();
@@ -81,66 +74,49 @@ export function NotificationInbox() {
   }, [isDesktop, filtersSearch, filtersCategory, closeDetail]);
 
   return (
-    <AppPage
-      title="Notifikasi"
-      description="Kotak masuk dan riwayat notifikasi terbaru Anda."
-      className="max-w-4xl"
-    >
-      <div className="w-full">
-        <div className="mb-4 flex flex-col gap-4">
-          <NotificationToolbar
-            inbox={inbox}
-            isDesktop={isDesktop}
-            isCompact={isCompact}
-            unreadCount={unreadCount}
-            onToggleCompact={toggleCompact}
-            onMarkAllRead={markAllRead}
-          />
+    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="font-heading text-3xl font-bold tracking-tight max-md:text-2xl">
+          Notifikasi
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Kabar terbaru tentang soal dan akunmu.
+        </p>
+      </div>
 
-          <ListToolbar
-            search={search}
-            onSearchChange={setSearch}
-            placeholder="Cari notifikasi..."
-            filterLabel="Filter notifikasi"
-            hasActiveFilters={Boolean(filtersCategory)}
-          >
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-foreground">Jenis Notifikasi</span>
-              <Select
-                value={filtersCategory ?? 'all'}
-                onValueChange={(value) =>
-                  filterByCategory(value === 'all' ? '' : (value as NotificationCategory))
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Semua notifikasi" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua notifikasi</SelectItem>
-                  <SelectItem value={NotificationCategory.System}>Aktivitas</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </ListToolbar>
-        </div>
+      <NotificationToolbar
+        search={search}
+        onSearchChange={setSearch}
+        category={filtersCategory}
+        onCategoryChange={filterByCategory}
+        isCompact={isCompact}
+        unreadCount={unreadCount}
+        onToggleCompact={toggleCompact}
+        onMarkAllRead={markAllRead}
+      />
+
+      <Card className="gap-0 overflow-hidden p-0">
         <NotificationList
           inbox={inbox}
           isCompact={isCompact}
           isDesktop={isDesktop}
           hasSearch={Boolean(filters?.search)}
           onOpen={openMessage}
+          onMarkRead={markRead}
           onDelete={deleteMessage}
         />
-
         {isDesktop && <NotificationPagination inbox={inbox} />}
-        <NotificationDetailPanel
-          open={open}
-          onOpenChange={setOpen}
-          selected={selected}
-          isDesktop={isDesktop}
-          onDelete={deleteMessage}
-        />
-      </div>
-    </AppPage>
+      </Card>
+
+      <NotificationToastPreference />
+
+      <NotificationDetailPanel
+        open={open}
+        onOpenChange={setOpen}
+        selected={selected}
+        isDesktop={isDesktop}
+        onDelete={deleteMessage}
+      />
+    </div>
   );
 }

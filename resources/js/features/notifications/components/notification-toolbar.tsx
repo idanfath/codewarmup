@@ -1,11 +1,21 @@
-import { router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2, Search } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
-import type { PaginatedInbox } from '../types';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { NotificationCategory } from '@/types/enum';
 
 type NotificationToolbarProps = {
-  inbox: PaginatedInbox;
-  isDesktop: boolean;
+  search: string;
+  onSearchChange: (value: string) => void;
+  category: string | undefined;
+  onCategoryChange: (category: NotificationCategory | '') => void;
   isCompact: boolean;
   unreadCount: number;
   onToggleCompact: () => void;
@@ -13,69 +23,64 @@ type NotificationToolbarProps = {
 };
 
 export function NotificationToolbar({
-  inbox,
-  isDesktop,
+  search,
+  onSearchChange,
+  category,
+  onCategoryChange,
   isCompact,
   unreadCount,
   onToggleCompact,
   onMarkAllRead,
 }: NotificationToolbarProps) {
   return (
-    <div className="flex flex-row flex-wrap items-center justify-end gap-2">
-      <div className="flex items-center gap-1.5">
-        {isDesktop && (
-          <>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              disabled={!inbox.prev_page_url}
-              onClick={() =>
-                router.visit(inbox.prev_page_url!, {
-                  preserveScroll: true,
-                })
-              }
-              title="Sebelumnya"
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              disabled={!inbox.next_page_url}
-              onClick={() =>
-                router.visit(inbox.next_page_url!, {
-                  preserveScroll: true,
-                })
-              }
-              title="Berikutnya"
-            >
-              <ChevronRight className="size-4" />
-            </Button>
-          </>
-        )}
-        <div className="flex gap-1.5">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={onToggleCompact}
-            title={isCompact ? 'Tampilan Renggang' : 'Tampilan Padat'}
-          >
-            {isCompact ? (
-              <Maximize2 className="size-4" />
-            ) : (
-              <Minimize2 className="size-4" />
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onMarkAllRead}
-            disabled={unreadCount === 0}
-          >
-            Tandai Semua Dibaca
-          </Button>
-        </div>
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="relative min-w-0 flex-1 basis-60">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          type="search"
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Cari notifikasi"
+          aria-label="Cari notifikasi"
+          className="pl-10"
+        />
       </div>
+      <Select
+        value={category ?? 'all'}
+        onValueChange={(value) =>
+          onCategoryChange(value === 'all' ? '' : (value as NotificationCategory))
+        }
+      >
+        <SelectTrigger className="w-44 max-md:w-auto max-md:min-w-0 max-md:flex-1" aria-label="Jenis notifikasi">
+          <SelectValue placeholder="Semua notifikasi" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Semua notifikasi</SelectItem>
+          <SelectItem value={NotificationCategory.System}>Aktivitas</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        onClick={onToggleCompact}
+        aria-label={isCompact ? 'Tampilan renggang' : 'Tampilan padat'}
+        title={isCompact ? 'Tampilan renggang' : 'Tampilan padat'}
+        className="max-md:hidden"
+      >
+        {isCompact ? <Maximize2 /> : <Minimize2 />}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onMarkAllRead}
+        disabled={unreadCount === 0}
+      >
+        Tandai semua dibaca
+      </Button>
     </div>
   );
 }

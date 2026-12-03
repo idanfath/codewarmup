@@ -19,7 +19,6 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'date_of_birth' => ['required', 'date', 'before_or_equal:'.now('Asia/Jakarta')->subYears(18)->toDateString()],
             'user_id' => ['prohibited'],
             'role' => ['prohibited'],
             'email' => ['prohibited'],

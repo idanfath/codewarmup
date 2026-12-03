@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
 use App\Services\UserAvatarService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -13,9 +14,9 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(): RedirectResponse
     {
-        return $this->renderProfile($request->user(), $request->user());
+        return to_route('app.settings');
     }
 
     public function show(Request $request, User $user): Response
@@ -34,7 +35,7 @@ class ProfileController extends Controller
 
         try {
             DB::transaction(function () use ($request, $user, $validated, $avatarService, &$newAvatar): void {
-                $user->update(Arr::only($validated, ['name', 'date_of_birth']));
+                $user->update(Arr::only($validated, ['name']));
 
                 if ($request->hasFile('avatar')) {
                     $newAvatar = $avatarService->upload($user, $request->file('avatar'));
@@ -50,7 +51,7 @@ class ProfileController extends Controller
             throw $exception;
         }
 
-        return to_route('app.profile')->with('success', 'Profil berhasil diperbarui.');
+        return to_route('app.settings')->with('success', 'Profil berhasil diperbarui.');
     }
 
     private function renderProfile(User $profile, User $viewer): Response
@@ -67,7 +68,6 @@ class ProfileController extends Controller
             $profileData = [
                 ...$profileData,
                 'email' => $profile->email,
-                'date_of_birth' => $profile->date_of_birth?->toDateString(),
             ];
         }
 
@@ -75,7 +75,6 @@ class ProfileController extends Controller
             'profile' => $profileData,
             'is_owner' => $isOwner,
             'has_custom_avatar' => $isOwner && $profile->avatar !== null,
-            'max_date_of_birth' => $isOwner ? now('Asia/Jakarta')->subYears(18)->toDateString() : null,
         ]);
     }
 }

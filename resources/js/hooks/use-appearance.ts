@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
-import appearanceRoutes from '@/routes/app/appearance';
+import preferences from '@/routes/app/preferences';
 import type { Theme } from '@/types/enum';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -47,7 +47,7 @@ export function useAppearance() {
       setPending({ base: saved, value: next });
       applyAppearance(next);
       router.patch(
-        appearanceRoutes.update().url,
+        preferences.update().url,
         { theme: next },
         { preserveScroll: true, preserveState: true },
       );

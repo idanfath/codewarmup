@@ -1,0 +1,82 @@
+import { BrandFlame } from '@/components/brand/brand-flame';
+import { cn } from '@/lib/utils';
+
+import { formatHeroDate, heroSubtitle } from '../lib/format';
+import type { DashboardData, WeekDay } from '../types';
+
+function WeekRow({ week, compact }: { week: WeekDay[]; compact?: boolean }) {
+  return (
+    <ol className={cn('flex', compact ? 'justify-between gap-2' : 'gap-3')}>
+      {week.map((day) => (
+        <li key={day.date} className="flex flex-col items-center gap-2">
+          <span
+            data-status={day.status}
+            className={cn(
+              'grid place-items-center rounded-full',
+              compact ? 'size-8' : 'size-10',
+              day.status === 'done' && 'bg-ember',
+              day.status === 'today' && 'border-2 border-dashed border-ember',
+              (day.status === 'missed' || day.status === 'upcoming') &&
+                'bg-cream/10',
+            )}
+          >
+            {day.status === 'done' && (
+              <BrandFlame
+                tone="mono"
+                className="size-4 text-primary-foreground"
+              />
+            )}
+            {day.status === 'today' && (
+              <BrandFlame tone="mono" className="size-4 text-ember" />
+            )}
+          </span>
+          <span className="font-mono text-xs text-cream/60">{day.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function DashboardHero({ data }: { data: DashboardData }) {
+  const { streak } = data;
+
+  return (
+    <>
+      <section
+        aria-label="Ringkasan hari ini"
+        className="relative hidden overflow-hidden rounded-3xl border border-cream/10 bg-ink p-9 text-cream md:block"
+      >
+        <div
+          aria-hidden="true"
+          className="dot-grid absolute inset-y-0 right-0 w-1/2"
+        />
+        <BrandFlame
+          className="absolute top-1/2 right-16 hidden size-28 -translate-y-1/2 lg:block"
+        />
+        <div className="relative flex flex-col gap-4">
+          <p className="font-mono text-xs tracking-wider text-flame-amber">
+            {formatHeroDate(data.today)}
+          </p>
+          <h1 className="font-heading text-4xl font-bold tracking-tight">
+            Selamat datang kembali, {data.firstName}.
+          </h1>
+          <p className="max-w-xl text-cream/80">
+            {heroSubtitle(streak.current, streak.todayDone)}
+          </p>
+          <WeekRow week={streak.week} />
+        </div>
+      </section>
+
+      <section
+        aria-label="Ringkasan hari ini"
+        className="flex flex-col gap-4 rounded-3xl border border-cream/10 bg-ink p-4 text-cream md:hidden"
+      >
+        <h1 className="flex items-center gap-2 font-heading text-lg font-bold">
+          <BrandFlame className="size-5" />
+          {streak.current} hari beruntun
+        </h1>
+        <WeekRow week={streak.week} compact />
+      </section>
+    </>
+  );
+}

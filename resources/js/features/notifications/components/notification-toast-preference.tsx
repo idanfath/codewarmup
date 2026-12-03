@@ -1,6 +1,5 @@
-import { BellRing } from 'lucide-react';
 import { useState } from 'react';
-import { AppPageCard } from '@/components/layout/app-page';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Field,
   FieldContent,
@@ -46,24 +45,17 @@ export function NotificationToastPreference() {
   };
 
   return (
-    <AppPageCard className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <BellRing className="size-5" />
-        </div>
-        <div>
-          <h2 className="text-base font-semibold text-foreground leading-tight">
-            Notifikasi pop-up
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Notifikasi tetap masuk ke halaman Notifikasi saat pop-up dimatikan.
-          </p>
-        </div>
-      </div>
+    <Card className="gap-4">
+      <CardHeader>
+        <CardTitle>Pemberitahuan pop-up</CardTitle>
+        <CardDescription>
+          Notifikasi tetap masuk ke halaman ini saat pop-up dimatikan.
+        </CardDescription>
+      </CardHeader>
 
       <Field orientation="horizontal">
         <FieldContent>
-          <FieldTitle>Semua notifikasi pop-up</FieldTitle>
+          <FieldTitle>Semua pop-up</FieldTitle>
           <FieldDescription>
             Matikan untuk menyembunyikan semua pemberitahuan pop-up.
           </FieldDescription>
@@ -76,7 +68,11 @@ export function NotificationToastPreference() {
       </Field>
 
       {toastCategories.map((category) => (
-        <Field key={category.category} orientation="horizontal">
+        <Field
+          key={category.category}
+          orientation="horizontal"
+          className="border-t pt-4"
+        >
           <FieldContent>
             <FieldTitle>{category.title}</FieldTitle>
             <FieldDescription>{category.description}</FieldDescription>
@@ -89,6 +85,6 @@ export function NotificationToastPreference() {
           />
         </Field>
       ))}
-    </AppPageCard>
+    </Card>
   );
 }

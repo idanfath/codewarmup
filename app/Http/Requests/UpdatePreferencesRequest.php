@@ -2,12 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProgrammingLanguage;
 use App\Enums\Theme;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateAppearanceRequest extends FormRequest
+class UpdatePreferencesRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -20,7 +21,8 @@ class UpdateAppearanceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'theme' => ['required', Rule::enum(Theme::class)],
+            'theme' => ['required_without:default_language', Rule::enum(Theme::class)],
+            'default_language' => ['required_without:theme', Rule::enum(ProgrammingLanguage::class)],
         ];
     }
 }

@@ -1,4 +1,6 @@
-export type LanguageId = 'python' | 'cpp' | 'java' | 'javascript' | 'c' | 'go';
+import type { ProgrammingLanguage } from '@/types/enum';
+
+export type LanguageId = ProgrammingLanguage;
 
 export type LanguageInfo = {
   id: LanguageId;

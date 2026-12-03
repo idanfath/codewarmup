@@ -9,7 +9,6 @@ export type User = {
     email_verified_at: string | null;
     terms_accepted_at?: string | null;
     role: UserRole;
-    date_of_birth?: string | null;
     is_banned?: boolean;
     created_at: string;
     updated_at: string;
@@ -17,4 +16,5 @@ export type User = {
 
 export type Auth = {
     user: User;
+    unread_notifications_count?: number;
 };

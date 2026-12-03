@@ -1,129 +1,167 @@
 import { Link } from '@inertiajs/react';
-import { Bell, ExternalLink } from 'lucide-react';
+import { CheckCheck, ExternalLink, Trash2 } from 'lucide-react';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { formatRelativeTime } from '@/lib/date';
-import { isInternalActionUrl, toInertiaHref } from '@/lib/utils';
 import {
-  getNotificationCategoryLabel,
-} from '@/types/enum';
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { formatAgo } from '@/lib/date';
+import { cn, isInternalActionUrl, toInertiaHref } from '@/lib/utils';
+import { getNotificationCategoryLabel } from '@/types/enum';
+
 import type { InboxMessage } from '../types';
 
 type NotificationItemProps = {
   message: InboxMessage;
   isCompact: boolean;
   onOpen: (message: InboxMessage) => void;
+  onMarkRead: (message: InboxMessage) => void;
   onDelete: (id: number) => void;
 };
+
+function IconAction({
+  label,
+  onClick,
+  children,
+  className,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          className={cn('text-muted-foreground', className)}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function NotificationItem({
   message,
   isCompact,
   onOpen,
+  onMarkRead,
   onDelete,
 }: NotificationItemProps) {
-  const isMobile = useIsMobile();
   const isUnread = !message.read_at;
+  const actionUrl = message.action_url;
 
   return (
-    <div
-      className={`flex cursor-pointer items-start justify-between gap-4 bg-muted transition-colors duration-200 hover:outline-1 ${
-        isCompact ? 'rounded-xl p-3.5' : 'rounded-2xl p-5'
-      } ${isUnread ? 'bg-primary/4 ring-1 ring-primary/10' : ''}`}
+    <li
+      className={cn(
+        'flex cursor-pointer items-start gap-3 px-4 transition-colors hover:bg-muted md:px-6',
+        isCompact ? 'py-2.5' : 'py-4',
+      )}
       onClick={() => onOpen(message)}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-4">
-        <div
-          className={`relative flex shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ${
-            isCompact ? 'mt-0 size-8' : 'mt-0.5 size-9'
-          }`}
-        >
-          <Bell className={isCompact ? 'size-3.5' : 'size-4'} />
-          {isUnread && (
-            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-blue-600 ring-2 ring-background" />
-          )}
-        </div>
+      <span className="mt-1.5 grid size-2 shrink-0 place-items-center">
+        {isUnread && (
+          <span
+            role="img"
+            aria-label="Belum dibaca"
+            className="size-2 rounded-full bg-ember"
+          />
+        )}
+      </span>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p
-              className={`line-clamp-1 text-sm tracking-tight text-foreground ${isUnread ? 'font-semibold' : 'font-medium'}`}
-            >
-              {message.title}
-            </p>
-            <Badge variant="default" size="sm">
-              {getNotificationCategoryLabel(message.category)}
-            </Badge>
-            {!isUnread && (
-              <Badge variant="outline" size="sm">
-                Dibaca
-              </Badge>
-            )}
-          </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p
-            className={`text-xs leading-relaxed text-muted-foreground ${
-              isCompact ? 'mt-0.5 line-clamp-1' : 'mt-1 line-clamp-2'
-            }`}
+            className={cn(
+              'line-clamp-1 text-sm',
+              isUnread ? 'font-semibold' : 'font-medium text-muted-foreground',
+            )}
           >
+            {message.title}
+          </p>
+          <Badge variant="neutral" className="h-5 px-2 text-[11px]">
+            {getNotificationCategoryLabel(message.category)}
+          </Badge>
+        </div>
+        {!isCompact && (
+          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
             {message.body ?? 'Tidak ada detail pesan.'}
           </p>
-          <span
-            className={`block font-medium text-muted-foreground/80 ${
-              isCompact ? 'mt-1 text-[10px]' : 'mt-2 text-[11px]'
-            }`}
-          >
-            {formatRelativeTime(message.created_at)}
-          </span>
-        </div>
+        )}
+        <time
+          dateTime={message.created_at}
+          className="mt-1 block font-mono text-xs text-muted-foreground md:hidden"
+        >
+          {formatAgo(message.created_at)}
+        </time>
       </div>
 
-      <div
-        className="flex shrink-0 items-center gap-1.5 self-center"
-        onClick={(e) => e.stopPropagation()}
+      <time
+        dateTime={message.created_at}
+        className="mt-0.5 hidden w-32 shrink-0 text-right whitespace-nowrap font-mono text-xs text-muted-foreground md:block"
       >
-        {!isMobile && message.action_url && (
-          <Button
-            asChild
-            size="sm"
-            className={`font-semibold transition-none ${isCompact ? 'h-6 px-2 text-[10px]' : 'h-7 px-2.5 text-[11px]'}`}
-          >
-            {isInternalActionUrl(message.action_url) ? (
-              <Link href={toInertiaHref(message.action_url)}>
-                <ExternalLink data-icon="inline-start" />
-                {message.action_label ?? 'Buka'}
-              </Link>
-            ) : (
-              <a
-                href={message.action_url}
-                target="_blank"
-                rel="noopener noreferrer"
+        {formatAgo(message.created_at)}
+      </time>
+
+      <div
+        className="flex shrink-0 items-center gap-0.5 self-center"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {actionUrl && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                asChild
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground"
               >
-                <ExternalLink data-icon="inline-start" />
-                {message.action_label ?? 'Buka'}
-              </a>
-            )}
-          </Button>
+                {isInternalActionUrl(actionUrl) ? (
+                  <Link
+                    href={toInertiaHref(actionUrl)}
+                    aria-label={message.action_label ?? 'Buka'}
+                  >
+                    <ExternalLink aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <a
+                    href={actionUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={message.action_label ?? 'Buka'}
+                  >
+                    <ExternalLink aria-hidden="true" />
+                  </a>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{message.action_label ?? 'Buka'}</TooltipContent>
+          </Tooltip>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          className={`font-semibold transition-none ${isCompact ? 'h-6 px-2 text-[10px]' : 'h-7 px-2.5 text-[11px]'}`}
-          onClick={() => onOpen(message)}
-        >
-          Lihat
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`font-semibold text-destructive transition-none hover:bg-destructive/10 hover:text-destructive ${
-            isCompact ? 'h-6 px-2 text-[10px]' : 'h-7 px-2.5 text-[11px]'
-          }`}
+        {isUnread && (
+          <IconAction label="Tandai dibaca" onClick={() => onMarkRead(message)}>
+            <CheckCheck aria-hidden="true" />
+          </IconAction>
+        )}
+        <IconAction
+          label="Hapus"
           onClick={() => onDelete(message.id)}
+          className="hover:text-destructive"
         >
-          Hapus
-        </Button>
+          <Trash2 aria-hidden="true" />
+        </IconAction>
       </div>
-    </div>
+    </li>
   );
 }

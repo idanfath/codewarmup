@@ -36,7 +36,7 @@ export function NotificationDetailPanel({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">
+            <DialogTitle className="font-heading text-xl font-bold tracking-tight">
               {selected?.title}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -55,7 +55,7 @@ export function NotificationDetailPanel({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="px-4 pb-6">
         <DrawerHeader className="px-0 text-left">
-          <DrawerTitle className="text-xl font-bold">
+          <DrawerTitle className="font-heading text-xl font-bold tracking-tight">
             {selected?.title}
           </DrawerTitle>
           <DrawerDescription className="text-xs text-muted-foreground">

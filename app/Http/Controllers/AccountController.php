@@ -4,26 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateAccountPasswordRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class AccountController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(): RedirectResponse
     {
-        $user = $request->user();
-
-        return Inertia::render('app/user/account', [
-            'hasPassword' => filled($user->password),
-        ]);
+        return to_route('app.settings');
     }
 
     public function updatePassword(UpdateAccountPasswordRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $user->password = $request->validated('password');
-        $user->save();
+        $user->forceFill([
+            'password' => $request->validated('password'),
+            'password_changed_at' => now(),
+        ])->save();
 
         return back()->with('success', 'Password berhasil disimpan.');
     }

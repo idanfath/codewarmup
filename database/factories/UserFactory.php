@@ -71,13 +71,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function onboarded(): static
-    {
-        return $this->state(fn (): array => [
-            'date_of_birth' => fake()->dateTimeBetween('-55 years', '-18 years')->format('Y-m-d'),
-        ]);
-    }
-
     public function banned(): static
     {
         return $this->state(fn (array $attributes) => [

@@ -13,6 +13,16 @@ export const NotificationTargetType = {
 } as const;
 export type NotificationTargetType = typeof NotificationTargetType[keyof typeof NotificationTargetType];
 
+export const ProgrammingLanguage = {
+  Python: "python",
+  Cpp: "cpp",
+  Java: "java",
+  Javascript: "javascript",
+  C: "c",
+  Go: "go",
+} as const;
+export type ProgrammingLanguage = typeof ProgrammingLanguage[keyof typeof ProgrammingLanguage];
+
 export const Theme = {
   Light: "light",
   Dark: "dark",

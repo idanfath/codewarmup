@@ -1,11 +1,10 @@
-import { Camera, Trash } from 'lucide-react';
+
 import type { ChangeEvent, RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 
 type AvatarActionsProps = {
   fileInputRef: RefObject<HTMLInputElement | null>;
   processing: boolean;
-  hasAvatar: boolean;
   canRemove: boolean;
   selectionError?: string | null;
   onSelect: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -15,7 +14,6 @@ type AvatarActionsProps = {
 function AvatarActions({
   fileInputRef,
   processing,
-  hasAvatar,
   canRemove,
   selectionError,
   onSelect,
@@ -23,25 +21,23 @@ function AvatarActions({
 }: AvatarActionsProps) {
   return (
     <div className="grid gap-2">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
           onClick={() => fileInputRef.current?.click()}
           disabled={processing}
         >
-          <Camera data-icon="inline-start" />
-          {hasAvatar ? 'Ganti foto' : 'Pilih foto'}
+          Ganti foto
         </Button>
         {canRemove && (
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={onRemove}
             disabled={processing}
           >
-            <Trash data-icon="inline-start" />
-            Hapus foto
+            Hapus
           </Button>
         )}
         <input

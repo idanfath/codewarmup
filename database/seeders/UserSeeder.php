@@ -7,14 +7,10 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
-use function fake;
-
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        fake()->seed(20260729);
-
         $users = [
             ['name' => 'Dewi Anggraini', 'email' => 'admin@example.com', 'role' => UserRole::Admin],
             ['name' => 'Raka Saputra', 'email' => 'user@example.com', 'role' => UserRole::User],
@@ -34,7 +30,6 @@ class UserSeeder extends Seeder
                     'name' => $user['name'],
                     'role' => $user['role'],
                     'avatar' => $user['avatar'] ?? null,
-                    'date_of_birth' => fake()->dateTimeBetween('-52 years', '-20 years')->format('Y-m-d'),
                     'email_verified_at' => now(),
                     'password' => Hash::make('password'),
                 ],

@@ -85,41 +85,49 @@ export function useNotificationInbox() {
     );
   };
 
+  const markRead = (message: InboxMessage) => {
+    if (message.read_at) {
+      return;
+    }
+
+    const readAt = new Date().toISOString();
+
+    router.post(
+      app.notifications.read.url({ id: message.id }),
+      {},
+      {
+        preserveScroll: true,
+        only: ['auth'],
+        optimistic: (raw) => {
+          const props = asNotificationPageProps(raw);
+
+          return {
+            auth: {
+              ...props.auth,
+              unread_notifications_count: Math.max(
+                0,
+                (props.auth?.unread_notifications_count ?? 1) - 1,
+              ),
+            },
+            inbox: {
+              ...props.inbox,
+              data: props.inbox.data.map((m) =>
+                m.id === message.id ? { ...m, read_at: readAt } : m,
+              ),
+            },
+          };
+        },
+      },
+    );
+  };
+
   const openMessage = (message: InboxMessage) => {
     setSelected(message);
     setOpen(true);
 
     if (!message.read_at) {
-      const readAt = new Date().toISOString();
-      setSelected({ ...message, read_at: readAt });
-
-      router.post(
-        app.notifications.read.url({ id: message.id }),
-        {},
-        {
-          preserveScroll: true,
-          only: ['auth'],
-          optimistic: (raw) => {
-            const props = asNotificationPageProps(raw);
-
-            return {
-              auth: {
-                ...props.auth,
-                unread_notifications_count: Math.max(
-                  0,
-                  (props.auth?.unread_notifications_count ?? 1) - 1,
-                ),
-              },
-              inbox: {
-                ...props.inbox,
-                data: props.inbox.data.map((m) =>
-                  m.id === message.id ? { ...m, read_at: readAt } : m,
-                ),
-              },
-            };
-          },
-        },
-      );
+      setSelected({ ...message, read_at: new Date().toISOString() });
+      markRead(message);
     }
   };
 
@@ -215,6 +223,7 @@ export function useNotificationInbox() {
     unreadCount,
     toggleCompact,
     openMessage,
+    markRead,
     deleteMessage,
     markAllRead,
   };

@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Settings } from 'lucide-react';
+import { Bell, LayoutGrid, List, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import app from '@/routes/app';
@@ -10,6 +10,8 @@ export type AppNavigationItem = {
   icon: LucideIcon;
   href: RouteDefinition<'get'>;
   allowedRoles?: UserRole[];
+  /** Shows the unread notifications count on this item. */
+  unreadBadge?: boolean;
 };
 
 export type AppNavigationCategory = {
@@ -31,10 +33,17 @@ const problems: AppNavigationItem = {
   href: app.problems.index(),
 };
 
+const notifications: AppNavigationItem = {
+  label: 'Notifikasi',
+  icon: Bell,
+  href: app.notifications(),
+  unreadBadge: true,
+};
+
 const settings: AppNavigationItem = {
   label: 'Pengaturan',
   icon: Settings,
-  href: app.account(),
+  href: app.settings(),
 };
 
 export const appNavigation: AppNavigationCategory[] = [
@@ -42,7 +51,7 @@ export const appNavigation: AppNavigationCategory[] = [
     id: 'application',
     hidden: true,
     label: 'Aplikasi',
-    items: [dashboard, problems],
+    items: [dashboard, problems, notifications],
   },
 ];
 

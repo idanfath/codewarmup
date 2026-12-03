@@ -46,11 +46,30 @@ export function formatDateDivider(dateString: string): string {
       date.getMonth() === yesterday.getMonth() &&
       date.getFullYear() === yesterday.getFullYear();
 
-    if (isToday) return 'Hari ini';
-    if (isYesterday) return 'Kemarin';
+    if (isToday) {
+return 'Hari ini';
+}
+
+    if (isYesterday) {
+return 'Kemarin';
+}
 
     return format(date, 'EEEE, d MMMM yyyy', { locale: id });
   } catch (e) {
+    return dateString;
+  }
+}
+
+/** "14 menit lalu": short relative time without the "sekitar"/"yang" filler. */
+export function formatAgo(dateString: string): string {
+  try {
+    return formatDistanceToNow(new Date(dateString), {
+      addSuffix: true,
+      locale: id,
+    })
+      .replace(/^sekitar /, '')
+      .replace('yang lalu', 'lalu');
+  } catch {
     return dateString;
   }
 }

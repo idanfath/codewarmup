@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProgrammingLanguage;
 use App\Enums\Theme;
 use App\Enums\UserRole;
 use App\Services\AuthMailService;
@@ -39,9 +40,10 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'password' => 'hashed',
-            'date_of_birth' => 'date',
+            'password_changed_at' => 'datetime',
             'role' => UserRole::class,
             'theme' => Theme::class,
+            'default_language' => ProgrammingLanguage::class,
             'is_banned' => 'boolean',
         ];
     }

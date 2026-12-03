@@ -10,15 +10,14 @@ import {
 import type { ReactNode } from 'react';
 import { AppPage, AppPageCard } from '@/components/layout/app-page';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useConfirm } from '@/hooks/use-confirm';
 import AppLayout from '@/layout/AppLayout';
 import { formatDate } from '@/lib/date';
 import { logout } from '@/routes';
 import app from '@/routes/app';
-import { getUserRoleLabel } from '@/types/enum';
 import type { Auth } from '@/types/auth';
+import { getUserRoleLabel } from '@/types/enum';
 
 const appName = import.meta.env.VITE_APP_NAME;
 
@@ -84,7 +83,7 @@ const UserHubPage: InertiaPageWithLayout = () => {
 
         <div className="grid gap-3">
           <Link
-            href={app.profile()}
+            href={app.profile.show(user.id)}
             className="group flex items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card p-4 transition-all hover:bg-secondary/60 hover:border-border"
           >
             <div className="flex items-center gap-3.5">
@@ -96,7 +95,7 @@ const UserHubPage: InertiaPageWithLayout = () => {
                   Profil Saya
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  Lihat dan perbarui informasi pribadi, keahlian, serta bio Anda
+                  Lihat profil publik Anda
                 </span>
               </div>
             </div>
@@ -104,7 +103,7 @@ const UserHubPage: InertiaPageWithLayout = () => {
           </Link>
 
           <Link
-            href={app.account()}
+            href={app.settings()}
             className="group flex items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card p-4 transition-all hover:bg-secondary/60 hover:border-border"
           >
             <div className="flex items-center gap-3.5">
@@ -113,10 +112,10 @@ const UserHubPage: InertiaPageWithLayout = () => {
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-semibold text-foreground">
-                  Pengaturan Akun
+                  Pengaturan
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  Kelola kata sandi, preferensi keamanan, dan data akun
+                  Atur profil, tampilan, password, dan akun
                 </span>
               </div>
             </div>

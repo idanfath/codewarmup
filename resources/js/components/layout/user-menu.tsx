@@ -67,7 +67,7 @@ function UserMenu({ user, children, side = 'top', align = 'start' }: UserMenuPro
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href={app.account()}>
+            <Link href={app.settings()}>
               <Settings aria-hidden="true" />
               Pengaturan
             </Link>

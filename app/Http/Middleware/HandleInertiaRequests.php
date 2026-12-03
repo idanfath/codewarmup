@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\ProgrammingLanguage;
 use App\Enums\Theme;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
@@ -43,6 +44,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'appearance' => ($request->user()?->theme ?? Theme::System)->value,
+            'default_language' => ($request->user()?->default_language ?? ProgrammingLanguage::Python)->value,
             'auth' => [
                 'user' => $request->user(),
                 'unread_notifications_count' => $request->user()

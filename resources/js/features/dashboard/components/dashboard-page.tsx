@@ -1,61 +1,24 @@
-import { Link } from '@inertiajs/react';
-import { Bell, Settings, UserRound } from 'lucide-react';
-
-import { AppPage, AppPageCard } from '@/components/layout/app-page';
-import { Button } from '@/components/ui/button';
-import app from '@/routes/app';
-
 import type { DashboardData } from '../types';
+import { ContinueCard } from './continue-card';
+import { DashboardHero } from './dashboard-hero';
+import { GenerateCard } from './generate-card';
+import { RecentProblems } from './recent-problems';
+import { StatsCard } from './stats-card';
 
 export function DashboardPage({ data }: { data: DashboardData }) {
   return (
-    <AppPage
-      title={`Selamat datang, ${data.viewer_name}`}
-      description="Dasbor utama aplikasi Anda siap digunakan untuk hackathon."
-    >
-      <div className="grid gap-4 md:grid-cols-3">
-        <AppPageCard
-          title="Profil Pengguna"
-          description="Kelola informasi pribadi, foto profil, dan wilayah."
+    <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-6 max-md:gap-4">
+      <DashboardHero data={data} />
+      <div className="grid gap-6 max-md:gap-4 lg:grid-cols-[1fr_380px]">
+        <GenerateCard />
+        <div
+          className={`flex flex-col gap-6 max-md:gap-4 ${data.continueAttempt ? '' : 'max-md:hidden'}`}
         >
-          <div className="mt-4">
-            <Button asChild variant="outline" className="w-full">
-              <Link href={app.profile().url}>
-                <UserRound className="mr-2 h-4 w-4" />
-                Lihat Profil
-              </Link>
-            </Button>
-          </div>
-        </AppPageCard>
-
-        <AppPageCard
-          title="Pengaturan Akun"
-          description="Ubah kata sandi dan keamanan akun Anda."
-        >
-          <div className="mt-4">
-            <Button asChild variant="outline" className="w-full">
-              <Link href={app.account().url}>
-                <Settings className="mr-2 h-4 w-4" />
-                Pengaturan
-              </Link>
-            </Button>
-          </div>
-        </AppPageCard>
-
-        <AppPageCard
-          title="Notifikasi"
-          description="Pusat notifikasi dan pesan sistem."
-        >
-          <div className="mt-4">
-            <Button asChild variant="outline" className="w-full">
-              <Link href={app.notifications().url}>
-                <Bell className="mr-2 h-4 w-4" />
-                Buka Notifikasi
-              </Link>
-            </Button>
-          </div>
-        </AppPageCard>
+          <StatsCard data={data} />
+          <ContinueCard attempt={data.continueAttempt} />
+        </div>
       </div>
-    </AppPage>
+      <RecentProblems problems={data.recentProblems} />
+    </div>
   );
 }

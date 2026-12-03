@@ -12,8 +12,10 @@ class DashboardController extends Controller
         Request $request,
         DashboardService $dashboard,
     ): Response {
+        $demo = app()->isLocal() && $request->boolean('demo');
+
         return inertia('app/dashboard', [
-            'dashboard' => fn (): array => $dashboard->for($request->user()),
+            'dashboard' => fn (): array => $dashboard->forUser($request->user(), $demo),
         ]);
     }
 }

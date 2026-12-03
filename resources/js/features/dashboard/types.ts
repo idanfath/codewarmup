@@ -1,6 +1,46 @@
+import type { Difficulty, ProblemStatus } from '@/features/problems/lib/difficulty';
+
+export type WeekDay = {
+  date: string;
+  label: 'S' | 'R' | 'K' | 'J' | 'M';
+  status: 'done' | 'today' | 'missed' | 'upcoming';
+};
+
+export type TestStatus = 'passed' | 'failed' | 'pending';
+
+export type ContinueAttempt = {
+  title: string;
+  topic: string;
+  difficulty: Difficulty;
+  passed: number;
+  total: number;
+  tests: TestStatus[];
+  submitCount: number;
+  startedAt: string;
+  url: string;
+};
+
+export type RecentProblem = {
+  id: number;
+  title: string;
+  topic: string;
+  difficulty: Difficulty;
+  attemptCount: number;
+  status: ProblemStatus;
+  score: number | null;
+  url: string;
+};
+
 export type DashboardData = {
-  account_state: 'active' | 'suspended';
-  viewer_name: string;
-  role: string | null;
-  server_now: string;
+  firstName: string;
+  /** ISO date in the app timezone. */
+  today: string;
+  streak: {
+    current: number;
+    todayDone: boolean;
+    week: WeekDay[];
+  };
+  stats: { solved: number; averageScore: number | null };
+  continueAttempt: ContinueAttempt | null;
+  recentProblems: RecentProblem[];
 };

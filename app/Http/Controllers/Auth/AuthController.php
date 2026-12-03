@@ -167,6 +167,7 @@ class AuthController extends Controller
             function (User $user, string $password) use (&$resetUser, $request): void {
                 $user->forceFill([
                     'password' => $password,
+                    'password_changed_at' => now(),
                     'remember_token' => Str::random(60),
                 ])->save();
 
