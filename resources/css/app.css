@@ -241,7 +241,12 @@
 @utility dot-grid {
     background-image: radial-gradient(
         circle,
-        color-mix(in srgb, var(--cream) 12%, transparent) 1px,
+        color-mix(
+                in srgb,
+                var(--dot-color, var(--cream)) var(--dot-alpha, 12%),
+                transparent
+            )
+            1px,
         transparent 1.5px
     );
     background-size: 24px 24px;
