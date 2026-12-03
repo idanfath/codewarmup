@@ -1,24 +1,26 @@
 import type { ReactNode } from 'react';
+
 import type { PendingGoogleUser } from '@/features/auth/components/google-consent-form';
 import { GoogleConsentForm } from '@/features/auth/components/google-consent-form';
-import AuthLayout from '@/layout/AuthLayout';
+import AuthLayout, { authBrand } from '@/layout/AuthLayout';
 
 interface GoogleConsentPageProps {
-  pendingUser: PendingGoogleUser;
+    pendingUser: PendingGoogleUser;
 }
 
 const GoogleConsent = ({ pendingUser }: GoogleConsentPageProps) => (
-  <GoogleConsentForm pendingUser={pendingUser} />
+    <GoogleConsentForm pendingUser={pendingUser} />
 );
 
 GoogleConsent.layout = (page: ReactNode) => (
-  <AuthLayout
-    title="Konfirmasi Pendaftaran"
-    heading="Selesaikan Pendaftaran"
-    description="Tinjau informasi akun Google Anda dan setujui ketentuan layanan sebelum akun dibuat."
-  >
-    {page}
-  </AuthLayout>
+    <AuthLayout
+        title="Selesaikan pendaftaran"
+        heading="Selesaikan pendaftaran"
+        description="Akunmu belum dibuat. Cek data dari Google, lalu setujui ketentuannya."
+        brand={authBrand.register}
+    >
+        {page}
+    </AuthLayout>
 );
 
 export default GoogleConsent;

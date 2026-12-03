@@ -1,121 +1,107 @@
-import { Form } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import AuthLayout from '@/layout/AuthLayout';
-import asset from '@/lib/assets';
+import { PasswordInput } from '@/components/ui/password-input';
+import {
+    AuthDivider,
+    AuthSwitch,
+    GoogleButton,
+    authLinkClass,
+} from '@/features/auth/components/auth-parts';
+import AuthLayout, { authBrand } from '@/layout/AuthLayout';
 import { sentenceCase } from '@/lib/utils';
 import { register } from '@/routes';
 import auth from '@/routes/auth';
 import login from '@/routes/login';
 import password from '@/routes/password';
 
-const Login = () => {
-  return (
+const Login = () => (
     <Form
-      action={login.submit.url()}
-      method="post"
-      className="w-full max-w-xl p-6"
+        action={login.submit.url()}
+        method="post"
+        resetOnError={['password']}
+        className="flex flex-col gap-5"
     >
-      {({ errors, processing }) => (
-        <>
-          <Field className="mb-4" data-invalid={!!errors.email}>
-            <FieldLabel htmlFor="email">Email</FieldLabel>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="example@email.com"
-              aria-invalid={!!errors.email}
-              mobileLarge
-            />
-            <FieldError>{sentenceCase(errors.email)}</FieldError>
-          </Field>
+        {({ errors, processing }) => (
+            <>
+                <Field data-invalid={!!errors.email}>
+                    <FieldLabel htmlFor="email">Email</FieldLabel>
+                    <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="nama@student.ac.id"
+                        required
+                        autoFocus
+                        aria-invalid={!!errors.email}
+                    />
+                    <FieldError>{sentenceCase(errors.email)}</FieldError>
+                </Field>
 
-          <Field className="mb-4" data-invalid={!!errors.password}>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              aria-invalid={!!errors.password}
-              mobileLarge
-            />
-            <FieldError>{sentenceCase(errors.password)}</FieldError>
-          </Field>
+                <Field data-invalid={!!errors.password}>
+                    <FieldLabel htmlFor="password">Password</FieldLabel>
+                    <PasswordInput
+                        id="password"
+                        name="password"
+                        autoComplete="current-password"
+                        placeholder="Password kamu"
+                        required
+                        aria-invalid={!!errors.password}
+                    />
+                    <FieldError>{sentenceCase(errors.password)}</FieldError>
+                </Field>
 
-          <Button
-            className="w-full"
-            type="submit"
-            disabled={processing}
-            mobileLarge
-          >
-            {processing ? 'Memproses...' : 'Masuk'}
-          </Button>
+                <div className="flex items-center justify-between gap-3">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground select-none">
+                        <Checkbox name="remember" value="1" />
+                        Ingat saya
+                    </label>
+                    <Link
+                        href={password.forgot.url()}
+                        className={authLinkClass}
+                    >
+                        Lupa password?
+                    </Link>
+                </div>
 
-          <div className="my-4 flex items-center gap-2">
-            <hr className="flex-1 border-t border-neutral-300 dark:border-neutral-700" />
-            <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              atau
-            </span>
-            <hr className="flex-1 border-t border-neutral-300 dark:border-neutral-700" />
-          </div>
+                <Button type="submit" className="w-full" disabled={processing}>
+                    {processing ? 'Memproses…' : 'Masuk'}
+                </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-4 flex w-full items-center justify-center gap-2"
-            onClick={() => (window.location.href = auth.google.redirect.url())}
-            mobileLarge
-          >
-            <img
-              src={asset('assets/icons/google-color.svg')}
-              alt="Google Icon"
-              className="h-5 w-5"
-            />
-            Masuk dengan Google
-          </Button>
-        </>
-      )}
+                <AuthDivider />
+
+                <GoogleButton
+                    onClick={() =>
+                        window.location.assign(auth.google.redirect.url())
+                    }
+                    disabled={processing}
+                >
+                    Masuk dengan Google
+                </GoogleButton>
+            </>
+        )}
     </Form>
-  );
-};
+);
 
 Login.layout = (page: ReactNode) => (
-  <AuthLayout
-    title="Login"
-    heading="Masuk ke Akun Anda"
-    description="Silakan masukkan email dan password Anda untuk masuk ke akun Anda."
-    footer={
-      <div className="flex flex-col items-center">
-        <p>
-          Belum punya akun?{' '}
-          <a
-            href={register.url()}
-            className="font-semibold text-primary hover:underline"
-          >
-            Daftar
-          </a>
-        </p>
-        <p>
-          Lupa password?{' '}
-          <a
-            href={password.forgot.url()}
-            title="Lupa Password"
-            className="font-semibold text-primary hover:underline"
-          >
-            Reset Password
-          </a>
-        </p>
-      </div>
-    }
-  >
-    {page}
-  </AuthLayout>
+    <AuthLayout
+        title="Masuk"
+        heading="Masuk"
+        description="Selamat datang kembali."
+        brand={authBrand.login}
+        footer={
+            <AuthSwitch prompt="Belum punya akun?" href={register.url()}>
+                Daftar
+            </AuthSwitch>
+        }
+    >
+        {page}
+    </AuthLayout>
 );
 
 export default Login;

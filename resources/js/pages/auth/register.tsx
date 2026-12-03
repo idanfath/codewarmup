@@ -1,29 +1,29 @@
 import type { ReactNode } from 'react';
+
+import { AuthSwitch } from '@/features/auth/components/auth-parts';
 import { RegisterForm } from '@/features/auth/components/register-form';
-import AuthLayout from '@/layout/AuthLayout';
+import type { PasswordRules } from '@/features/auth/lib/password-strength';
+import AuthLayout, { authBrand } from '@/layout/AuthLayout';
 import { login } from '@/routes';
 
-const Register = () => <RegisterForm />;
+const Register = ({ passwordRules }: { passwordRules?: PasswordRules }) => (
+    <RegisterForm passwordRules={passwordRules} />
+);
 
 Register.layout = (page: ReactNode) => (
-  <AuthLayout
-    title="Register"
-    heading="Buat Akun Baru"
-    description="Silahkan isi formulir di bawah ini untuk membuat akun baru Anda."
-    footer={
-      <p>
-        Sudah punya akun?{' '}
-        <a
-          href={login.url()}
-          className="font-semibold text-primary hover:underline"
-        >
-          Masuk
-        </a>
-      </p>
-    }
-  >
-    {page}
-  </AuthLayout>
+    <AuthLayout
+        title="Daftar"
+        heading="Buat akun"
+        description="Butuh kurang dari satu menit."
+        brand={authBrand.register}
+        footer={
+            <AuthSwitch prompt="Sudah punya akun?" href={login.url()}>
+                Masuk
+            </AuthSwitch>
+        }
+    >
+        {page}
+    </AuthLayout>
 );
 
 export default Register;

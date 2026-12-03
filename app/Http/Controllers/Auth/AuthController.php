@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Laravel\Socialite\Facades\Socialite;
@@ -40,9 +41,9 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): RedirectResponse
     {
-        $v = $request->validated();
+        $credentials = $request->safe()->only(['email', 'password']);
 
-        if (Auth::attempt($v)) {
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
             if (Auth::user()->is_banned) {
                 Auth::logout();
                 $request->session()->invalidate();
@@ -62,7 +63,9 @@ class AuthController extends Controller
 
     public function showRegistrationForm(): InertiaResponse
     {
-        return inertia('auth/register');
+        return inertia('auth/register', [
+            'passwordRules' => $this->passwordRules(),
+        ]);
     }
 
     public function register(RegisterRequest $request, RegisterUserAction $registerUser): RedirectResponse
@@ -150,6 +153,7 @@ class AuthController extends Controller
         return inertia('auth/passwordReset', [
             'token' => $token,
             'email' => $request->string('email')->toString(),
+            'passwordRules' => $this->passwordRules(),
         ]);
     }
 
@@ -478,6 +482,23 @@ class AuthController extends Controller
             'email' => $email,
             'avatar' => $avatar,
             'expires_at' => $expiresAt,
+        ];
+    }
+
+    /**
+     * The active password rules, so the form can show matching hints.
+     *
+     * @return array{min: int, mixedCase: bool, numbers: bool, symbols: bool}
+     */
+    private function passwordRules(): array
+    {
+        $rules = PasswordRule::default()->appliedRules();
+
+        return [
+            'min' => (int) ($rules['min'] ?? 8),
+            'mixedCase' => (bool) $rules['mixedCase'],
+            'numbers' => (bool) $rules['numbers'],
+            'symbols' => (bool) $rules['symbols'],
         ];
     }
 }
