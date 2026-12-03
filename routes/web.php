@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\AppController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -49,18 +48,14 @@ Route::middleware(['auth', 'auth.session', 'verified'])
         Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');
-        Route::get('/user', [AppController::class, 'user'])->name('user');
 
-        Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::get('/profile/{user}', [ProfileController::class, 'show'])->name('profile.show');
 
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
         Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
         Route::delete('/notifications/{id}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
 
-        Route::get('/account', [AccountController::class, 'index'])->name('account');
         Route::put('/account/password', [AccountController::class, 'updatePassword'])
             ->middleware('throttle:6,1')
             ->name('account.password');

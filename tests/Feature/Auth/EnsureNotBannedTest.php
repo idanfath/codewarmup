@@ -63,7 +63,7 @@ test('error page never shows framework messages to users', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->get(route('app.profile.show', 999999))
+        ->get('/app/halaman-yang-tidak-ada')
         ->assertNotFound()
         ->assertInertia(fn (Assert $page) => $page
             ->component('errorPage')

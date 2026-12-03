@@ -3,30 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateProfileRequest;
-use App\Models\User;
 use App\Services\UserAvatarService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function index(): RedirectResponse
-    {
-        return to_route('app.settings');
-    }
-
-    public function show(Request $request, User $user): Response
-    {
-        $this->authorize('view', $user);
-
-        return $this->renderProfile($user, $request->user());
-    }
-
-    public function update(UpdateProfileRequest $request, UserAvatarService $avatarService)
+    public function update(UpdateProfileRequest $request, UserAvatarService $avatarService): RedirectResponse
     {
         $validated = $request->validated();
         $user = $request->user();
@@ -52,29 +37,5 @@ class ProfileController extends Controller
         }
 
         return to_route('app.settings')->with('success', 'Profil berhasil diperbarui.');
-    }
-
-    private function renderProfile(User $profile, User $viewer): Response
-    {
-        $isOwner = $profile->is($viewer);
-
-        $profileData = [
-            'id' => $profile->id,
-            'name' => $profile->name,
-            'avatar_url' => $profile->avatar_url,
-        ];
-
-        if ($isOwner) {
-            $profileData = [
-                ...$profileData,
-                'email' => $profile->email,
-            ];
-        }
-
-        return inertia('app/user/profile', [
-            'profile' => $profileData,
-            'is_owner' => $isOwner,
-            'has_custom_avatar' => $isOwner && $profile->avatar !== null,
-        ]);
     }
 }

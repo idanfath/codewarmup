@@ -35,23 +35,6 @@ test('a passwordless user is flagged on the settings page', function () {
             ->where('security.google_linked', true));
 });
 
-test('old profile and account urls redirect to settings', function (string $route) {
-    $this->actingAs(User::factory()->create())
-        ->get(route($route))
-        ->assertRedirect(route('app.settings'));
-})->with(['app.profile', 'app.account']);
-
-test('the public profile page still renders', function () {
-    $user = User::factory()->create();
-
-    $this->actingAs($user)
-        ->get(route('app.profile.show', $user))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('app/user/profile')
-            ->where('is_owner', true));
-});
-
 test('a user can update their name', function () {
     $user = User::factory()->create();
 

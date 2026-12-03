@@ -9,11 +9,6 @@ use Illuminate\Support\Str;
 
 class AccountController extends Controller
 {
-    public function index(): RedirectResponse
-    {
-        return to_route('app.settings');
-    }
-
     public function updatePassword(UpdateAccountPasswordRequest $request): RedirectResponse
     {
         $user = $request->user();
