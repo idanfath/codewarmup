@@ -68,7 +68,7 @@ export function useImageSelection({
     const items = useMemo<ImageSelectionItem[]>(() => {
         const currentKeys = new Set(files.map(getFileKey));
 
-        // eslint-disable-next-line react-hooks/refs - -see comment above, revocation must stay in this memo
+        // eslint-disable-next-line react-hooks/refs -- see comment above, revocation must stay in this memo
         previewUrls.current.forEach((url, key) => {
             if (!currentKeys.has(key)) {
                 URL.revokeObjectURL(url);

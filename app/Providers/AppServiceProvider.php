@@ -15,6 +15,8 @@ use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -53,13 +55,33 @@ class AppServiceProvider extends ServiceProvider
                 return back()->with('error', 'Terlalu banyak permintaan. Silakan coba lagi nanti.');
             }
 
-            if (in_array($response->statusCode(), [403, 404, 500, 503])) {
+            if (in_array($response->statusCode(), [403, 404, 419, 500, 503])) {
                 return $response->render('errorPage', [
                     'status' => $response->statusCode(),
-                    'message' => $response->exception->getMessage() ?: null,
+                    'message' => $this->publicErrorMessage($response->exception, $response->statusCode()),
                 ])->withSharedData();
             }
         });
+    }
+
+    /**
+     * Only messages written for users reach the error page, e.g.
+     * abort(403, 'Akun Anda telah dinonaktifkan.'). Framework defaults
+     * ("No query results for model ...", "This action is unauthorized.")
+     * and anything from a 500 can leak internals, so they are dropped and
+     * the page falls back to its own copy.
+     */
+    private function publicErrorMessage(Throwable $exception, int $status): ?string
+    {
+        if (! in_array($status, [403, 503], true) || ! $exception instanceof HttpExceptionInterface) {
+            return null;
+        }
+
+        $message = trim($exception->getMessage());
+
+        return in_array($message, ['', 'This action is unauthorized.', 'Forbidden', 'Service Unavailable'], true)
+            ? null
+            : $message;
     }
 
     /**

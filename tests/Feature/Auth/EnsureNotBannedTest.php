@@ -58,3 +58,16 @@ test('guest can access public routes without ensure not banned interference', fu
     $this->get(route('login'))
         ->assertOk();
 });
+
+test('error page never shows framework messages to users', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('app.profile.show', 999999))
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('errorPage')
+            ->where('status', 404)
+            ->where('message', null)
+        );
+});

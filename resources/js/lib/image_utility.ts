@@ -1,10 +1,8 @@
 import type { Options } from 'browser-image-compression';
 import imageCompression from 'browser-image-compression';
 import toast from 'react-hot-toast';
-import {
-  CompressionProfiles,
-  type CompressionProfileType,
-} from '@/types/client_enum';
+import { CompressionProfiles } from '@/types/client_enum';
+import type { CompressionProfileType } from '@/types/client_enum';
 
 export async function compressImage(
   file: File,

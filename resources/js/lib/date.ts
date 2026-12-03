@@ -10,7 +10,7 @@ export function formatRelativeTime(dateString: string): string {
     });
 
     return relative.charAt(0).toUpperCase() + relative.slice(1);
-  } catch (e) {
+  } catch {
     return dateString;
   }
 }
@@ -23,7 +23,7 @@ export function formatDate(
     const date = new Date(dateString);
 
     return format(date, formatStr, { locale: id });
-  } catch (e) {
+  } catch {
     return dateString;
   }
 }
@@ -55,7 +55,7 @@ return 'Kemarin';
 }
 
     return format(date, 'EEEE, d MMMM yyyy', { locale: id });
-  } catch (e) {
+  } catch {
     return dateString;
   }
 }

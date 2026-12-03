@@ -1,178 +1,162 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import type { ReactElement, ReactNode } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowLeft, LogOut, RotateCw } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import { CampfireArt } from '@/components/brand/campfire-art';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/hooks/use-confirm';
 import StatusLayout from '@/layout/StatusLayout';
-import asset from '@/lib/assets';
 import { home, logout } from '@/routes';
 import app from '@/routes/app';
+import type { Auth } from '@/types/auth';
 
-type ErrorStatus = 403 | 404 | 500 | 503;
+type ErrorStatus = 403 | 404 | 419 | 500 | 503;
 
 type ErrorPageProps = {
     status: number;
+    /** Only set when the server wrote it for users (see AppServiceProvider). */
     message?: string | null;
 };
 
-const titleByStatus: Record<ErrorStatus, string> = {
-    503: 'Service Tidak Tersedia',
-    500: 'Kesalahan Server Internal',
-    404: 'Halaman Tidak Ditemukan',
-    403: 'Akses Terlarang',
+const copy: Record<ErrorStatus, { title: string; description: string }> = {
+    403: {
+        title: 'Kamu tidak punya akses ke sini',
+        description:
+            'Halaman ini bukan untuk akunmu. Kalau menurutmu ini keliru, hubungi kami.',
+    },
+    404: {
+        title: 'Halaman tidak ditemukan',
+        description:
+            'Tautannya mungkin salah ketik, atau halamannya sudah dihapus.',
+    },
+    419: {
+        title: 'Sesimu sudah kedaluwarsa',
+        description:
+            'Halaman ini terbuka terlalu lama. Muat ulang, lalu coba lagi.',
+    },
+    500: {
+        title: 'Ada yang rusak di server',
+        description:
+            'Bukan salahmu. Coba lagi sebentar lagi; kalau masih gagal, kabari kami.',
+    },
+    503: {
+        title: 'Sedang dalam perawatan',
+        description:
+            'CodeWarmup akan kembali sebentar lagi. Coba muat ulang nanti.',
+    },
 };
 
-const descriptionByStatus: Record<ErrorStatus, string> = {
-    503: 'Maaf, kami sedang melakukan pemeliharaan. Silakan coba lagi nanti.',
-    500: 'Ups, terjadi kesalahan pada server kami.',
-    404: 'Maaf, halaman yang Anda cari tidak dapat ditemukan.',
-    403: 'Maaf, Anda tidak memiliki izin untuk mengakses halaman ini.',
-};
+function toErrorStatus(status: number): ErrorStatus {
+    return status in copy ? (status as ErrorStatus) : 500;
+}
 
 const ErrorPage: InertiaPageWithLayout<ErrorPageProps> = ({
     status,
     message,
 }) => {
     const [confirm, confirmDialog] = useConfirm();
-    const { auth } = usePage<{ auth?: { user?: any } }>().props;
-    const isLoggedIn = Boolean(auth?.user);
-    const isBanned = Boolean(auth?.user?.is_banned);
+    const { auth } = usePage<{ auth?: Auth }>().props;
+    const user = auth?.user;
+    const isBanned = Boolean(user?.is_banned);
+    const known = toErrorStatus(status);
+    const { title, description } = copy[known];
+    const canRetry = known === 419 || known === 500 || known === 503;
 
-    const safeStatus: ErrorStatus =
-        status === 403 || status === 404 || status === 500 || status === 503
-            ? status
-            : 500;
-
-    const title = titleByStatus[safeStatus];
-    const description = message || descriptionByStatus[safeStatus];
+    const confirmLogout = () =>
+        confirm({
+            title: 'Keluar dari akun?',
+            description: 'Kamu perlu masuk lagi untuk melanjutkan.',
+            confirmLabel: 'Keluar',
+            cancelLabel: 'Batal',
+            destructive: true,
+            onConfirm: () => router.post(logout.url()),
+        });
 
     return (
         <>
             <Head title={title} />
-            <div className="flex flex-1 flex-col gap-4">
-                <div className="flex flex-1 flex-col items-center justify-center text-center sm:flex-none">
-                    <div className="flex flex-col items-center gap-4">
-                        <img
-                            src={asset(
-                                'assets/illustrations/error_illustration.png',
-                            )}
-                            alt="Error"
-                            className="w-full max-w-md rounded-md object-cover px-8"
-                        />
-                        <div>
-                            <p className="text-6xl font-bold">{status}</p>
-                            <p className="text-2xl font-semibold">{title}</p>
-                            <div>{description}</div>
-                        </div>
-                    </div>
+
+            <div className="flex flex-1 flex-col gap-8 sm:flex-none">
+                <div className="dark relative overflow-hidden rounded-2xl bg-ink px-6 pt-6 pb-4 dark:border dark:bg-card">
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 dot-grid [--dot-alpha:8%]"
+                    />
+                    <p className="relative font-mono text-6xl font-semibold tracking-tight text-ember">
+                        {status}
+                    </p>
+                    <CampfireArt className="relative -mt-6 ml-auto w-44" />
                 </div>
-                <div className="mt-auto w-full shrink-0 sm:w-fit sm:self-center">
-                    {status !== 403 ? (
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            {status === 404 && isLoggedIn && (
+
+                <div className="flex flex-col gap-3">
+                    <h1 className="font-heading text-3xl font-bold tracking-tight text-balance">
+                        {title}
+                    </h1>
+                    <p className="text-muted-foreground">
+                        {message || description}
+                    </p>
+                </div>
+
+                <div className="mt-auto flex flex-col gap-2 sm:mt-0 sm:flex-row">
+                    {isBanned ? (
+                        <Button
+                            size="lg"
+                            mobileLarge
+                            variant="destructive"
+                            onClick={confirmLogout}
+                        >
+                            <LogOut aria-hidden="true" />
+                            Keluar
+                        </Button>
+                    ) : (
+                        <>
+                            {canRetry ? (
                                 <Button
-                                    variant="default"
                                     size="lg"
                                     mobileLarge
-                                    className="w-full sm:w-auto"
-                                    onClick={() =>
-                                        router.visit(
-                                            isLoggedIn
+                                    onClick={() => window.location.reload()}
+                                >
+                                    <RotateCw aria-hidden="true" />
+                                    Muat ulang
+                                </Button>
+                            ) : (
+                                <Button asChild size="lg" mobileLarge>
+                                    <Link
+                                        href={
+                                            user
                                                 ? app.dashboard.url()
-                                                : home.url(),
-                                        )
-                                    }
-                                >
-                                    Kembali ke Beranda
+                                                : home.url()
+                                        }
+                                    >
+                                        {user ? 'Ke dashboard' : 'Ke beranda'}
+                                    </Link>
                                 </Button>
                             )}
                             <Button
-                                variant={
-                                    status === 404 ? 'secondary' : 'default'
-                                }
                                 size="lg"
                                 mobileLarge
-                                className="w-full sm:w-auto"
+                                variant="outline"
                                 onClick={() => window.history.back()}
                             >
+                                <ArrowLeft aria-hidden="true" />
                                 Kembali
                             </Button>
-                        </div>
-                    ) : isBanned ? (
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <Button
-                                variant="destructive"
-                                size="lg"
-                                className="w-full sm:w-auto"
-                                onClick={() => {
-                                    confirm({
-                                        title: 'Konfirmasi Keluar',
-                                        description:
-                                            'Apakah Anda yakin ingin keluar dari akun Anda?',
-                                        confirmLabel: 'Keluar',
-                                        cancelLabel: 'Batal',
-                                        destructive: true,
-                                        onConfirm: () =>
-                                            router.post(logout.url()),
-                                    });
-                                }}
-                            >
-                                Logout
-                            </Button>
-                        </div>
-                    ) : (
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <Button
-                                variant="default"
-                                size="lg"
-                                mobileLarge
-                                className="w-full sm:w-auto"
-                                onClick={() =>
-                                    router.visit(
-                                        isLoggedIn
-                                            ? app.dashboard.url()
-                                            : home.url(),
-                                    )
-                                }
-                            >
-                                {isLoggedIn
-                                    ? 'Kembali ke Beranda'
-                                    : 'Kembali ke Homepage'}
-                            </Button>
-                            <Button
-                                variant="default"
-                                size="lg"
-                                mobileLarge
-                                className="w-full sm:w-auto"
-                                onClick={() => window.history.back()}
-                            >
-                                Kembali
-                            </Button>
-                            {isLoggedIn && (
+                            {known === 403 && user && (
                                 <Button
-                                    variant="destructive"
                                     size="lg"
-                                    className="w-full sm:w-auto"
-                                    onClick={() => {
-                                        confirm({
-                                            title: 'Konfirmasi Keluar',
-                                            description:
-                                                'Apakah Anda yakin ingin keluar dari akun Anda?',
-                                            confirmLabel: 'Keluar',
-                                            cancelLabel: 'Batal',
-                                            destructive: true,
-                                            onConfirm: () =>
-                                                router.post(logout.url()),
-                                        });
-                                    }}
+                                    mobileLarge
+                                    variant="ghost"
+                                    onClick={confirmLogout}
                                 >
-                                    Logout
+                                    Ganti akun
                                 </Button>
                             )}
-                        </div>
+                        </>
                     )}
                 </div>
-                {confirmDialog}
             </div>
+
+            {confirmDialog}
         </>
     );
 };

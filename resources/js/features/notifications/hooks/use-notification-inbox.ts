@@ -151,6 +151,9 @@ export function useNotificationInbox() {
         window.history.replaceState({}, '', window.location.pathname);
       }
     }
+    // Only re-check when the page of messages changes; openMessage is
+    // recreated every render and would reopen the message in a loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inbox.data]);
 
   const deleteMessage = (id: number) => {

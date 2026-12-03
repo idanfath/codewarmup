@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Auth } from '@/types/auth';
 
 declare global {
-  type InertiaPageWithLayout<P = {}> = ((props: P) => ReactElement) & {
+  type InertiaPageWithLayout<P = object> = ((props: P) => ReactElement) & {
     layout?: (page: ReactNode) => ReactNode;
   };
 
