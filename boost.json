@@ -1,0 +1,23 @@
+{
+    "agents": [
+        "claude_code",
+        "gemini",
+        "copilot"
+    ],
+    "cloud": true,
+    "guidelines": true,
+    "mcp": true,
+    "nightwatch_mcp": false,
+    "sail": false,
+    "skills": [
+        "infer-conventions",
+        "deploying-to-cloud",
+        "laravel-best-practices",
+        "testing-best-practices",
+        "socialite-development",
+        "wayfinder-development",
+        "inertia-react-development",
+        "echo-development",
+        "tailwindcss-development"
+    ]
+}

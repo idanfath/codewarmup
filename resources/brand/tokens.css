@@ -1,0 +1,162 @@
+/* CodeWarmup — generated from tokens.json */
+:root, [data-theme="light"] {
+  --ember: #ff6b1a; /* The brand colour: flame body, primary fills and buttons. Text on an ember fill is ink (on-ember), never white. Never as small text on a light surface (use ember-text). */
+  --ember-text: #c2410c; /* Ember used as TEXT, links, active nav items and thin lines on surface or surface-raised. */
+  --flame-amber: #ffb547; /* The inner flame core and highlights only. Decorative, not for text. */
+  --logo-accent: #ff6b1a; /* 'Warmup' in the wordmark only. Light is ember itself; dark is a slightly brighter ember so it glows on ink. Logo use only, never UI text (use ember-text). */
+  --ink: #17120f; /* The deep brand dark: app icon ground, dark bands, chevrons on light. */
+  --cream: #fff3e6; /* The warm brand light: chevrons and 'Code' on dark, text on dark bands. No longer the app page background. */
+  --surface: #fbfbfa; /* Page background. Light theme is a near-neutral off-white, not cream. */
+  --surface-raised: #ffffff; /* Cards, panels, inputs and modals sitting on surface. */
+  --surface-warm: #fff7ef; /* Quiet warm containers inside a card: upload zone, diagram box, selected option, progress box. */
+  --accent-tint: #ffe4cf; /* Ember tint behind ember-text: active nav item, topic badge, avatar. */
+  --on-ember: #17120f; /* Text and icons on an ember fill (primary button, ember bubble). White on ember fails contrast. */
+  --text: #17120f; /* Primary text on surface and surface-raised. */
+  --text-muted: #5c4e44; /* Secondary text, labels, captions on surface (7:1 and above in both themes). */
+  --border: #eae4dd; /* Hairlines, card outlines, dividers. Light value is a neutral warm grey so it sits on the off-white page. */
+  --success: #166534; /* Passed tests, 'Lolos', score 100. Text on success-tint or surface. */
+  --success-tint: #dcf5e4; /* Background of success badges and passed test chips. */
+  --danger: #b42318; /* Failed tests, 'Menyerah', destructive actions (delete, give up). */
+  --danger-tint: #fde3df; /* Background of danger badges, failed test chips and the failed-test detail box. */
+  --warn: #b45309; /* In-progress state ('Sedang dikerjakan'), difficulty 'Sedang', hint markers. */
+  --warn-tint: #fff1d6; /* Background of warn badges. */
+  --editor: #17120f; /* Code editor and code card background. Stays dark in both themes. */
+  --code-text: #f3e6d8; /* Default code text and line text on editor; text on dark bands. */
+  --syntax-keyword: #ff8a3d; /* Keywords in code (def, if, while, return) on editor. */
+  --syntax-builtin: #ffb547; /* Built-ins and dunder names (print, map, __init__) on editor. */
+  --syntax-string: #a8d58a; /* Strings and literals on editor. */
+  --syntax-comment: #8c7b6e; /* Comments and line numbers on editor. */
+}
+[data-theme="dark"] {
+  --ember: #ff6b1a;
+  --ember-text: #ff9150;
+  --flame-amber: #ffb547;
+  --logo-accent: #ff7a26;
+  --ink: #17120f;
+  --cream: #fff3e6;
+  --surface: #141110;
+  --surface-raised: #1d1916;
+  --surface-warm: #26201c;
+  --accent-tint: #3a2215;
+  --on-ember: #17120f;
+  --text: #f4ece3;
+  --text-muted: #b3a496;
+  --border: #352c26;
+  --success: #6fd49a;
+  --success-tint: #16291e;
+  --danger: #ff8b7e;
+  --danger-tint: #351814;
+  --warn: #f2b84b;
+  --warn-tint: #33260f;
+  --editor: #0e0c0a;
+  --code-text: #ede3d8;
+  --syntax-keyword: #ff8a3d;
+  --syntax-builtin: #ffb547;
+  --syntax-string: #a8d58a;
+  --syntax-comment: #8c7b6e;
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gaps. */
+  --space-2: 8px; /* Tight groups, gap between badges. */
+  --space-3: 12px; /* Control padding. */
+  --space-4: 16px; /* Card padding, default gap. */
+  --space-6: 24px; /* Between cards, dot-grid pitch, large card padding. */
+  --space-8: 32px; /* Section gaps. */
+  --space-12: 48px; /* Page margins. */
+  --space-16: 64px; /* Large section spacing. */
+  --radius-sm: 6px; /* Inputs, small tags, file-type tiles. */
+  --radius-md: 12px; /* Buttons, icon buttons, file cards. */
+  --radius-inner: 16px; /* Cards nested inside a card: code cards, diagram boxes, option rows. */
+  --radius-lg: 24px; /* Top-level cards, panels and modals. */
+  --radius-pill: 999px; /* Badges, status chips, suggestion chips. */
+  --radius-icon: 23%; /* App icon corner, relative to its width (28 on the 120 grid). */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-display-xl: 700 72px/72px var(--font-display); /* Hero headlines, the wordmark at large size. */
+  --text-display-lg: 700 48px/52px var(--font-display); /* Section titles. */
+  --text-display-md: 700 32px/36px var(--font-display); /* Card and screen titles. */
+  --text-display-sm: 700 20px/26px var(--font-display); /* Card titles and scores inside lists. */
+  --text-body: 400 16px/24px var(--font-sans); /* Default reading text. */
+  --text-body-sm: 400 14px/20px var(--font-sans); /* Secondary text, table cells. */
+  --text-badge: 600 12px/16px var(--font-sans); /* Badge and chip labels, sentence case. */
+  --text-label: 500 13px/16px var(--font-mono); /* Uppercase labels and captions. Use sparingly. */
+  --text-code: 500 14px/22px var(--font-mono); /* Code, challenge prompts, terminal-style UI, the '/100' score suffix. */
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 72px;
+  line-height: 72px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.display-lg {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.display-md {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.display-sm {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.badge {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("fonts/SpaceGrotesk-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}

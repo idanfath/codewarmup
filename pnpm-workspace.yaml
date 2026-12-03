@@ -1,0 +1,6 @@
+allowBuilds:
+  unrs-resolver: true
+publicHoistPattern:
+  - '@inertiajs/core'
+overrides:
+  ws: '^8.23.0'
