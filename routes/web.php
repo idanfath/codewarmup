@@ -40,7 +40,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 
-Route::middleware(['auth', 'verified'])
+Route::middleware(['auth', 'auth.session', 'verified'])
     ->prefix('app')
     ->name('app.')
     ->group(function () {

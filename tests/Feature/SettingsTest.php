@@ -126,3 +126,20 @@ test('a passwordless user must type HAPUS to delete', function () {
 
     expect(User::find($user->id))->toBeNull();
 });
+
+test('changing the password rotates the remember token and keeps this session', function () {
+    $user = User::factory()->create(['remember_token' => 'old-token']);
+
+    $this->actingAs($user)
+        ->put(route('app.account.password'), [
+            'current_password' => 'password',
+            'password' => 'Sandi-Baru-123',
+            'password_confirmation' => 'Sandi-Baru-123',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->remember_token)->not->toBe('old-token');
+
+    $this->get(route('app.settings'))->assertOk();
+    $this->assertAuthenticatedAs($user->fresh());
+});
