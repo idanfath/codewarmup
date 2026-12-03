@@ -42,34 +42,49 @@ function AppSidebar({ className }: AppSidebarProps) {
   const unreadCount = auth.unread_notifications_count ?? 0;
   const categories = filterNavCategories(appNavigation, user?.role);
 
-  const toggle = (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      onClick={toggleSidebar}
-      aria-label={collapsed ? 'Buka sidebar' : 'Tutup sidebar'}
-      aria-expanded={!collapsed}
-      className="text-muted-foreground"
-    >
-      <PanelLeft aria-hidden="true" />
-    </Button>
-  );
+  // Expanded and collapsed share one layout; only the width animates.
+  // Icons sit at the same x in both states (centred in the 72px rail), the
+  // lockup is clipped down to its mark, and labels fade while being clipped.
 
   return (
     <Sidebar className={className} collapsible="icon">
-      <SidebarHeader
-        className={
-          collapsed
-            ? 'items-center gap-3 px-2 pt-5'
-            : 'flex-row items-center justify-between gap-2 px-4 pt-5 pb-2'
-        }
-      >
-        <Logo type={collapsed ? 'mark' : 'lockup'} />
-        {toggle}
+      <SidebarHeader className="relative flex-row items-center gap-2 px-5 pt-5 pb-2">
+        {/* lockup is 505x120; at 32px tall the mark is the first 32px */}
+        <div className="w-[135px] shrink-0 overflow-hidden transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] group-data-[collapsible=icon]:w-8">
+          <Logo
+            type="lockup"
+            tabIndex={collapsed ? -1 : undefined}
+            imageClassName="max-w-none"
+          />
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={toggleSidebar}
+          aria-label="Tutup sidebar"
+          aria-expanded={!collapsed}
+          aria-hidden={collapsed || undefined}
+          tabIndex={collapsed ? -1 : undefined}
+          className="ml-auto text-muted-foreground transition-opacity duration-150 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0"
+        >
+          <PanelLeft aria-hidden="true" />
+        </Button>
+        {collapsed && (
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label="Buka sidebar"
+            aria-expanded={false}
+            title="Buka sidebar"
+            className="absolute top-[18px] left-4 grid size-10 place-items-center rounded-md bg-sidebar text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-muted hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          >
+            <PanelLeft className="size-5" aria-hidden="true" />
+          </button>
+        )}
       </SidebarHeader>
       <SidebarContent>
         {categories.map((category) => (
-          <SidebarGroup key={category.id}>
+          <SidebarGroup key={category.id} className="px-3">
             <SidebarGroupContent>
               <SidebarMenu>
                 {category.items.map((item) => {
@@ -115,22 +130,22 @@ function AppSidebar({ className }: AppSidebarProps) {
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter className="border-t p-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:pb-4">
+      <SidebarFooter className="border-t p-3">
         <UserMenu user={user} side={collapsed ? 'right' : 'top'}>
           <button
             type="button"
             aria-label="Menu akun"
-            className="flex w-full items-center gap-3 rounded-md p-1 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+            className="flex w-full items-center gap-3 overflow-hidden rounded-md p-1.5 text-left whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
             <UserAvatar user={user} size="sm" className="size-9 shrink-0" />
-            <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+            <span className="grid min-w-0 flex-1 text-left leading-tight transition-opacity duration-200 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:duration-75">
               <span className="truncate text-sm font-semibold">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
                 {user.email}
               </span>
             </span>
             <Ellipsis
-              className="mr-1 size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden"
+              className="mr-1 size-4 shrink-0 text-muted-foreground transition-opacity duration-200 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:duration-75"
               aria-hidden="true"
             />
           </button>

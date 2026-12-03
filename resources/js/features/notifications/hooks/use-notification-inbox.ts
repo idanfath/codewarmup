@@ -12,22 +12,26 @@ export function useNotificationInbox() {
   const { inbox, filters, auth } = usePage<NotificationPageProps>().props;
   const [selected, setSelected] = useState<InboxMessage | null>(null);
   const [open, setOpen] = useState(false);
-  const [isCompact, setIsCompact] = useState(() => {
-    if (typeof window === 'undefined') {
-      return false;
+  // Start false so SSR and the first client render match; read the saved
+  // choice (or the screen size) after mount.
+  const [isCompact, setIsCompact] = useState(false);
+
+  useEffect(() => {
+    let stored: string | null = null;
+
+    try {
+      stored = localStorage.getItem('notif_compact');
+    } catch {
+      // storage blocked: fall back to the screen size
     }
 
-    const stored =
-      typeof localStorage !== 'undefined'
-        ? localStorage.getItem('notif_compact')
-        : null;
-
-    if (stored !== null) {
-      return stored === 'true';
-    }
-
-    return window.matchMedia('(max-width: 767px)').matches;
-  });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsCompact(
+      stored !== null
+        ? stored === 'true'
+        : window.matchMedia('(max-width: 767px)').matches,
+    );
+  }, []);
   const [search, setSearch] = useState(filters?.search ?? '');
   const unreadCount = auth?.unread_notifications_count ?? 0;
 
@@ -58,6 +62,7 @@ export function useNotificationInbox() {
             preserveState: true,
             replace: true,
             preserveScroll: true,
+            only: ['inbox', 'filters'],
             reset: ['inbox'],
           },
         );
@@ -69,17 +74,18 @@ export function useNotificationInbox() {
 
   const filterByCategory = (category: NotificationCategory | '') => {
     router.get(
-      app.notifications.url({
-        query: {
-          ...(search ? { search } : {}),
-          ...(category ? { category } : {}),
-        },
-      }),
-      {},
+      app.notifications.url(),
+      {
+        ...(search ? { search } : {}),
+        ...(category ? { category } : {}),
+      },
       {
         preserveState: true,
         replace: true,
         preserveScroll: true,
+        // reset makes this a partial reload; ask for filters too so the
+        // search box and category select reflect the new query.
+        only: ['inbox', 'filters'],
         reset: ['inbox'],
       },
     );

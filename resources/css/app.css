@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import '@fontsource-variable/inter/wght.css';
 @import '@fontsource-variable/space-grotesk/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 @import './utils.css';
@@ -17,6 +18,7 @@
     --color-flame-amber: var(--flame-amber);
     --color-ink: var(--ink);
     --color-cream: var(--cream);
+    --color-ash: var(--ash);
     --color-surface-warm: var(--surface-warm);
     --color-editor: var(--editor);
     --color-code-text: var(--code-text);
@@ -73,10 +75,10 @@
 }
 
 @theme {
-    /* Brand type: system sans for reading, Space Grotesk for display
+    /* Brand type: Inter for reading, Space Grotesk for display
        (titles, scores), JetBrains Mono for code and small labels. */
     --font-sans:
-        system-ui, -apple-system, 'Segoe UI', Roboto, ui-sans-serif, sans-serif,
+        'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, ui-sans-serif, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
     --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
@@ -112,6 +114,7 @@
     --flame-amber: #ffb547;
     --ink: #17120f;
     --cream: #fff3e6;
+    --ash: #5c4e44; /* logs and mug shadow in the campfire art */
     --surface-warm: #fff7ef;
     --editor: #17120f;
     --code-text: #f3e6d8;
@@ -129,7 +132,7 @@
     --popover-foreground: #17120f;
     --primary: #ff6b1a;
     --primary-hover: #f05d0c;
-    --primary-foreground: #17120f;
+    --primary-foreground: #ffffff; /* white on ember in light mode (user choice; ~2.9:1) */
     --highlight: #ffb547;
     --highlight-foreground: #17120f;
     --secondary: #fff7ef;
@@ -156,7 +159,7 @@
     --sidebar: #ffffff;
     --sidebar-foreground: #17120f;
     --sidebar-primary: #ff6b1a;
-    --sidebar-primary-foreground: #17120f;
+    --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #ffe4cf;
     --sidebar-accent-foreground: #c2410c;
     --sidebar-border: #eae4dd;

@@ -1,4 +1,5 @@
 import { BrandFlame } from '@/components/brand/brand-flame';
+import { CampfireArt } from '@/components/brand/campfire-art';
 import { cn } from '@/lib/utils';
 
 import { formatHeroDate, heroSubtitle } from '../lib/format';
@@ -50,9 +51,7 @@ export function DashboardHero({ data }: { data: DashboardData }) {
           aria-hidden="true"
           className="dot-grid absolute inset-y-0 right-0 w-1/2"
         />
-        <BrandFlame
-          className="absolute top-1/2 right-16 hidden size-28 -translate-y-1/2 lg:block"
-        />
+        <CampfireArt className="absolute top-1/2 right-14 hidden -translate-y-1/2 lg:block" />
         <div className="relative flex flex-col gap-4">
           <p className="font-mono text-xs tracking-wider text-flame-amber">
             {formatHeroDate(data.today)}

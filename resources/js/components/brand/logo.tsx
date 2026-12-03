@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import * as React from 'react';
 
-import asset from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 
@@ -33,12 +32,14 @@ const sizeClass = {
     large: 'h-10',
 };
 
-// Files live on the asset CDN (VITE_ASSETS_URL) under assets/logo/.
+// Served locally from public/assets/logo/ for now. To move them to the CDN
+// later, upload the same files to assets/logo/ on R2 and return
+// asset(path) instead of `/${path}`.
 function logoFile(type: LogoType, on: 'light' | 'dark'): string {
     const name =
         type === 'icon' ? 'codewarmup-icon' : `codewarmup-${type}-on-${on}`;
 
-    return asset(`assets/logo/${name}.svg`);
+    return `/assets/logo/${name}.svg`;
 }
 
 function Logo({

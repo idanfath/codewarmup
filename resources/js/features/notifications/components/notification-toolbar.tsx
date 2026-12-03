@@ -34,7 +34,7 @@ export function NotificationToolbar({
 }: NotificationToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="relative min-w-0 flex-1 basis-60">
+      <div className="relative min-w-0 max-md:basis-full md:flex-1 md:basis-60">
         <Search
           className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
@@ -54,12 +54,12 @@ export function NotificationToolbar({
           onCategoryChange(value === 'all' ? '' : (value as NotificationCategory))
         }
       >
-        <SelectTrigger className="w-44 max-md:w-auto max-md:min-w-0 max-md:flex-1" aria-label="Jenis notifikasi">
+        <SelectTrigger className="w-44 max-md:min-w-0 max-md:flex-1" aria-label="Jenis notifikasi">
           <SelectValue placeholder="Semua notifikasi" />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Semua notifikasi</SelectItem>
-          <SelectItem value={NotificationCategory.System}>Aktivitas</SelectItem>
+          <SelectItem value={NotificationCategory.System}>Sistem</SelectItem>
         </SelectContent>
       </Select>
       <Button
