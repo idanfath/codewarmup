@@ -98,13 +98,21 @@ class GenerationService
 
         if ($job->conversation_id === null) {
             $run->progress(GenerationStep::CheckingPrevious);
-            $response = $agent->forUser($job->user)->prompt($this->prompts->first($job));
-            $job->update(['conversation_id' => $response->conversationId]);
-
-            return;
+            $stream = $agent->forUser($job->user)->stream($this->prompts->first($job));
+        } else {
+            $stream = $agent->continue($job->conversation_id, as: $job->user)->stream($this->prompts->answers($job));
         }
 
-        $agent->continue($job->conversation_id, as: $job->user)->prompt($this->prompts->answers($job));
+        // Streamed so the progress page can show thoughts and actions as they happen.
+        foreach ($stream as $event) {
+            $run->record($event);
+        }
+
+        $run->flushActivity();
+
+        if ($job->conversation_id === null) {
+            $job->update(['conversation_id' => $stream->conversationId]);
+        }
     }
 
     /**

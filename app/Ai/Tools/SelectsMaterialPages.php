@@ -47,4 +47,38 @@ trait SelectsMaterialPages
 
         return $selections;
     }
+
+    /**
+     * "materi.pdf hal. 3–5, 8" for the activity feed; all pages: just the name.
+     *
+     * @param  list<array{0: int, 1: Material, 2: string, 3: list<int>|null}>  $selections
+     */
+    protected function selectionLabel(array $selections): string
+    {
+        return collect($selections)->map(function (array $selection): string {
+            [, , $fileName, $pages] = $selection;
+
+            if ($pages === null) {
+                return $fileName;
+            }
+
+            sort($pages);
+            $ranges = [];
+
+            foreach ($pages as $page) {
+                $last = array_key_last($ranges);
+
+                if ($last !== null && $ranges[$last][1] === $page - 1) {
+                    $ranges[$last][1] = $page;
+                } else {
+                    $ranges[] = [$page, $page];
+                }
+            }
+
+            return $fileName.' hal. '.implode(', ', array_map(
+                fn (array $range): string => $range[0] === $range[1] ? (string) $range[0] : "{$range[0]}–{$range[1]}",
+                $ranges,
+            ));
+        })->implode('; ');
+    }
 }

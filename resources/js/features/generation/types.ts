@@ -13,6 +13,13 @@ export type FailureReason =
     | 'error'
     | 'declined';
 
+export type ActivityEntry = {
+    kind: 'thought' | 'action';
+    text: string;
+    at: string;
+    tone?: 'ok' | 'fail';
+};
+
 export type Generation = {
     id: number;
     status: GenerationStatus;
@@ -21,6 +28,7 @@ export type Generation = {
     pageCount: number;
     previousProblemCount: number;
     progress: GenerationStep[];
+    activity: ActivityEntry[];
     questions: Question[] | null;
     answers: string[] | null;
     answerDeadline: string | null;

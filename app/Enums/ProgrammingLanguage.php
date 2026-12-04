@@ -21,6 +21,21 @@ enum ProgrammingLanguage: string
     }
 
     /**
+     * The name shown to users.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Python => 'Python',
+            self::Cpp => 'C++',
+            self::Java => 'Java',
+            self::Javascript => 'JavaScript',
+            self::C => 'C',
+            self::Go => 'Go',
+        };
+    }
+
+    /**
      * Time added to a problem's limit for this language's fixed start-up
      * cost inside the sandbox (the JVM, Node, the Go runtime). Problem limits
      * are measured from a Python reference, so Python, C and C++ get none.

@@ -11,6 +11,7 @@ type StepRowProps = {
     description?: string;
     status: StepStatus;
     badge?: ReactNode;
+    children?: ReactNode;
 };
 
 function StepMarker({ status }: { status: StepStatus }) {
@@ -48,7 +49,13 @@ const statusText = {
     pending: 'belum mulai',
 };
 
-function StepRow({ title, description, status, badge }: StepRowProps) {
+function StepRow({
+    title,
+    description,
+    status,
+    badge,
+    children,
+}: StepRowProps) {
     return (
         <li className="flex items-start gap-3">
             <span className="mt-0.5 shrink-0">
@@ -60,6 +67,7 @@ function StepRow({ title, description, status, badge }: StepRowProps) {
                         'text-sm font-semibold',
                         status === 'pending' &&
                             'font-medium text-muted-foreground',
+                        status === 'running' && 'shimmer',
                     )}
                 >
                     {title}
@@ -70,6 +78,7 @@ function StepRow({ title, description, status, badge }: StepRowProps) {
                         {description}
                     </p>
                 )}
+                {children}
             </div>
             {badge ? (
                 <Badge variant="accent" className="shrink-0">

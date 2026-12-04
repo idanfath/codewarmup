@@ -39,8 +39,13 @@ class ReadMaterial implements Tool
 
         $blocks = [];
         $used = 0;
+        $selections = $this->selections($request);
 
-        foreach ($this->selections($request) as [$number, $material, $fileName, $pages]) {
+        if ($selections !== []) {
+            $this->run->note('Membaca '.$this->selectionLabel($selections));
+        }
+
+        foreach ($selections as [$number, $material, $fileName, $pages]) {
             if ($material->parse_status !== MaterialParseStatus::Parsed) {
                 $blocks[] = "=== File {$number} ({$fileName}) has no parsed text; use view_material to look at it. ===";
 

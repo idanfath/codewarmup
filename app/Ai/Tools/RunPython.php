@@ -6,6 +6,8 @@ use App\Enums\GenerationStep;
 use App\Enums\ProgrammingLanguage;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\RunnerUnavailable;
+use App\Services\CodeRunner\RunResult;
+use App\Services\CodeRunner\RunStatus;
 use App\Services\Generation\GenerationRun;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
@@ -50,6 +52,8 @@ class RunPython implements Tool
             return 'The sandbox is unavailable; the generation stops here.';
         }
 
+        $this->run->note(...$this->outcome($result));
+
         return implode("\n", array_filter([
             "status: {$result->status->value}",
             $result->timeMs !== null ? "time_ms: {$result->timeMs}" : null,
@@ -71,5 +75,21 @@ class RunPython implements Tool
         return strlen($text) > $length
             ? substr($text, 0, $length)."\n… (".(strlen($text) - $length).' more bytes)'
             : $text;
+    }
+
+    /**
+     * The activity line for a run: how it ended, in Indonesian.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function outcome(RunResult $result): array
+    {
+        return match ($result->status) {
+            RunStatus::Ok => ['Kode Python berjalan'.($result->timeMs !== null ? ' ('.$result->timeMs.' ms)' : ''), 'ok'],
+            RunStatus::Timeout => ['Kode Python melewati batas waktu', 'fail'],
+            RunStatus::CompileError, RunStatus::RuntimeError => ['Kode Python error', 'fail'],
+            RunStatus::MemoryLimit => ['Kode Python kehabisan memori', 'fail'],
+            RunStatus::OutputLimit => ['Output kode Python terlalu besar', 'fail'],
+        };
     }
 }

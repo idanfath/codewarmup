@@ -32,6 +32,7 @@ class GenerationJob extends Model
             'answers' => 'array',
             'answer_deadline' => 'datetime',
             'progress' => 'array',
+            'activity' => 'array',
             'last_draft' => 'array',
             'validation_log' => 'array',
             'warnings' => 'array',

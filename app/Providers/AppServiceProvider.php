@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Enums\Theme;
 use App\Services\Ai\VertexAccessToken;
+use App\Services\Ai\VertexGeminiGateway;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\PistonRunner;
 use App\Services\Materials\LlamaParseParser;
 use App\Services\Materials\MaterialParser;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -20,6 +23,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
+use Laravel\Ai\Ai;
+use Laravel\Ai\Providers\GeminiProvider;
 use Psr\Http\Message\RequestInterface;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -116,6 +121,12 @@ class AppServiceProvider extends ServiceProvider
 
             return $request->withHeader('Authorization', 'Bearer '.app(VertexAccessToken::class)->get());
         });
+
+        Ai::extend('gemini', fn (Application $app, array $config): GeminiProvider => new GeminiProvider(
+            new VertexGeminiGateway($app['events']),
+            $config,
+            $app->make(Dispatcher::class),
+        ));
     }
 
     private function publicErrorMessage(Throwable $exception, int $status): ?string

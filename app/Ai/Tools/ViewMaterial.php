@@ -44,8 +44,13 @@ class ViewMaterial implements Tool
 
         $queued = [];
         $problems = [];
+        $selections = $this->selections($request);
 
-        foreach ($this->selections($request) as [$number, $material, $fileName, $pages]) {
+        if ($selections !== []) {
+            $this->run->note('Melihat gambar '.$this->selectionLabel($selections));
+        }
+
+        foreach ($selections as [$number, $material, $fileName, $pages]) {
             foreach ($pages ?? range(1, max(1, $material->pageCount())) as $page) {
                 $label = "File {$number} ({$fileName}), page {$page}";
 

@@ -32,6 +32,7 @@ enum ModelRole: string
     {
         $thinking = $this->thinking();
 
-        return $thinking === null ? [] : ['generation_config' => ['thinking_level' => $thinking]];
+        // Thought summaries feed the generation progress page (they cost no extra calls).
+        return $thinking === null ? [] : ['generation_config' => ['thinking_level' => $thinking, 'thinking_summaries' => 'auto']];
     }
 }

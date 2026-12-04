@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Ai\PendingStep;
 use Laravel\Ai\Responses\Data\ToolCall;
+use Laravel\Ai\Streaming\Events\ReasoningDelta;
+use Laravel\Ai\Streaming\Events\ReasoningEnd;
+use Laravel\Ai\Streaming\Events\ToolInputStart;
 use Laravel\Ai\ToolChoice;
 use Tests\Fakes\ScriptedCodeRunner;
 
@@ -132,6 +135,50 @@ test('without a picked language attempt 1 opens in the user\'s default', functio
 
     expect($problem->editor_language)->toBeNull()
         ->and($problem->attempts()->sole()->language)->toBe(ProgrammingLanguage::Java);
+});
+
+test('the activity feed lists what the agent did, in order', function () {
+    $job = GenerationJob::factory()->create();
+    ProblemGenerator::fake([
+        toolCall('run_python', ['code' => 'print(1)']),
+        toolCall('submit_problem', submission(['reference_solution' => 'WRONG'])),
+        toolCall('submit_problem', submission(['editor_language' => 'cpp', 'editor_language_reason' => 'materimu memakai C++'])),
+    ])->preventStrayPrompts();
+
+    $activity = runGeneration($job)->activity;
+
+    expect(array_column($activity, 'text'))->toBe([
+        'Kode Python berjalan (100 ms)',
+        'Validasi percobaan 1 di sandbox',
+        'Belum lolos: 6 hal perlu diperbaiki',
+        'Validasi percobaan 2 di sandbox',
+        'Lolos validasi',
+        'Editor diatur ke C++: materimu memakai C++',
+    ])->and(array_column($activity, 'tone'))->toBe(['ok', 'fail', 'ok']);
+});
+
+test('streamed thoughts join into one entry per thought, and long tool inputs get a line', function () {
+    $run = new GenerationRun(GenerationJob::factory()->create());
+
+    foreach ([
+        new ReasoningDelta('e1', 'r1', '**Memilih ide**', time()),
+        new ReasoningDelta('e2', 'r1', ' Saya pilih prefix sum.', time()),
+        new ReasoningDelta('e2b', 'r1', '**Cek batasan** N sampai 10^5.', time()),
+        new ReasoningEnd('e3', 'r1', time()),
+        new ToolInputStart('e4', 't1', 'submit_problem', time()),
+        new ReasoningDelta('e5', 'r2', 'Cek ulang batasan.', time()),
+        new ToolInputStart('e6', 't2', 'read_material', time()),
+    ] as $event) {
+        $run->record($event);
+    }
+    $run->flushActivity();
+
+    expect(array_map(fn (array $entry): array => [$entry['kind'], $entry['text']], $run->job->fresh()->activity))->toBe([
+        ['thought', '**Memilih ide** Saya pilih prefix sum.'],
+        ['thought', '**Cek batasan** N sampai 10^5.'],
+        ['action', 'Menulis soal: pernyataan, solusi, test, dan hint'],
+        ['thought', 'Cek ulang batasan.'],
+    ]);
 });
 
 test('a failed submission comes back to the agent, which fixes it', function () {

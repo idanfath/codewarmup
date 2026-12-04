@@ -31,7 +31,6 @@ export function generationSteps(generation: Generation): Step[] {
             title: 'Membaca materi',
             description: `${generation.materials.length} file, ${generation.pageCount} halaman`,
             status: done ? 'done' : active ? 'running' : 'pending',
-            badge: !done && active ? 'Berjalan' : undefined,
         });
     }
 
@@ -97,7 +96,6 @@ export function generationSteps(generation: Generation): Step[] {
                   ? `Memperbaiki soal setelah percobaan ${submissions} belum lolos`
                   : 'Pernyataan, solusi, test, dan hint',
         status: draftDone ? 'done' : drafting ? 'running' : 'pending',
-        badge: drafting ? 'Berjalan' : undefined,
     });
 
     steps.push({
@@ -118,7 +116,6 @@ export function generationSteps(generation: Generation): Step[] {
               : status === 'failed' && submissions > 0
                 ? 'active'
                 : 'pending',
-        badge: validating && active ? 'Berjalan' : undefined,
     });
 
     steps.push({

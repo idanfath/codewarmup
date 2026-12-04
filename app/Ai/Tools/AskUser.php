@@ -55,6 +55,7 @@ class AskUser implements Tool
         }
 
         $this->run->job->update(['questions' => $questions]);
+        $this->run->note('Mengirim pertanyaan ke kamu');
         $this->run->progress(GenerationStep::Asking);
 
         return 'Questions sent to the user. Stop here; you will continue with the answers.';

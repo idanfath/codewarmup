@@ -6,6 +6,10 @@ use App\Enums\GenerationStatus;
 use App\Enums\GenerationStep;
 use App\Models\GenerationJob;
 use Laravel\Ai\Files\Image;
+use Laravel\Ai\Streaming\Events\ReasoningDelta;
+use Laravel\Ai\Streaming\Events\ReasoningEnd;
+use Laravel\Ai\Streaming\Events\StreamEvent;
+use Laravel\Ai\Streaming\Events\ToolInputStart;
 
 /**
  * State of one agent run, shared by its tools and step middleware: what was
@@ -26,7 +30,26 @@ class GenerationRun
     /** @var list<array{label: string, image: Image}> Requested by view_material, not yet shown. */
     public array $pendingImages = [];
 
-    public function __construct(public readonly GenerationJob $job) {}
+    /** Longest thought summary kept, in characters. */
+    public const THOUGHT_CHARS = 1500;
+
+    /** Most activity entries kept; the oldest drop out first. */
+    public const MAX_ACTIVITY = 200;
+
+    /** Seconds between saves while a thought streams in. */
+    private const THOUGHT_SAVE_INTERVAL = 1.0;
+
+    /** @var list<array{kind: string, text: string, at: string, tone?: string}> */
+    private array $activity;
+
+    private bool $thinking = false;
+
+    private float $savedAt = 0.0;
+
+    public function __construct(public readonly GenerationJob $job)
+    {
+        $this->activity = $job->activity ?? [];
+    }
 
     public function passed(): bool
     {
@@ -77,5 +100,88 @@ class GenerationRun
 
         $progress[] = ['step' => $step->value, 'at' => now()->toIso8601String()];
         $this->job->update(['progress' => $progress]);
+    }
+
+    /**
+     * Adds an action to the activity feed ("Membaca materi.pdf hal. 3–5").
+     * tone "ok" or "fail" colours an outcome.
+     */
+    public function note(string $text, ?string $tone = null): void
+    {
+        $this->thinking = false;
+        $this->append(['kind' => 'action', 'text' => $text] + ($tone !== null ? ['tone' => $tone] : []));
+        $this->saveActivity();
+    }
+
+    /**
+     * Feeds one event of the agent's stream into the activity feed: thought
+     * summaries as they arrive, and a line when the model starts writing a
+     * long tool input (the problem itself, or code to try).
+     */
+    public function record(StreamEvent $event): void
+    {
+        if ($event instanceof ReasoningDelta) {
+            $this->think($event->delta);
+        } elseif ($event instanceof ReasoningEnd) {
+            $this->thinking = false;
+            $this->saveActivity();
+        } elseif ($event instanceof ToolInputStart) {
+            match ($event->toolName) {
+                'submit_problem' => $this->note('Menulis soal: pernyataan, solusi, test, dan hint'),
+                'run_python' => $this->note('Menulis kode Python untuk dicoba'),
+                default => null,
+            };
+        }
+    }
+
+    /**
+     * Saves a thought still held back by the save interval; called when the
+     * stream ends.
+     */
+    public function flushActivity(): void
+    {
+        $this->thinking = false;
+
+        if ($this->activity !== ($this->job->activity ?? [])) {
+            $this->saveActivity();
+        }
+    }
+
+    private function think(string $delta): void
+    {
+        if ($delta === '') {
+            return;
+        }
+
+        $last = array_key_last($this->activity);
+
+        // Each summary Gemini streams opens with its own bold title: a new entry.
+        $newSummary = str_starts_with(ltrim($delta), '**');
+
+        if ($this->thinking && $last !== null && ! $newSummary) {
+            $this->activity[$last]['text'] = mb_substr($this->activity[$last]['text'].$delta, 0, self::THOUGHT_CHARS);
+        } else {
+            $this->thinking = true;
+            $this->append(['kind' => 'thought', 'text' => mb_substr(ltrim($delta), 0, self::THOUGHT_CHARS)]);
+        }
+
+        if (microtime(true) - $this->savedAt >= self::THOUGHT_SAVE_INTERVAL) {
+            $this->saveActivity();
+        }
+    }
+
+    /**
+     * @param  array{kind: string, text: string, tone?: string}  $entry
+     */
+    private function append(array $entry): void
+    {
+        $this->activity[] = $entry + ['at' => now()->toIso8601String()];
+        $this->activity = array_slice($this->activity, -self::MAX_ACTIVITY);
+    }
+
+    private function saveActivity(): void
+    {
+        $this->savedAt = microtime(true);
+        $this->job->update(['activity' => $this->activity]);
     }
 }

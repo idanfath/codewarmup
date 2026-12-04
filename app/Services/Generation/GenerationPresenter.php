@@ -36,6 +36,7 @@ class GenerationPresenter
                 $generation->user->problems()->where('created_at', '<', $generation->created_at)->count(),
             ),
             'progress' => array_column($generation->progress ?? [], 'step'),
+            'activity' => $generation->activity ?? [],
             'questions' => $generation->questions,
             'answers' => $generation->answers,
             'answerDeadline' => $generation->answer_deadline?->toISOString(),

@@ -47,6 +47,8 @@ class SubmitProblem implements Tool
         }
 
         $this->run->progress(GenerationStep::Validating);
+        $attempt = $this->run->job->submissions + 1;
+        $this->run->note("Validasi percobaan {$attempt} di sandbox");
 
         $draft = ProblemDraft::fromArray($request->all());
 
@@ -65,12 +67,21 @@ class SubmitProblem implements Tool
         ]);
 
         if ($validation->passed()) {
+            $this->run->note('Lolos validasi', 'ok');
+
+            if ($draft->editorLanguage !== null) {
+                $this->run->note('Editor diatur ke '.$draft->editorLanguage->label()
+                    .($draft->editorLanguageReason !== '' ? ": {$draft->editorLanguageReason}" : ''));
+            }
+
             $this->run->passedDraft = $draft;
             $this->run->passedValidation = $validation;
 
             return $validation->feedback().' The problem will be published. Stop here.';
         }
 
+        $count = count($validation->failures);
+        $this->run->note("Belum lolos: {$count} hal perlu diperbaiki", 'fail');
         $left = $this->run->submissionsLeft();
 
         return $validation->feedback()."\n".($left > 0
