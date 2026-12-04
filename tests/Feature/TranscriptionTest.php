@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 uses(LazilyRefreshDatabase::class);
 
 beforeEach(function () {
-    config(['services.groq.key' => 'test-key', 'services.groq.transcription_model' => 'whisper-large-v3']);
+    config(['ai.roles.transcribe.key' => 'test-key', 'ai.roles.transcribe.model' => 'whisper-large-v3']);
 });
 
 /** Only Groq matters here; Inertia SSR may also hit a running Vite server. */
@@ -64,7 +64,7 @@ test('non-audio files and oversized recordings are rejected', function (Uploaded
 ]);
 
 test('without a groq key the mic is hidden and the endpoint is unavailable', function () {
-    config(['services.groq.key' => null]);
+    config(['ai.roles.transcribe.key' => null]);
     Http::fake();
     $user = User::factory()->create();
 

@@ -48,8 +48,4 @@ return [
         'compile_timeout_ms' => (int) env('PISTON_COMPILE_TIMEOUT_MS', 10000),
         'memory_limit_mb' => (int) env('PISTON_MEMORY_LIMIT_MB', 256),
     ],
-    'groq' => [
-        'key' => env('GROQ_API_KEY'),
-        'transcription_model' => env('GROQ_TRANSCRIPTION_MODEL', 'whisper-large-v3'),
-    ],
 ];

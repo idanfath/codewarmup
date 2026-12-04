@@ -14,6 +14,12 @@ test('guests get the light appearance', function () {
         ->assertInertia(fn (Assert $page) => $page->where('appearance', 'light'));
 });
 
+test('guests get no follow-the-system script in the page shell', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('prefers-color-scheme: dark', false);
+});
+
 test('a new user defaults to the light theme', function () {
     $user = User::factory()->create();
 

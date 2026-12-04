@@ -1,0 +1,114 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Providers
+    |--------------------------------------------------------------------------
+    |
+    | Gemini runs on Vertex AI. The SDK's gemini driver speaks the Interactions
+    | API, which Vertex serves under the project and location below. Vertex
+    | rejects API keys there, so `key` stays null and App\Services\Ai\VertexAuth
+    | adds an OAuth token from the service account to every Vertex request.
+    |
+    */
+
+    'default' => 'vertex',
+    'default_for_embeddings' => 'vertex',
+
+    'providers' => [
+        'vertex' => [
+            'driver' => 'gemini',
+            'key' => null,
+            'url' => sprintf(
+                'https://aiplatform.googleapis.com/v1/projects/%s/locations/%s/',
+                env('VERTEX_PROJECT', ''),
+                env('VERTEX_LOCATION', 'global'),
+            ),
+        ],
+    ],
+
+    'vertex' => [
+        'project' => env('VERTEX_PROJECT'),
+        'location' => env('VERTEX_LOCATION', 'global'),
+        // Service account JSON key. Without it, gcloud's application default
+        // credentials are used (handy on a developer machine).
+        'credentials' => env('VERTEX_CREDENTIALS', storage_path('app/private/google/vertex-sa.json')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Model roles
+    |--------------------------------------------------------------------------
+    |
+    | Every AI task names a role instead of a model, so a model or its thinking
+    | level changes here (or in .env) without touching code. Thinking levels:
+    | low, medium, high; Gemini 4 models also accept xhigh.
+    |
+    */
+
+    'roles' => [
+        // Problem generation agent, including fixes to blocks it wrote.
+        'generate' => [
+            'model' => env('AI_GENERATE_MODEL', 'gemini-4-hydrogen'),
+            'thinking' => env('AI_GENERATE_THINKING', 'high'),
+        ],
+
+        // Review opening, chat, suggested questions, chat history summaries.
+        'chat' => [
+            'model' => env('AI_CHAT_MODEL', 'gemini-3.8-flash'),
+            'thinking' => env('AI_CHAT_THINKING', 'low'),
+        ],
+
+        // Duplicate check between a draft and the user's earlier problems.
+        'embedding' => [
+            'model' => env('AI_EMBEDDING_MODEL', 'gemini-embedding-2'),
+            'dimensions' => (int) env('AI_EMBEDDING_DIMENSIONS', 768),
+        ],
+
+        // Voice input (Groq Whisper).
+        'transcribe' => [
+            'key' => env('GROQ_API_KEY'),
+            'model' => env('GROQ_TRANSCRIPTION_MODEL', 'whisper-large-v3'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Material parsing
+    |--------------------------------------------------------------------------
+    |
+    | PDFs and photos become text per page. The driver sits behind
+    | App\Services\Materials\MaterialParser, so it can be swapped.
+    |
+    */
+
+    'parser' => [
+        'driver' => env('MATERIAL_PARSER', 'llamaparse'),
+        'llamaparse' => [
+            'key' => env('LLAMAPARSE_API_KEY'),
+            'url' => env('LLAMAPARSE_URL', 'https://api.cloud.llamaindex.ai'),
+            // fast (1 credit/page) mangles code and tables; cost_effective (3) keeps them.
+            'tier' => env('LLAMAPARSE_TIER', 'cost_effective'),
+            'poll_seconds' => 2,
+            'timeout_seconds' => 180,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Problem generation (SRS 6.3, 6.4)
+    |--------------------------------------------------------------------------
+    */
+
+    'generation' => [
+        'max_steps' => (int) env('AI_GENERATE_MAX_STEPS', 18),
+        'max_submissions' => 3,
+        'timeout_seconds' => (int) env('AI_GENERATE_TIMEOUT', 900),
+        'question_ttl_minutes' => 30,
+        'similarity_threshold' => 0.90,
+        'previous_problems' => 30,
+    ],
+
+];

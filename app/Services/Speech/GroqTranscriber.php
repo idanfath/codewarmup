@@ -42,7 +42,7 @@ class GroqTranscriber
 
     public static function isConfigured(): bool
     {
-        return filled(config('services.groq.key'));
+        return filled(config('ai.roles.transcribe.key'));
     }
 
     /**
@@ -57,11 +57,11 @@ class GroqTranscriber
         $extension = self::EXTENSIONS[$audio->getMimeType()] ?? 'webm';
 
         try {
-            $response = Http::withToken(config('services.groq.key'))
+            $response = Http::withToken(config('ai.roles.transcribe.key'))
                 ->timeout(30)
                 ->attach('file', fopen($audio->getRealPath(), 'r'), "recording.{$extension}")
                 ->post(self::ENDPOINT, [
-                    'model' => config('services.groq.transcription_model'),
+                    'model' => config('ai.roles.transcribe.model'),
                     'language' => self::LANGUAGE,
                     'prompt' => self::VOCABULARY_HINT,
                     'response_format' => 'json',

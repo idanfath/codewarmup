@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Theme;
+use App\Services\Ai\VertexAccessToken;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\PistonRunner;
 use Carbon\CarbonImmutable;
@@ -10,12 +11,14 @@ use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
+use Psr\Http\Message\RequestInterface;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -43,9 +46,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureFreshMigrationStorageCleanup();
+        $this->configureVertexAuth();
 
         View::composer('app', function ($view): void {
-            $view->with('appearance', (auth()->user()?->theme ?? Theme::System)->value);
+            $view->with('appearance', auth()->user()?->theme->value ?? Theme::defaultValue());
         });
 
         Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
@@ -86,6 +90,21 @@ class AppServiceProvider extends ServiceProvider
      * and anything from a 500 can leak internals, so they are dropped and
      * the page falls back to its own copy.
      */
+    /**
+     * Vertex AI takes OAuth tokens, not API keys, so every request to it (the
+     * AI SDK's and our own) gets the service account's token here.
+     */
+    private function configureVertexAuth(): void
+    {
+        Http::globalRequestMiddleware(function (RequestInterface $request): RequestInterface {
+            if (! str_ends_with($request->getUri()->getHost(), 'aiplatform.googleapis.com') || $request->hasHeader('Authorization')) {
+                return $request;
+            }
+
+            return $request->withHeader('Authorization', 'Bearer '.app(VertexAccessToken::class)->get());
+        });
+    }
+
     private function publicErrorMessage(Throwable $exception, int $status): ?string
     {
         if (! in_array($status, [403, 503], true) || ! $exception instanceof HttpExceptionInterface) {
