@@ -25,6 +25,17 @@ export const GenerationStatus = {
 } as const;
 export type GenerationStatus = typeof GenerationStatus[keyof typeof GenerationStatus];
 
+export const GenerationStep = {
+  CheckingPrevious: "checking_previous",
+  ReadingMaterial: "reading_material",
+  Drafting: "drafting",
+  TestingCode: "testing_code",
+  Validating: "validating",
+  Asking: "asking",
+  Publishing: "publishing",
+} as const;
+export type GenerationStep = typeof GenerationStep[keyof typeof GenerationStep];
+
 export const MaterialParseStatus = {
   Pending: "pending",
   Parsed: "parsed",

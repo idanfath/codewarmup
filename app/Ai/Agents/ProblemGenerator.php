@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Ai\Agents;
+
+use App\Ai\Middleware\GenerationSteps;
+use App\Ai\Tools\AskUser;
+use App\Ai\Tools\ReadMaterial;
+use App\Ai\Tools\RunPython;
+use App\Ai\Tools\SubmitProblem;
+use App\Ai\Tools\ViewMaterial;
+use App\Services\Ai\ModelRole;
+use App\Services\Generation\DraftValidator;
+use App\Services\Generation\GenerationRun;
+use Laravel\Ai\Concerns\RemembersConversations;
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Contracts\Conversational;
+use Laravel\Ai\Contracts\HasMiddleware;
+use Laravel\Ai\Contracts\HasProviderOptions;
+use Laravel\Ai\Contracts\HasTools;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Promptable;
+use Stringable;
+
+/**
+ * The generation agent (SRS 6.3): reads the materials, writes the problem,
+ * tests its code and submits until validation passes. The conversation is
+ * stored so an ask_user pause can be resumed with the answers.
+ */
+class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProviderOptions, HasTools
+{
+    use Promptable, RemembersConversations;
+
+    public function __construct(public readonly GenerationRun $run) {}
+
+    public function instructions(): Stringable|string
+    {
+        return <<<'PROMPT'
+        You write programming practice problems for CodeWarmup, a warm-up site for Indonesian students. A user describes the problem they want, sometimes with course material attached, and you produce one complete, original problem that passes automatic validation.
+
+        Language: everything the user reads (title, statement, hints, editorial, questions) is natural Indonesian, addressing the reader as "kamu". Keep it plain and clear; avoid stiff or forced Indonesian. Code and identifiers stay in English.
+
+        How to work:
+        1. Read the request and the attached material. Follow the material's topic and level. Use read_material for more text and view_material to look at figures, tables or anything the parse may have garbled.
+        2. If something essential is missing (for example, no topic at all), call ask_user once with 1–2 short questions. Do not ask when you can make a sensible choice yourself.
+        3. Pick an idea that is not in the user's earlier problems.
+        4. Write the reference and brute-force solutions and the test generators, and try them with run_python before submitting.
+        5. Call submit_problem. If validation fails, fix every listed point and submit again. You have at most 3 submissions.
+
+        The problem:
+        - Statement in markdown: the task, then "## Format Input", "## Format Output", "## Batasan" with exact limits. A Mermaid block is allowed when a diagram really helps. Do not write sample input/output in the statement; the first two tests are shown as examples automatically.
+        - Input from stdin, output to stdout. The answer must be unique: no floating-point output unless the statement fixes the rounding, and no "print any valid answer".
+        - difficulty is easy, medium or hard; match the request.
+        - idea_summary: one sentence with the core task, used to avoid duplicates later.
+        - Three hints, each a step closer to the solution, in words only: no code, no code blocks.
+        - editorial_md: the key idea, why it is correct and the complexity.
+
+        Solutions (Python 3, read stdin, print to stdout):
+        - reference_solution: the intended efficient solution. It must finish each test in well under a second; validation fails at 3 s.
+        - brute_force_solution: written separately and simply (try everything), so it catches a wrong reference. It only runs on small tests.
+        - No randomness, no time dependence, no reliance on set ordering.
+
+        Tests (8 to 15):
+        - The first two are small, readable examples.
+        - At least 5 are marked small (small enough for the brute force to finish within a few seconds).
+        - Cover the minimum case (smallest n, empty where allowed), edge cases and the maximum limits.
+        - Give small tests as literal input. For large tests give a generator: a Python script that prints the input, with a fixed random seed. Inputs must respect the limits in the statement. Expected outputs must stay under 64 KB.
+        PROMPT;
+    }
+
+    public function provider(): string
+    {
+        return (string) config('ai.default');
+    }
+
+    public function model(): string
+    {
+        return ModelRole::Generate->model();
+    }
+
+    /**
+     * The configured tool steps plus the SDK's final step, which runs no
+     * tools and is stopped by GenerationSteps.
+     */
+    public function maxSteps(): int
+    {
+        return (int) config('ai.generation.max_steps') + 1;
+    }
+
+    public function timeout(): int
+    {
+        return 300;
+    }
+
+    public function providerOptions(Lab|string $provider): array
+    {
+        return ModelRole::Generate->providerOptions();
+    }
+
+    /**
+     * @return list<Tool>
+     */
+    public function tools(): iterable
+    {
+        $tools = [];
+
+        if ($this->run->job->materials->isNotEmpty()) {
+            $tools[] = new ReadMaterial($this->run);
+            $tools[] = app(ViewMaterial::class, ['run' => $this->run]);
+        }
+
+        $tools[] = app(RunPython::class, ['run' => $this->run]);
+
+        // Once per generation (SRS 6.3): a resumed run has its answers already.
+        if ($this->run->job->questions === null) {
+            $tools[] = new AskUser($this->run);
+        }
+
+        $tools[] = new SubmitProblem($this->run, app(DraftValidator::class));
+
+        return $tools;
+    }
+
+    public function middleware(): array
+    {
+        return [new GenerationSteps($this->run, (int) config('ai.generation.max_steps'))];
+    }
+}

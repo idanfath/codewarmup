@@ -102,6 +102,11 @@ return [
     |--------------------------------------------------------------------------
     */
 
+    // Conversations are only kept to resume a generation; their title never shows, so no AI call for it.
+    'conversations' => [
+        'generate_title' => false,
+    ],
+
     'generation' => [
         'max_steps' => (int) env('AI_GENERATE_MAX_STEPS', 18),
         'max_submissions' => 3,

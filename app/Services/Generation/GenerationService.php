@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Services\Generation;
+
+use App\Ai\Agents\ProblemGenerator;
+use App\Enums\GenerationStatus;
+use App\Enums\GenerationStep;
+use App\Models\GenerationJob;
+use App\Models\Problem;
+use App\Services\Attempts\AttemptAlreadyRunning;
+use App\Services\Attempts\AttemptService;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * Runs the generation agent for a job and settles the job: published,
+ * waiting for answers, or failed (SRS 6.3, 6.4).
+ */
+class GenerationService
+{
+    /** failure_reason codes; the page shows its own message for each. */
+    public const VALIDATION_FAILED = 'validation_failed';
+
+    public const AGENT_STOPPED = 'agent_stopped';
+
+    public const RUNNER_UNAVAILABLE = 'runner_unavailable';
+
+    public const ERROR = 'error';
+
+    public function __construct(
+        private readonly GenerationPrompt $prompts,
+        private readonly AttemptService $attempts,
+    ) {}
+
+    public function run(GenerationJob $job): void
+    {
+        if (! in_array($job->status, [GenerationStatus::Queued, GenerationStatus::Running], true)) {
+            return;
+        }
+
+        $job->update(['status' => GenerationStatus::Running, 'started_at' => $job->started_at ?? now()]);
+        $run = new GenerationRun($job);
+
+        try {
+            $this->prompt($run);
+        } catch (Throwable $e) {
+            report($e);
+            $this->fail($job, self::ERROR);
+
+            return;
+        }
+
+        match (true) {
+            $run->runnerUnavailable => $this->fail($job, self::RUNNER_UNAVAILABLE),
+            $run->passed() => $this->publish($run),
+            $run->asked() => $job->update([
+                'status' => GenerationStatus::AwaitingAnswer,
+                'answer_deadline' => now()->addMinutes((int) config('ai.generation.question_ttl_minutes')),
+            ]),
+            default => $this->fail($job, $run->submissionsLeft() === 0 ? self::VALIDATION_FAILED : self::AGENT_STOPPED),
+        };
+    }
+
+    public function fail(GenerationJob $job, string $reason): void
+    {
+        $job->update(['status' => GenerationStatus::Failed, 'failure_reason' => $reason, 'finished_at' => now()]);
+    }
+
+    private function prompt(GenerationRun $run): void
+    {
+        $job = $run->job;
+        $agent = new ProblemGenerator($run);
+
+        if ($job->conversation_id === null) {
+            $run->progress(GenerationStep::CheckingPrevious);
+            $response = $agent->forUser($job->user)->prompt($this->prompts->first($job));
+            $job->update(['conversation_id' => $response->conversationId]);
+
+            return;
+        }
+
+        $agent->continue($job->conversation_id, as: $job->user)->prompt($this->prompts->answers($job));
+    }
+
+    /**
+     * Saves the problem with its tests and materials, closes the job, and
+     * opens attempt 1 (SRS F-17: a finished generation starts the attempt).
+     */
+    private function publish(GenerationRun $run): void
+    {
+        $job = $run->job;
+        $draft = $run->passedDraft;
+        $validation = $run->passedValidation;
+        $run->progress(GenerationStep::Publishing);
+
+        $problem = DB::transaction(function () use ($job, $draft, $validation): Problem {
+            $problem = $job->user->problems()->create([
+                'title' => $draft->title,
+                'difficulty' => $draft->difficulty,
+                'topics' => $draft->topics,
+                'idea_summary' => $draft->ideaSummary,
+                'statement_md' => $draft->statementMd,
+                'hints' => $draft->hints,
+                'editorial_md' => $draft->editorialMd,
+                'reference_solution' => $draft->referenceSolution,
+                'brute_force_solution' => $draft->bruteForceSolution,
+                'time_limit_ms' => $validation->timeLimitMs,
+                'embedding' => $validation->embedding,
+            ]);
+
+            foreach ($validation->tests as $position => $test) {
+                $problem->testCases()->create($test + ['position' => $position + 1]);
+            }
+
+            foreach ($job->materials as $material) {
+                $problem->materials()->attach($material->id, [
+                    'file_name' => $material->pivot->file_name,
+                    'position' => $material->pivot->position,
+                ]);
+            }
+
+            $job->update([
+                'problem_id' => $problem->id,
+                'status' => GenerationStatus::Succeeded,
+                'warnings' => [...($job->warnings ?? []), ...$validation->warnings] ?: null,
+                'finished_at' => now(),
+            ]);
+
+            return $problem;
+        });
+
+        try {
+            $this->attempts->start($job->user, $problem);
+        } catch (AttemptAlreadyRunning) {
+            // F-17 keeps this from happening; the problem is still published.
+        }
+    }
+}
