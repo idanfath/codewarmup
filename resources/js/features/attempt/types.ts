@@ -78,7 +78,7 @@ export type ReviewPageProps = {
         number: number;
         status: 'passed' | 'gave_up';
         score: number;
-        breakdown: ScoreBreakdown;
+        breakdown: ScoreBreakdown | null;
         startedAt: string;
         finishedAt: string | null;
     };

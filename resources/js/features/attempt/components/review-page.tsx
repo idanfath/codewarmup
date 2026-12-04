@@ -70,7 +70,8 @@ function editorialExcerpt(markdown: string): string {
 
 function ScoreCard(props: ReviewPageProps) {
     const { attempt, problem, submits, hints } = props;
-    const { breakdown } = attempt;
+    // Finished attempts always have one; old or hand-made rows may not.
+    const breakdown = attempt.breakdown;
     const best = submits.reduce((max, s) => Math.max(max, s.passed), 0);
     const passed = attempt.status === 'passed';
 
@@ -78,13 +79,20 @@ function ScoreCard(props: ReviewPageProps) {
         ['Test lolos', `${best}/${problem.testCount}`],
         [
             'Jumlah submit',
-            `${submits.length}${breakdown.submit_penalty ? ` (−${breakdown.submit_penalty})` : ''}`,
+            `${submits.length}${breakdown?.submit_penalty ? ` (−${breakdown.submit_penalty})` : ''}`,
         ],
         [
             'Hint dibuka',
-            `${hints.length} dari ${problem.hintCount}${breakdown.hint_penalty ? ` (−${breakdown.hint_penalty})` : ''}`,
+            `${hints.length} dari ${problem.hintCount}${breakdown?.hint_penalty ? ` (−${breakdown.hint_penalty})` : ''}`,
         ],
-        ['Menyerah', passed ? 'Tidak' : `Ya (skor dasar ${breakdown.base})`],
+        [
+            'Menyerah',
+            passed
+                ? 'Tidak'
+                : breakdown
+                  ? `Ya (skor dasar ${breakdown.base})`
+                  : 'Ya',
+        ],
     ];
 
     return (
