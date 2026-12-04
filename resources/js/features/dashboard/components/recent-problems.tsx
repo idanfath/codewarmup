@@ -4,6 +4,8 @@ import { ArrowRight } from 'lucide-react';
 import { ScoreText } from '@/components/brand/score-text';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle } from '@/components/ui/card';
+import { ActiveGenerationRow } from '@/features/generation/components/active-generation';
+import type { ActiveGeneration } from '@/features/generation/types';
 import {
     difficultyLabel,
     difficultyTone,
@@ -68,7 +70,13 @@ function ProblemRow({ problem }: { problem: RecentProblem }) {
     );
 }
 
-export function RecentProblems({ problems }: { problems: RecentProblem[] }) {
+export function RecentProblems({
+    problems,
+    activeGeneration,
+}: {
+    problems: RecentProblem[];
+    activeGeneration: ActiveGeneration | null;
+}) {
     return (
         <Card className="gap-5 max-md:gap-3 max-md:p-4">
             <div className="flex items-center justify-between gap-4">
@@ -87,15 +95,20 @@ export function RecentProblems({ problems }: { problems: RecentProblem[] }) {
                     <span className="md:hidden">Semua</span>
                 </Link>
             </div>
-            {problems.length === 0 ? (
+            {problems.length === 0 && !activeGeneration ? (
                 <p className="text-sm text-muted-foreground">
                     Belum ada soal. Generate soal pertamamu di atas.
                 </p>
             ) : (
                 <ul className="flex flex-col border-t pt-4 max-md:pt-3">
-                    {problems.slice(0, 5).map((problem) => (
-                        <ProblemRow key={problem.id} problem={problem} />
-                    ))}
+                    {activeGeneration && (
+                        <ActiveGenerationRow generation={activeGeneration} />
+                    )}
+                    {problems
+                        .slice(0, activeGeneration ? 4 : 5)
+                        .map((problem) => (
+                            <ProblemRow key={problem.id} problem={problem} />
+                        ))}
                 </ul>
             )}
         </Card>

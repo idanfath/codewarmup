@@ -1,9 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { Lightbulb, Maximize2, Sparkles } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 
 import { LanguageIcon } from '@/components/brand/language-icon';
 import { languages } from '@/components/brand/languages';
+import type { LanguageId } from '@/components/brand/languages';
 import { ScoreRing } from '@/components/brand/score-ring';
 import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +18,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { highlightLines } from '@/features/editor/lib/highlight';
 import { cn } from '@/lib/utils';
 import app from '@/routes/app';
 
@@ -163,7 +165,10 @@ function EditorialCard({ problem }: { problem: ReviewPageProps['problem'] }) {
                                     }
                                 </Badge>
                             </div>
-                            <CodeBlock code={problem.referenceSolution.code} />
+                            <CodeBlock
+                                code={problem.referenceSolution.code}
+                                language={problem.referenceSolution.language}
+                            />
                         </div>
                     </div>
                 </DialogContent>
@@ -264,19 +269,33 @@ function SubmitList({
     );
 }
 
-function CodeBlock({ code }: { code: string }) {
-    const lines = code.replace(/\n$/, '').split('\n');
+function CodeBlock({ code, language }: { code: string; language: LanguageId }) {
+    const lines = useMemo(
+        () => highlightLines(code.replace(/\n$/, ''), language),
+        [code, language],
+    );
 
     return (
         <pre className="overflow-x-auto rounded-lg bg-ink py-3 font-mono text-[13px] leading-relaxed text-cream">
             <code className="table min-w-full">
-                {lines.map((line, i) => (
+                {lines.map((tokens, i) => (
                     <span key={i} className="table-row">
                         <span className="table-cell w-10 pr-4 pl-3 text-right text-cream/35 select-none">
                             {i + 1}
                         </span>
                         <span className="table-cell pr-4 whitespace-pre">
-                            {line || ' '}
+                            {tokens.length === 0
+                                ? ' '
+                                : tokens.map((token, j) => (
+                                      <span
+                                          key={j}
+                                          className={
+                                              token.className || undefined
+                                          }
+                                      >
+                                          {token.text}
+                                      </span>
+                                  ))}
                         </span>
                     </span>
                 ))}
@@ -324,7 +343,10 @@ function SubmitDialog({
                         </DialogDescription>
                     </DialogHeader>
                     <div className="flex flex-col gap-4 overflow-y-auto px-6 py-5">
-                        <CodeBlock code={submit.code} />
+                        <CodeBlock
+                            code={submit.code}
+                            language={submit.language}
+                        />
                         {submit.firstFailure && (
                             <TestDetail
                                 test={submit.firstFailure}

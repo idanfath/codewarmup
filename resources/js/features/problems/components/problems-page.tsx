@@ -2,6 +2,8 @@ import { Link } from '@inertiajs/react';
 import { List, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { ActiveGenerationCard } from '@/features/generation/components/active-generation';
+import type { ActiveGeneration } from '@/features/generation/types';
 import { useConfirm } from '@/hooks/use-confirm';
 import app from '@/routes/app';
 
@@ -11,9 +13,11 @@ import { ProblemCard } from './problem-card';
 export function ProblemsPage({
   problems,
   runningAttemptUrl,
+  activeGeneration,
 }: {
   problems: ProblemListItem[];
   runningAttemptUrl: string | null;
+  activeGeneration: ActiveGeneration | null;
 }) {
   const [confirm, confirmDialog] = useConfirm();
 
@@ -34,7 +38,7 @@ export function ProblemsPage({
         </Button>
       </div>
 
-      {problems.length === 0 ? (
+      {problems.length === 0 && !activeGeneration ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border bg-card px-6 py-16 text-center">
           <span className="grid size-14 place-items-center rounded-md bg-accent text-ember-text">
             <List className="size-6" aria-hidden="true" />
@@ -51,6 +55,9 @@ export function ProblemsPage({
         </div>
       ) : (
         <div className="flex flex-col gap-5 max-md:gap-3">
+          {activeGeneration && (
+            <ActiveGenerationCard generation={activeGeneration} />
+          )}
           {problems.map((problem) => (
             <ProblemCard
               key={problem.id}

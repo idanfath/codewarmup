@@ -1,8 +1,11 @@
 import { lazy, Suspense } from 'react';
 import type { ComponentProps } from 'react';
+import 'katex/dist/katex.min.css';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
+import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
 
 import { cn } from '@/lib/utils';
 
@@ -82,8 +85,9 @@ const components: Components = {
 };
 
 /**
- * Problem text and editorials (Markdown + GFM tables, Mermaid blocks).
- * Raw HTML is not rendered, so AI-written text cannot inject markup.
+ * Problem text and editorials (Markdown + GFM tables, $math$ via KaTeX,
+ * Mermaid blocks). Raw HTML is not rendered, so AI-written text cannot
+ * inject markup; KaTeX output is generated, not taken from the text.
  */
 export function Markdown({
     children,
@@ -94,7 +98,11 @@ export function Markdown({
 } & Omit<ComponentProps<'div'>, 'children'>) {
     return (
         <div className={cn('text-sm [&>*:first-child]:mt-0', className)}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+            <ReactMarkdown
+                remarkPlugins={[remarkGfm, remarkMath]}
+                rehypePlugins={[rehypeKatex]}
+                components={components}
+            >
                 {children}
             </ReactMarkdown>
         </div>

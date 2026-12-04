@@ -1,6 +1,7 @@
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { syntaxHighlighting } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
-import { tags as t } from '@lezer/highlight';
+
+import { syntaxHighlightStyle } from './syntax';
 
 /**
  * The editor stays dark in both themes (docs/brand.md), so it reads the
@@ -58,43 +59,4 @@ const theme = EditorView.theme(
     { dark: true },
 );
 
-const highlight = HighlightStyle.define([
-    {
-        tag: [
-            t.keyword,
-            t.controlKeyword,
-            t.operatorKeyword,
-            t.moduleKeyword,
-            t.definitionKeyword,
-            t.modifier,
-        ],
-        color: 'var(--syntax-keyword)',
-    },
-    {
-        tag: [
-            t.function(t.variableName),
-            t.function(t.propertyName),
-            t.standard(t.variableName),
-            t.typeName,
-            t.className,
-            t.bool,
-            t.null,
-            t.self,
-        ],
-        color: 'var(--syntax-builtin)',
-    },
-    { tag: [t.number, t.atom], color: 'var(--syntax-builtin)' },
-    {
-        tag: [t.string, t.special(t.string), t.character],
-        color: 'var(--syntax-string)',
-    },
-    {
-        tag: [t.comment, t.lineComment, t.blockComment],
-        color: 'var(--syntax-comment)',
-        fontStyle: 'italic',
-    },
-    { tag: [t.processingInstruction, t.meta], color: 'var(--syntax-keyword)' },
-    { tag: t.invalid, color: 'var(--destructive)' },
-]);
-
-export const editorTheme = [theme, syntaxHighlighting(highlight)];
+export const editorTheme = [theme, syntaxHighlighting(syntaxHighlightStyle)];

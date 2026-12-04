@@ -34,3 +34,10 @@ export type Generation = {
         attemptUrl: string | null;
     } | null;
 };
+
+/** A generation still in progress, shown above the problem lists. */
+export type ActiveGeneration = {
+    url: string;
+    status: string;
+    title: string;
+};

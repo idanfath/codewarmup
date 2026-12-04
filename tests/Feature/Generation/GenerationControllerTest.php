@@ -256,3 +256,22 @@ test('materials are parsed once before the agent runs; a failed file becomes a w
         ->and($generation->materials[1]->fresh())->parse_status->toBe(MaterialParseStatus::Failed)->parse_error->toBe('bad pdf')
         ->and($generation->fresh()->warnings)->toBe([['type' => 'parse_failed', 'file' => 'rusak.pdf']]);
 });
+
+test('a generation in progress is listed in Soal Saya and on the dashboard until it is done', function () {
+    $generation = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Running)->create(['description' => 'Soal tree traversal']);
+    $expected = ['url' => route('app.generations.show', $generation), 'status' => 'running', 'title' => 'Soal tree traversal'];
+
+    $this->actingAs($this->user)->get(route('app.problems.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('activeGeneration', $expected));
+    $this->actingAs($this->user)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.activeGeneration', $expected));
+
+    // Once the agent has a draft, its title replaces the description.
+    $generation->update(['last_draft' => ['title' => 'Kedalaman Pohon']]);
+    $this->actingAs($this->user)->get(route('app.problems.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('activeGeneration.title', 'Kedalaman Pohon'));
+
+    $generation->update(['status' => GenerationStatus::Succeeded]);
+    $this->actingAs($this->user)->get(route('app.problems.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('activeGeneration', null));
+});

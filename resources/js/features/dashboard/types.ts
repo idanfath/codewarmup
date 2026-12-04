@@ -1,3 +1,4 @@
+import type { ActiveGeneration } from '@/features/generation/types';
 import type {
     Difficulty,
     ProblemStatus,
@@ -47,5 +48,5 @@ export type DashboardData = {
     continueAttempt: ContinueAttempt | null;
     recentProblems: RecentProblem[];
     /** A generation still in progress; a new one waits for it (F-17). */
-    activeGeneration: { url: string; status: string } | null;
+    activeGeneration: ActiveGeneration | null;
 };

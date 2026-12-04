@@ -5,6 +5,8 @@ namespace App\Services\Generation;
 use App\Enums\GenerationStatus;
 use App\Models\GenerationJob;
 use App\Models\Material;
+use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * Props of the generation progress page. The page turns these into its
@@ -54,6 +56,35 @@ class GenerationPresenter
                     ? route('app.attempts.show', $attempt)
                     : null,
             ] : null,
+        ];
+    }
+
+    /**
+     * The user's generation still in progress, for the generate card (it
+     * blocks a new one, F-17) and as a pending row in the problem lists.
+     *
+     * @return array{url: string, status: string, title: string}|null
+     */
+    public function active(User $user): ?array
+    {
+        $generation = $user->generationJobs()->active()->first();
+        $generation?->expireIfLate();
+
+        if (! $generation?->status->isActive()) {
+            return null;
+        }
+
+        $title = $generation->last_draft['title'] ?? null;
+        $title = filled($title) ? $title : Str::limit((string) $generation->description, 60);
+
+        if (blank($title)) {
+            $title = 'Soal dari '.($generation->materials()->first()?->pivot->file_name ?? 'materimu');
+        }
+
+        return [
+            'url' => route('app.generations.show', $generation),
+            'status' => $generation->status->value,
+            'title' => $title,
         ];
     }
 }

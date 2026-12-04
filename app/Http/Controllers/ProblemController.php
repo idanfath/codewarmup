@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attempt;
 use App\Models\Problem;
 use App\Services\Attempts\AttemptService;
+use App\Services\Generation\GenerationPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -12,7 +13,10 @@ use Inertia\Response;
 
 class ProblemController extends Controller
 {
-    public function __construct(private readonly AttemptService $attempts) {}
+    public function __construct(
+        private readonly AttemptService $attempts,
+        private readonly GenerationPresenter $generations,
+    ) {}
 
     /**
      * Soal Saya (F-16): the user's problems, newest first, each with its
@@ -49,6 +53,8 @@ class ProblemController extends Controller
             'problems' => $problems,
             // Attempt baru is disabled while any attempt runs (F-17).
             'runningAttemptUrl' => $running ? route('app.attempts.show', $running) : null,
+            // Shown above the list until it turns into a problem.
+            'activeGeneration' => $this->generations->active($request->user()),
         ]);
     }
 

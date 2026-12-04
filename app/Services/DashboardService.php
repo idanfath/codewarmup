@@ -5,10 +5,13 @@ namespace App\Services;
 use App\Enums\AttemptStatus;
 use App\Models\Problem;
 use App\Models\User;
+use App\Services\Generation\GenerationPresenter;
 use Carbon\CarbonImmutable;
 
 class DashboardService
 {
+    public function __construct(private readonly GenerationPresenter $generations) {}
+
     private const WEEK_LABELS = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 
     /**
@@ -60,23 +63,8 @@ class DashboardService
             ],
             'continueAttempt' => $this->continueAttempt($user),
             'recentProblems' => $this->recentProblems($user),
-            'activeGeneration' => $this->activeGeneration($user),
+            'activeGeneration' => $this->generations->active($user),
         ];
-    }
-
-    /**
-     * The generation still in progress, which blocks a new one (F-17).
-     *
-     * @return array{url: string, status: string}|null
-     */
-    private function activeGeneration(User $user): ?array
-    {
-        $generation = $user->generationJobs()->active()->first();
-        $generation?->expireIfLate();
-
-        return $generation?->status->isActive()
-            ? ['url' => route('app.generations.show', $generation), 'status' => $generation->status->value]
-            : null;
     }
 
     /**

@@ -21,7 +21,10 @@ export function DashboardPage({ data }: { data: DashboardData }) {
                     <ContinueCard attempt={data.continueAttempt} />
                 </div>
             </div>
-            <RecentProblems problems={data.recentProblems} />
+            <RecentProblems
+                problems={data.recentProblems}
+                activeGeneration={data.activeGeneration}
+            />
         </div>
     );
 }
