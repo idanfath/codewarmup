@@ -13,6 +13,12 @@ beforeEach(function () {
     config(['services.groq.key' => 'test-key', 'services.groq.transcription_model' => 'whisper-large-v3']);
 });
 
+/** Only Groq matters here; Inertia SSR may also hit a running Vite server. */
+function assertGroqNotCalled(): void
+{
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'api.groq.com'));
+}
+
 function recording(string $mime = 'audio/webm', int $kilobytes = 20): UploadedFile
 {
     return UploadedFile::fake()->create('recording.webm', $kilobytes, $mime);
@@ -51,7 +57,7 @@ test('non-audio files and oversized recordings are rejected', function (Uploaded
         ->assertUnprocessable()
         ->assertJsonValidationErrors('audio');
 
-    Http::assertNothingSent();
+    assertGroqNotCalled();
 })->with([
     'pdf' => fn () => UploadedFile::fake()->create('notes.pdf', 20, 'application/pdf'),
     'too big' => fn () => recording(kilobytes: 10241),
@@ -70,7 +76,7 @@ test('without a groq key the mic is hidden and the endpoint is unavailable', fun
         ->postJson(route('app.transcriptions.store'), ['audio' => recording()])
         ->assertStatus(503);
 
-    Http::assertNothingSent();
+    assertGroqNotCalled();
 });
 
 test('the mic is shown when a groq key is set', function () {
@@ -85,5 +91,5 @@ test('guests cannot transcribe', function () {
     $this->postJson(route('app.transcriptions.store'), ['audio' => recording()])
         ->assertUnauthorized();
 
-    Http::assertNothingSent();
+    assertGroqNotCalled();
 });

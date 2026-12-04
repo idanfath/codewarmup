@@ -101,3 +101,37 @@ test('the default language is shared', function () {
         ->get(route('app.dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('default_language', 'go'));
 });
+
+test('the browser time zone is saved without a page reload', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->patchJson(route('app.preferences.update'), ['timezone' => 'Asia/Makassar'])
+        ->assertNoContent();
+
+    expect($user->fresh()->timezone)->toBe('Asia/Makassar');
+});
+
+test('an unknown time zone is rejected', function () {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+
+    $this->actingAs($user)
+        ->patchJson(route('app.preferences.update'), ['timezone' => 'Mars/Olympus'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('timezone');
+
+    expect($user->fresh()->timezone)->toBe('Asia/Jakarta');
+});
+
+test('saving one preference leaves the others alone', function () {
+    $user = User::factory()->create(['theme' => Theme::Dark, 'timezone' => 'Asia/Jayapura']);
+
+    $this->actingAs($user)
+        ->patch(route('app.preferences.update'), ['default_language' => 'go'])
+        ->assertRedirect();
+
+    $user->refresh();
+    expect($user->theme)->toBe(Theme::Dark)
+        ->and($user->timezone)->toBe('Asia/Jayapura')
+        ->and($user->default_language)->toBe(ProgrammingLanguage::Go);
+});

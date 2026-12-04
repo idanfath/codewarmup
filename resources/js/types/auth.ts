@@ -10,6 +10,8 @@ export type User = {
     terms_accepted_at?: string | null;
     role: UserRole;
     is_banned?: boolean;
+    /** IANA zone reported by the browser; null until the first app page. */
+    timezone?: string | null;
     created_at: string;
     updated_at: string;
 };

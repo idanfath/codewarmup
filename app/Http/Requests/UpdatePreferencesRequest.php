@@ -21,8 +21,9 @@ class UpdatePreferencesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'theme' => ['required_without:default_language', Rule::enum(Theme::class)],
-            'default_language' => ['required_without:theme', Rule::enum(ProgrammingLanguage::class)],
+            'theme' => ['required_without_all:default_language,timezone', Rule::enum(Theme::class)],
+            'default_language' => ['required_without_all:theme,timezone', Rule::enum(ProgrammingLanguage::class)],
+            'timezone' => ['required_without_all:theme,default_language', 'string', 'timezone:all'],
         ];
     }
 }

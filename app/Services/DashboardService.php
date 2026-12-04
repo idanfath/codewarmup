@@ -14,7 +14,7 @@ class DashboardService
      */
     public function forUser(User $user, bool $demo = false): array
     {
-        $today = CarbonImmutable::now(config('app.timezone'))->startOfDay();
+        $today = $user->localToday();
         $firstName = explode(' ', trim($user->name))[0] ?: $user->name;
 
         return $demo

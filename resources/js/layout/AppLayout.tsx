@@ -7,6 +7,7 @@ import { MobileBottomNavigation } from '@/components/layout/mobile-bottom-naviga
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useRealtimeNotifications } from '@/features/notifications/hooks/use-realtime-notifications';
+import { useSyncTimezone } from '@/hooks/use-sync-timezone';
 
 import Layout from './Layout';
 
@@ -19,6 +20,7 @@ type AppLayoutProps = {
 
 export default function AppLayout({ title, focus = false, children }: AppLayoutProps) {
   useRealtimeNotifications();
+  useSyncTimezone();
 
   return (
     <Layout>

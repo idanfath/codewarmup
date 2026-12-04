@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
+import { jsonHeaders } from '@/lib/http';
 import app from '@/routes/app';
 
 export type VoiceState = 'idle' | 'recording' | 'transcribing';
@@ -20,12 +21,6 @@ function pickMimeType(): string | undefined {
   return PREFERRED_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
 }
 
-function xsrfToken(): string {
-  const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-
-  return match ? decodeURIComponent(match[1]) : '';
-}
-
 async function transcribe(blob: Blob): Promise<string> {
   const body = new FormData();
   const extension = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
@@ -35,11 +30,7 @@ async function transcribe(blob: Blob): Promise<string> {
     method: 'POST',
     body,
     credentials: 'same-origin',
-    headers: {
-      Accept: 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      'X-XSRF-TOKEN': xsrfToken(),
-    },
+    headers: jsonHeaders(),
   });
   const data = (await response.json().catch(() => ({}))) as {
     text?: string;

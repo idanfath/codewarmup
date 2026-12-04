@@ -6,6 +6,7 @@ use App\Enums\ProgrammingLanguage;
 use App\Enums\Theme;
 use App\Enums\UserRole;
 use App\Services\AuthMailService;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -56,6 +57,15 @@ class User extends Authenticatable implements MustVerifyEmail
         return Attribute::make(
             get: fn () => $this->avatar ? Storage::disk('s3')->url($this->avatar) : null
         );
+    }
+
+    /**
+     * Start of "today" in the user's own time zone (SRS F-21), falling back to
+     * the app zone until the browser has reported one.
+     */
+    public function localToday(): CarbonImmutable
+    {
+        return CarbonImmutable::now($this->timezone ?? config('app.timezone'))->startOfDay();
     }
 
     public function notifications()

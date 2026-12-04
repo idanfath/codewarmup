@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -44,4 +45,22 @@ test('demo mode returns the sample data when local', function () {
             ->where('dashboard.streak.current', 5)
             ->where('dashboard.stats.solved', 12)
             ->has('dashboard.recentProblems', 3));
+});
+
+test('today on the dashboard follows the user time zone', function () {
+    // 23:30 in Jakarta is already the next day in Jayapura (UTC+9).
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 23:30', 'Asia/Jakarta'));
+
+    $jakarta = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $jayapura = User::factory()->create(['timezone' => 'Asia/Jayapura']);
+    $unknown = User::factory()->create(['timezone' => null]);
+
+    $this->actingAs($jakarta)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.today', '2026-12-09'));
+
+    $this->actingAs($jayapura)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.today', '2026-12-10'));
+
+    $this->actingAs($unknown)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.today', '2026-12-09'));
 });
