@@ -218,6 +218,17 @@
     --sidebar-ring: #ff6b1a;
 }
 
+/* Thin scrollbar that only shows while the pointer is over the area. */
+@utility scrollbar-subtle {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+
+    &:hover,
+    &:focus-within {
+        scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

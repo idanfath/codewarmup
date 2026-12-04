@@ -22,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         // Whitespace in source code and program input is meaningful.
         $middleware->trimStrings(except: ['code', 'stdin']);
+        // Written by the sidebar in the browser; read on the server so SSR renders it collapsed or open.
+        $middleware->encryptCookies(except: ['sidebar_state']);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

@@ -244,12 +244,14 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
 
     if (isDesktop) {
         return (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                <div className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
+            // From lg the page is one viewport tall (main has py-6 = 3rem):
+            // only the statement and the result panel scroll, not the page.
+            <div className="grid gap-6 lg:h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                <div className="min-w-0 scrollbar-subtle lg:h-full lg:overflow-y-auto lg:pr-3">
                     <StatementPanel problem={problem} hints={attempt.hints} />
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-4">
+                <div className="flex min-w-0 flex-col gap-4 lg:h-full lg:min-h-0">
                     <div className="flex flex-wrap items-center gap-2">
                         <LanguagePicker
                             value={code.language}
@@ -298,11 +300,11 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
                         </div>
                     </div>
 
-                    <div className="h-[min(60vh,600px)] min-h-80 overflow-hidden rounded-2xl bg-editor py-1">
+                    <div className="h-[min(60vh,600px)] min-h-80 overflow-hidden rounded-2xl bg-editor py-1 lg:h-auto lg:min-h-56 lg:flex-1">
                         {editor}
                     </div>
 
-                    <Card className="gap-4 p-5">
+                    <Card className="gap-4 p-5 lg:max-h-[45%] lg:min-h-0 lg:shrink-0">
                         <div
                             role="tablist"
                             aria-label="Hasil"
@@ -330,7 +332,9 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
                                 </button>
                             ))}
                         </div>
-                        {panel === 'result' ? resultContent : ownInput}
+                        <div className="min-h-0 scrollbar-subtle overflow-y-auto">
+                            {panel === 'result' ? resultContent : ownInput}
+                        </div>
                     </Card>
                     {confirmDialog}
                 </div>

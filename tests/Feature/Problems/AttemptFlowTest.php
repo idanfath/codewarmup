@@ -133,7 +133,7 @@ test('passing every test finishes the attempt with a score and opens the review'
             ->where('hints.0.afterSubmits', 1)
             ->where('problem.hintCount', 3)
             ->where('problem.testCount', 4)
-            ->missing('problem.referenceSolution')
+            ->where('problem.referenceSolution.code', "a, b = map(int, input().split())\nprint(a + b)\n")
             ->where('runningAttemptUrl', null));
 });
 
@@ -165,8 +165,8 @@ test('the time limit includes the language start-up allowance', function (string
 })->with([
     ['python', 1000],
     ['cpp', 1000],
-    ['javascript', 1200],
-    ['go', 1500],
+    ['javascript', 1100],
+    ['go', 1300],
     ['java', 2000],
 ]);
 

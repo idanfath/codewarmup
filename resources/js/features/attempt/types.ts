@@ -67,6 +67,8 @@ export type ReviewPageProps = {
         editorialMd: string;
         hintCount: number;
         testCount: number;
+        /** The editorial's reference solution, always Python. */
+        referenceSolution: { language: LanguageId; code: string };
     };
     attempt: {
         id: number;

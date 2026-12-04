@@ -134,7 +134,7 @@ function EditorialCard({ problem }: { problem: ReviewPageProps['problem'] }) {
                 <Markdown className="text-muted-foreground">{excerpt}</Markdown>
             )}
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="flex max-h-[min(90dvh,56rem)] flex-col gap-0 p-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none sm:max-w-2xl">
+                <DialogContent className="flex max-h-[min(90dvh,56rem)] flex-col gap-0 p-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none sm:max-w-3xl">
                     <DialogHeader className="border-b px-6 py-4 pr-14">
                         <DialogTitle className="font-heading text-xl font-bold">
                             Pembahasan
@@ -143,6 +143,28 @@ function EditorialCard({ problem }: { problem: ReviewPageProps['problem'] }) {
                     </DialogHeader>
                     <div className="overflow-y-auto px-6 py-5">
                         <Markdown>{problem.editorialMd}</Markdown>
+                        <div className="mt-6 flex flex-col gap-3">
+                            <div className="flex items-center gap-2">
+                                <h3 className="font-heading text-base font-bold">
+                                    Reference solution
+                                </h3>
+                                <Badge variant="outline">
+                                    <LanguageIcon
+                                        language={
+                                            problem.referenceSolution.language
+                                        }
+                                        size="sm"
+                                        className="size-4 text-[8px]"
+                                    />
+                                    {
+                                        languages[
+                                            problem.referenceSolution.language
+                                        ].label
+                                    }
+                                </Badge>
+                            </div>
+                            <CodeBlock code={problem.referenceSolution.code} />
+                        </div>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -168,7 +190,7 @@ function VerdictBar({ submit }: { submit: Submit }) {
 
 function HintMarker({ hint }: { hint: Hint }) {
     return (
-        <Badge variant="warning" className="ml-8 self-start">
+        <Badge variant="warning" className="ml-9 self-start">
             <Lightbulb />
             Hint {hint.level} dibuka
         </Badge>
@@ -215,18 +237,16 @@ function SubmitList({
                                     #{submit.number}
                                 </span>
                                 <VerdictBar submit={submit} />
-                                {passedAll ? (
-                                    <Badge
-                                        variant="success"
-                                        className="shrink-0"
-                                    >
-                                        Lolos
-                                    </Badge>
-                                ) : (
-                                    <span className="w-10 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
-                                        {submit.passed}/{submit.total}
-                                    </span>
-                                )}
+                                {/* Same width either way, so every bar lines up. */}
+                                <span className="flex w-14 shrink-0 justify-end">
+                                    {passedAll ? (
+                                        <Badge variant="success">Lolos</Badge>
+                                    ) : (
+                                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                                            {submit.passed}/{submit.total}
+                                        </span>
+                                    )}
+                                </span>
                             </button>
                             {hintsAfter(index + 1).map((hint) => (
                                 <HintMarker key={hint.level} hint={hint} />
@@ -278,7 +298,7 @@ function SubmitDialog({
             onOpenChange={(open) => !open && onClose()}
         >
             {submit && (
-                <DialogContent className="flex max-h-[min(90dvh,56rem)] flex-col gap-0 p-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none sm:max-w-2xl">
+                <DialogContent className="flex max-h-[min(90dvh,56rem)] flex-col gap-0 p-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none sm:max-w-3xl">
                     <DialogHeader className="border-b px-6 py-4 pr-14">
                         <DialogTitle className="font-heading text-xl font-bold">
                             Submit #{submit.number}

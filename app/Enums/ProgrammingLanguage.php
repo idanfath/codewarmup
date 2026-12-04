@@ -30,8 +30,8 @@ enum ProgrammingLanguage: string
     {
         return match ($this) {
             self::Java => 1000,
-            self::Go => 500,
-            self::Javascript => 200,
+            self::Go => 300,
+            self::Javascript => 100,
             self::Python, self::Cpp, self::C => 0,
         };
     }

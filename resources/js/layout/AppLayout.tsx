@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { AppSidebar } from '@/components/layout/app-sidebar';
@@ -24,13 +24,14 @@ type AppLayoutProps = {
 export default function AppLayout({ title, focus = false, mobileFullscreen = false, children }: AppLayoutProps) {
   useRealtimeNotifications();
   useSyncTimezone();
+  const { sidebarOpen } = usePage().props;
 
   return (
     <Layout>
       {title && <Head title={title} />}
       <TooltipProvider>
         <SidebarProvider
-          defaultOpen={!focus}
+          defaultOpen={!focus && sidebarOpen}
           persist={!focus}
           className="bg-background"
         >
@@ -40,11 +41,13 @@ export default function AppLayout({ title, focus = false, mobileFullscreen = fal
             <main
               id="konten-utama"
               className={cn(
-                'flex min-h-0 flex-1 flex-col md:px-6 md:py-10 md:pb-10',
+                'flex min-h-0 flex-1 flex-col md:px-6',
+                // Focus screens fill the viewport, so they keep the padding small.
+                focus ? 'md:py-6' : 'md:py-10 md:pb-10',
                 mobileFullscreen ? 'max-md:p-0' : 'px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))]',
               )}
             >
-              <div className={cn('mx-auto flex w-full flex-1 flex-col', !mobileFullscreen && 'max-w-6xl', mobileFullscreen && 'md:max-w-6xl')}>
+              <div className={cn('mx-auto flex w-full flex-1 flex-col', focus ? 'md:max-w-[100rem]' : 'max-w-6xl')}>
                 {children}
               </div>
             </main>

@@ -16,6 +16,9 @@ const theme = EditorView.theme(
         '.cm-scroller': {
             fontFamily: 'var(--font-mono), ui-monospace, monospace',
             lineHeight: '1.65',
+            scrollbarWidth: 'thin',
+            scrollbarColor:
+                'color-mix(in oklab, var(--code-text) 25%, transparent) transparent',
         },
         '.cm-content': { caretColor: 'var(--ember)', padding: '12px 0' },
         '.cm-cursor, .cm-dropCursor': {

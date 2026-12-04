@@ -2,6 +2,7 @@
 
 namespace App\Services\Attempts;
 
+use App\Enums\ProgrammingLanguage;
 use App\Models\Attempt;
 use App\Models\HintEvent;
 use App\Models\Problem;
@@ -71,6 +72,12 @@ class AttemptPresenter
                 'editorialMd' => $problem->editorial_md,
                 'hintCount' => count($hints),
                 'testCount' => $problem->testCases()->count(),
+                // Part of the editorial (SRS: Pembahasan = explanation + reference solution).
+                // Only sent once the attempt is over; the problem page never gets it.
+                'referenceSolution' => [
+                    'language' => ProgrammingLanguage::Python->value,
+                    'code' => $problem->reference_solution,
+                ],
             ],
             'attempt' => [
                 'id' => $attempt->id,

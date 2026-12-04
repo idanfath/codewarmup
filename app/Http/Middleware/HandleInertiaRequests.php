@@ -44,6 +44,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'sidebarOpen' => $request->cookie('sidebar_state') !== 'false',
             'appearance' => ($request->user()?->theme ?? Theme::System)->value,
             'voiceInput' => GroqTranscriber::isConfigured(),
             'default_language' => ($request->user()?->default_language ?? ProgrammingLanguage::Python)->value,

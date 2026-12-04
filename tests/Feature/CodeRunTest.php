@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\RunnerUnavailable;
 use App\Services\CodeRunner\RunResult;
+use GuzzleHttp\Promise\Promise;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -162,6 +163,29 @@ test('judging sends every input to piston with the time limit, clamped to the se
     expect(array_map(fn (RunResult $result) => $result->stdout, $results))->toBe(["1\n", "2\n", "3\n"]);
     Http::assertSentCount(3);
     Http::assertSent(fn (Request $request) => $request['run_timeout'] === 5000 && $request['run_cpu_time'] === 5000);
+});
+
+test('results keep the test order when piston answers out of order', function () {
+    Http::fake(['piston.test/*' => fn (Request $request) => Http::response([
+        'run' => ['stdout' => $request['stdin'], 'stderr' => '', 'code' => 0, 'status' => null],
+    ])]);
+
+    // Hold back the first test's reply until it is waited on, so it finishes last.
+    Http::globalMiddleware(fn (callable $handler) => function ($request, array $options) use ($handler) {
+        if (! str_contains((string) $request->getBody(), '"stdin":"1\\n"')) {
+            return $handler($request, $options);
+        }
+
+        $late = new Promise(function () use (&$late, $handler, $request, $options) {
+            $late->resolve($handler($request, $options)->wait());
+        });
+
+        return $late;
+    });
+
+    $results = app(CodeRunner::class)->runMany(ProgrammingLanguage::Python, 'x', ["1\n", "2\n", "3\n"], 1000);
+
+    expect(array_map(fn (RunResult $result) => $result->stdout, $results))->toBe(["1\n", "2\n", "3\n"]);
 });
 
 test('judging fails as a whole when any run cannot reach piston', function () {

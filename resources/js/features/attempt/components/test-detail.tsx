@@ -13,13 +13,20 @@ function Field({
     label,
     text,
     tone,
+    className,
 }: {
     label: string;
     text: string;
     tone?: 'error';
+    className?: string;
 }) {
     return (
-        <div className="flex min-w-0 flex-col gap-1 rounded-md bg-card px-3 py-2">
+        <div
+            className={cn(
+                'flex min-w-0 flex-col gap-1 rounded-md bg-card px-3 py-2',
+                className,
+            )}
+        >
             <span className="text-xs font-semibold text-muted-foreground">
                 {label}
             </span>
@@ -47,7 +54,8 @@ export function TestDetail({
     const crashed =
         test.verdict === 'runtime_error' || test.verdict === 'compile_error';
     // A crash or a compile error explains itself in stderr.
-    const output = crashed && test.stderr ? test.stderr : test.actual;
+    const showsStderr = crashed && test.stderr !== '';
+    const output = showsStderr ? test.stderr : test.actual;
 
     return (
         <div
@@ -76,10 +84,17 @@ export function TestDetail({
                     tone="error"
                 />
             ) : (
-                <div className="grid gap-2 lg:grid-cols-3">
+                // A stack trace needs the full width; short outputs sit in a third column.
+                <div
+                    className={cn(
+                        'grid gap-2',
+                        showsStderr ? 'sm:grid-cols-2' : 'lg:grid-cols-3',
+                    )}
+                >
                     <Field label="Input" text={shown(test.input)} />
                     <Field label="Diharapkan" text={shown(test.expected)} />
                     <Field
+                        className={cn(showsStderr && 'sm:col-span-2')}
                         label="Output kamu"
                         text={
                             test.verdict === 'timeout'
