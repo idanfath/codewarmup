@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
@@ -46,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'theme' => Theme::class,
             'default_language' => ProgrammingLanguage::class,
             'is_banned' => 'boolean',
+            'last_streak_date' => 'date',
         ];
     }
 
@@ -66,6 +68,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function localToday(): CarbonImmutable
     {
         return CarbonImmutable::now($this->timezone ?? config('app.timezone'))->startOfDay();
+    }
+
+    /** @return HasMany<Problem, $this> */
+    public function problems(): HasMany
+    {
+        return $this->hasMany(Problem::class);
+    }
+
+    /** @return HasMany<Attempt, $this> */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(Attempt::class);
     }
 
     public function notifications()

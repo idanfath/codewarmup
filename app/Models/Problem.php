@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Difficulty;
+use Database\Factories\ProblemFactory;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A problem owned by one user. The solutions never leave the server, so they
+ * are hidden from serialization.
+ */
+#[Guarded(['id'])]
+#[Hidden(['reference_solution', 'brute_force_solution'])]
+class Problem extends Model
+{
+    /** @use HasFactory<ProblemFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'difficulty' => Difficulty::class,
+            'topics' => 'array',
+            'hints' => 'array',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<TestCase, $this> */
+    public function testCases(): HasMany
+    {
+        return $this->hasMany(TestCase::class)->orderBy('position');
+    }
+
+    /** @return HasMany<Attempt, $this> */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(Attempt::class);
+    }
+}
