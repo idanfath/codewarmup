@@ -13,6 +13,7 @@ import app from '@/routes/app';
 import { parseReview } from '../lib/review-references';
 import type { ReferenceTargets } from '../lib/review-references';
 import type { ReviewMessage, ReviewPageProps } from '../types';
+import { MaterialViewer } from './material-viewer';
 import { DiffCard, FileCard, FixCard, SnapCard } from './review-cards';
 
 const POLL_MS = 700;
@@ -76,12 +77,14 @@ function AssistantMessage({
     materials,
     targets,
     onRetry,
+    onOpenFile,
 }: {
     message: ReviewMessage;
     submits: ChatProps['submits'];
     materials: ChatProps['materials'];
     targets: ReferenceTargets;
     onRetry: () => void;
+    onOpenFile: (file: number, page: number) => void;
 }) {
     const streaming = message.status === 'streaming';
     const text = useSmoothText(message.content, streaming);
@@ -165,6 +168,9 @@ function AssistantMessage({
                                     (m) => m.number === segment.file,
                                 )!}
                                 page={segment.page}
+                                onOpen={() =>
+                                    onOpenFile(segment.file, segment.page)
+                                }
                             />
                         );
                 }
@@ -199,6 +205,10 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const listRef = useRef<HTMLDivElement>(null);
+    const [viewing, setViewing] = useState<{
+        file: number;
+        page: number;
+    } | null>(null);
 
     const last = chat.messages.at(-1);
     const busy = chat.busy || sending || last?.status === 'streaming';
@@ -327,6 +337,9 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                             materials={materials}
                             targets={targets}
                             onRetry={retry}
+                            onOpenFile={(file, page) =>
+                                setViewing({ file, page })
+                            }
                         />
                     ),
                 )}
@@ -427,6 +440,13 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                     </p>
                 )}
             </div>
+            <MaterialViewer
+                material={
+                    materials.find((m) => m.number === viewing?.file) ?? null
+                }
+                page={viewing?.page ?? 1}
+                onClose={() => setViewing(null)}
+            />
         </Card>
     );
 }

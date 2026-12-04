@@ -21,15 +21,18 @@ type Row = {
 
 function CardFrame({
     title,
+    meta,
     children,
 }: {
     title: string;
+    meta: string;
     children: ReactNode;
 }) {
     return (
         <figure className="mt-3 overflow-hidden rounded-lg border">
-            <figcaption className="border-b bg-muted/50 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-                {title}
+            <figcaption className="flex items-baseline justify-between gap-3 border-b bg-muted/50 px-3 py-1.5 text-xs">
+                <span className="font-semibold">{title}</span>
+                <span className="text-muted-foreground">{meta}</span>
             </figcaption>
             {children}
         </figure>
@@ -87,8 +90,9 @@ function CodeRows({ rows }: { rows: Row[] }) {
     );
 }
 
-function linesLabel(from: number, to: number): string {
-    return from === to ? `Baris ${from}` : `Baris ${from}–${to}`;
+/** "Submit 2, baris 4–9" */
+function where(submit: number, from: number, to: number): string {
+    return `Submit ${submit}, baris ${from === to ? from : `${from}–${to}`}`;
 }
 
 export function SnapCard({
@@ -120,9 +124,7 @@ export function SnapCard({
     }, [code, language, from, to]);
 
     return (
-        <CardFrame
-            title={`Kode kamu · Submit ${submit} · ${linesLabel(from, to)}`}
-        >
+        <CardFrame title="Kode kamu" meta={where(submit, from, to)}>
             <CodeRows rows={rows} />
         </CardFrame>
     );
@@ -160,7 +162,7 @@ export function DiffCard({
     }, [before, after, language]);
 
     return (
-        <CardFrame title={`Perubahan Submit ${from} → ${to}`}>
+        <CardFrame title="Perubahan" meta={`Submit ${from} → ${to}`}>
             {rows.length === 0 ? (
                 <p className="px-3 py-2 text-xs text-muted-foreground">
                     Kodenya sama persis.
@@ -202,9 +204,7 @@ export function FixCard({
     }, [code, fix, language, from, to]);
 
     return (
-        <CardFrame
-            title={`Saran perbaikan · Submit ${submit} · ${linesLabel(from, to)}`}
-        >
+        <CardFrame title="Saran perbaikan" meta={where(submit, from, to)}>
             <CodeRows rows={rows} />
         </CardFrame>
     );
@@ -213,20 +213,19 @@ export function FixCard({
 export function FileCard({
     material,
     page,
+    onOpen,
 }: {
     material: ReviewMaterial;
     page: number;
+    onOpen: () => void;
 }) {
     const Icon = material.kind === 'pdf' ? FileText : ImageIcon;
-    const href =
-        material.kind === 'pdf' ? `${material.url}#page=${page}` : material.url;
 
     return (
-        <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors hover:bg-muted/50"
+        <button
+            type="button"
+            onClick={onOpen}
+            className="mt-3 flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
         >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <Icon className="size-4" aria-hidden="true" />
@@ -236,9 +235,11 @@ export function FileCard({
                     {material.name}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                    {material.kind === 'pdf' ? `Hal. ${page}` : 'Foto materi'}
+                    {material.kind === 'pdf'
+                        ? `Halaman ${page}`
+                        : 'Foto materi'}
                 </span>
             </span>
-        </a>
+        </button>
     );
 }
