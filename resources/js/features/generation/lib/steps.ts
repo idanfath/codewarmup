@@ -145,7 +145,9 @@ export function generationHeading(generation: Generation): string {
         case 'succeeded':
             return 'Soalmu siap';
         case 'failed':
-            return 'Soal belum berhasil dibuat';
+            return generation.failureReason === 'declined'
+                ? 'Dibatalkan oleh AI'
+                : 'Soal belum berhasil dibuat';
         case 'expired':
             return 'Pertanyaannya sudah kedaluwarsa';
         case 'cancelled':

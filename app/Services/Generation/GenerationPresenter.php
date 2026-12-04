@@ -44,6 +44,7 @@ class GenerationPresenter
             // Only the title and level of the latest draft; the rest stays private.
             'draft' => $draft ? ['title' => $draft['title'] ?? '', 'difficulty' => $draft['difficulty'] ?? null] : null,
             'failureReason' => $generation->failure_reason,
+            'declineReason' => $generation->decline_reason,
             'failedFiles' => collect($generation->warnings ?? [])->where('type', 'parse_failed')->pluck('file')->values(),
             'problem' => $problem ? [
                 'title' => $problem->title,

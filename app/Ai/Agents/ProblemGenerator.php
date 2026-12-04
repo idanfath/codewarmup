@@ -4,6 +4,7 @@ namespace App\Ai\Agents;
 
 use App\Ai\Middleware\GenerationSteps;
 use App\Ai\Tools\AskUser;
+use App\Ai\Tools\DeclineRequest;
 use App\Ai\Tools\ReadMaterial;
 use App\Ai\Tools\RunPython;
 use App\Ai\Tools\SubmitProblem;
@@ -48,6 +49,8 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         3. Pick an idea that is not in the user's earlier problems.
         4. Write the reference and brute-force solutions and the test generators, and try them with run_python before submitting.
         5. Call submit_problem. If validation fails, fix every listed point and submit again. You have at most 3 submissions.
+
+        What is supported: one single-file program that reads stdin and writes stdout, in any of the site's languages. Not supported: several source files or headers, a GUI, reading or writing files, network access, or anything that needs one language's features. When a request needs something unsupported, use ask_user to offer a supported version (for example, the same tree ADT in a single file). If the user's answer still insists on the unsupported version, call decline_request with the reason. Decline without asking only when the request has nothing usable at all.
 
         The problem:
         - Statement in markdown: the task, then "## Format Input", "## Format Output", "## Batasan" with exact limits. A Mermaid block is allowed when a diagram really helps. Do not write sample input/output in the statement; the first two tests are shown as examples automatically.
@@ -119,6 +122,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
             $tools[] = new AskUser($this->run);
         }
 
+        $tools[] = new DeclineRequest($this->run);
         $tools[] = new SubmitProblem($this->run, app(DraftValidator::class));
 
         return $tools;

@@ -28,6 +28,9 @@ class GenerationService
 
     public const ERROR = 'error';
 
+    /** The agent turned the request down; decline_reason says why. */
+    public const DECLINED = 'declined';
+
     public function __construct(
         private readonly GenerationPrompt $prompts,
         private readonly AttemptService $attempts,
@@ -64,6 +67,7 @@ class GenerationService
 
         match (true) {
             $run->runnerUnavailable => $this->fail($job, self::RUNNER_UNAVAILABLE),
+            $run->declineReason !== null => $this->fail($job, self::DECLINED, $run->declineReason),
             $run->passed() => $this->publish($run),
             $run->asked() => $job->update([
                 'status' => GenerationStatus::AwaitingAnswer,
@@ -73,13 +77,18 @@ class GenerationService
         };
     }
 
-    public function fail(GenerationJob $job, string $reason): void
+    public function fail(GenerationJob $job, string $reason, ?string $declineReason = null): void
     {
         if ($job->fresh()?->status === GenerationStatus::Cancelled) {
             return;
         }
 
-        $job->update(['status' => GenerationStatus::Failed, 'failure_reason' => $reason, 'finished_at' => now()]);
+        $job->update([
+            'status' => GenerationStatus::Failed,
+            'failure_reason' => $reason,
+            'decline_reason' => $declineReason,
+            'finished_at' => now(),
+        ]);
     }
 
     private function prompt(GenerationRun $run): void

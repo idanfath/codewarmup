@@ -20,6 +20,9 @@ class GenerationRun
     /** Set when the sandbox could not be reached; the SDK turns tool exceptions into text, so it is carried here. */
     public bool $runnerUnavailable = false;
 
+    /** Set by decline_request: the reason shown to the user. */
+    public ?string $declineReason = null;
+
     /** @var list<array{label: string, image: Image}> Requested by view_material, not yet shown. */
     public array $pendingImages = [];
 
@@ -42,12 +45,13 @@ class GenerationRun
 
     /**
      * Nothing more for the model to do: a draft passed, the user was asked,
-     * the submissions ran out, the sandbox is down, or the user cancelled.
+     * the submissions ran out, the sandbox is down, the agent declined, or
+     * the user cancelled.
      */
     public function finished(): bool
     {
         return $this->passed() || $this->asked() || $this->submissionsLeft() === 0 || $this->runnerUnavailable
-            || $this->cancelled();
+            || $this->declineReason !== null || $this->cancelled();
     }
 
     /**

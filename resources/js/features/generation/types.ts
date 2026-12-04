@@ -7,7 +7,11 @@ export type QuestionOption = { label: string; description: string | null };
 export type Question = { question: string; options: QuestionOption[] };
 
 export type FailureReason =
-    'validation_failed' | 'agent_stopped' | 'runner_unavailable' | 'error';
+    | 'validation_failed'
+    | 'agent_stopped'
+    | 'runner_unavailable'
+    | 'error'
+    | 'declined';
 
 export type Generation = {
     id: number;
@@ -24,6 +28,7 @@ export type Generation = {
     maxSubmissions: number;
     draft: { title: string; difficulty: Difficulty | null } | null;
     failureReason: FailureReason | null;
+    declineReason: string | null;
     failedFiles: string[];
     problem: {
         title: string;

@@ -18,6 +18,7 @@ use App\Services\Generation\GenerationService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Ai\PendingStep;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\ToolChoice;
@@ -193,6 +194,38 @@ test('ask_user pauses the job, and the answers resume the same conversation with
         ->and($agentTools())->not->toContain('ask_user');
 
     ProblemGenerator::assertPrompted(fn ($prompt) => $prompt->contains("Q: Topik apa?\nA: Graf"));
+});
+
+test('after the user insists on an unsupported request, the agent declines with a reason', function () {
+    $job = GenerationJob::factory()->create([
+        'questions' => [['question' => 'Boleh satu file saja?', 'options' => []]],
+        'answers' => ['Tidak, harus tiga file'],
+        'conversation_id' => (string) Str::uuid(),
+    ]);
+    ProblemGenerator::fake([
+        toolCall('decline_request', ['reason' => 'Soal di CodeWarmup harus satu file.']),
+    ])->preventStrayPrompts();
+
+    $job = runGeneration($job);
+
+    expect($job->status)->toBe(GenerationStatus::Failed)
+        ->and($job->failure_reason)->toBe(GenerationService::DECLINED)
+        ->and($job->decline_reason)->toBe('Soal di CodeWarmup harus satu file.')
+        ->and($job->problem_id)->toBeNull()
+        ->and(app(GenerationPresenter::class)->show($job)['declineReason'])->toBe('Soal di CodeWarmup harus satu file.');
+});
+
+test('declining before asking is refused unless the request has nothing usable', function () {
+    ProblemGenerator::fake([
+        toolCall('decline_request', ['reason' => 'Tidak didukung.']),
+        toolCall('decline_request', ['reason' => 'Permintaanmu kosong.', 'no_usable_request' => true]),
+    ])->preventStrayPrompts();
+
+    $job = runGeneration(GenerationJob::factory()->create(['description' => 'asdf']));
+
+    expect($job->status)->toBe(GenerationStatus::Failed)
+        ->and($job->failure_reason)->toBe(GenerationService::DECLINED)
+        ->and($job->decline_reason)->toBe('Permintaanmu kosong.');
 });
 
 test('an agent that stops without submitting fails the generation', function () {
