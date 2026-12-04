@@ -4,6 +4,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    {{-- iOS Safari zooms in on any focused field under 16px and the layout stays zoomed. maximum-scale=1 stops that; iOS still allows pinch zoom, so only iOS gets it (on Android it would block pinch zoom). --}}
+    <script>
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+            document.querySelector('meta[name=viewport]').content += ', maximum-scale=1';
+        }
+    </script>
 
     @if (($appearance ?? 'system') === 'system')
         <script>

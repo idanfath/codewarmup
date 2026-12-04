@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { useVisualViewport } from '@/hooks/use-visual-viewport';
 import { cn } from '@/lib/utils';
 import app from '@/routes/app';
 
@@ -105,6 +106,7 @@ export function EditorPage() {
     const [view, setView] = useState<EditorView | null>(null);
     const [tab, setTab] = useState<'code' | 'result'>('code');
     const isDesktop = useMediaQuery('(min-width: 768px)');
+    const viewport = useVisualViewport();
     const [confirm, confirmDialog] = useConfirm();
 
     const runNow = () => {
@@ -207,60 +209,75 @@ export function EditorPage() {
               : null;
 
     return (
-        <div className="flex h-dvh flex-col bg-background">
-            <MobilePageBar
-                title="Editor"
-                backHref={app.dashboard().url}
-                actions={
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Kembalikan kode awal"
-                        onClick={askReset}
+        <div
+            className={cn(
+                'flex flex-col bg-background',
+                viewport ? 'fixed inset-x-0' : 'h-dvh',
+            )}
+            style={
+                viewport
+                    ? { top: viewport.top, height: viewport.height }
+                    : undefined
+            }
+        >
+            {/* The keyboard leaves little room: give it all to the code. */}
+            {!viewport?.keyboardOpen && (
+                <>
+                    <MobilePageBar
+                        title="Editor"
+                        backHref={app.dashboard().url}
+                        actions={
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Kembalikan kode awal"
+                                onClick={askReset}
+                            >
+                                <RotateCcw />
+                            </Button>
+                        }
+                    />
+                    <div
+                        role="tablist"
+                        aria-label="Bagian editor"
+                        className="grid shrink-0 grid-cols-2 border-b bg-card"
                     >
-                        <RotateCcw />
-                    </Button>
-                }
-            />
-            <div
-                role="tablist"
-                aria-label="Bagian editor"
-                className="grid shrink-0 grid-cols-2 border-b bg-card"
-            >
-                {(
-                    [
-                        ['code', 'Kode'],
-                        ['result', 'Hasil'],
-                    ] as const
-                ).map(([id, label]) => (
-                    <button
-                        key={id}
-                        role="tab"
-                        type="button"
-                        aria-selected={tab === id}
-                        onClick={() => setTab(id)}
-                        className={cn(
-                            'relative flex h-12 items-center justify-center gap-2 text-sm font-semibold text-muted-foreground outline-none focus-visible:bg-muted',
-                            tab === id &&
-                                'text-foreground after:absolute after:inset-x-6 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary',
-                        )}
-                    >
-                        {label}
-                        {id === 'result' && running && (
-                            <Spinner className="size-3.5" />
-                        )}
-                        {id === 'result' && !running && resultBadge && (
-                            <span
-                                aria-hidden="true"
+                        {(
+                            [
+                                ['code', 'Kode'],
+                                ['result', 'Hasil'],
+                            ] as const
+                        ).map(([id, label]) => (
+                            <button
+                                key={id}
+                                role="tab"
+                                type="button"
+                                aria-selected={tab === id}
+                                onClick={() => setTab(id)}
                                 className={cn(
-                                    'size-2 rounded-full',
-                                    resultBadge,
+                                    'relative flex h-12 items-center justify-center gap-2 text-sm font-semibold text-muted-foreground outline-none focus-visible:bg-muted',
+                                    tab === id &&
+                                        'text-foreground after:absolute after:inset-x-6 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary',
                                 )}
-                            />
-                        )}
-                    </button>
-                ))}
-            </div>
+                            >
+                                {label}
+                                {id === 'result' && running && (
+                                    <Spinner className="size-3.5" />
+                                )}
+                                {id === 'result' && !running && resultBadge && (
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'size-2 rounded-full',
+                                            resultBadge,
+                                        )}
+                                    />
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                </>
+            )}
 
             {tab === 'code' ? (
                 <div className="flex min-h-0 flex-1 flex-col bg-editor">
