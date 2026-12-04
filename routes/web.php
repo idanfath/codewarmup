@@ -8,6 +8,7 @@ use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TranscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'home')->name('home');
@@ -48,6 +49,10 @@ Route::middleware(['auth', 'auth.session', 'verified'])
         Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');
+
+        Route::post('/transcriptions', [TranscriptionController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('transcriptions.store');
 
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\ProgrammingLanguage;
 use App\Enums\Theme;
 use App\Services\NotificationService;
+use App\Services\Speech\GroqTranscriber;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'appearance' => ($request->user()?->theme ?? Theme::System)->value,
+            'voiceInput' => GroqTranscriber::isConfigured(),
             'default_language' => ($request->user()?->default_language ?? ProgrammingLanguage::Python)->value,
             'auth' => [
                 'user' => $request->user(),

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -8,10 +9,12 @@ import { UploadZone } from '@/components/brand/upload-zone';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 
+import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { formatFileSize } from '../lib/format';
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const MAX_PROMPT_LENGTH = 500;
 
 type Material = { key: string; file: File };
 
@@ -19,6 +22,18 @@ export function GenerateCard() {
   const [prompt, setPrompt] = useState('');
   const [materials, setMaterials] = useState<Material[]>([]);
   const pickerRef = useRef<HTMLInputElement>(null);
+  const { voiceInput } = usePage<{ voiceInput?: boolean }>().props;
+
+  // A second take adds to what is already there instead of replacing it.
+  const voice = useVoiceRecorder((text) => {
+    const joined = prompt.trim() ? `${prompt.trimEnd()} ${text}` : text;
+
+    if (joined.length > MAX_PROMPT_LENGTH) {
+      toast('Deskripsi terlalu panjang, sebagian dipotong.');
+    }
+
+    setPrompt(joined.slice(0, MAX_PROMPT_LENGTH));
+  });
 
   const addFiles = (files: File[]) => {
     const accepted = files.filter((file) => ACCEPTED_TYPES.includes(file.type));
@@ -48,8 +63,13 @@ export function GenerateCard() {
         value={prompt}
         onChange={setPrompt}
         placeholder="Mau latihan apa hari ini?"
-        maxLength={500}
-        onMicClick={() => toast('Input suara segera hadir.')}
+        maxLength={MAX_PROMPT_LENGTH}
+        showMic={Boolean(voiceInput)}
+        micState={voice.state}
+        recordingSeconds={voice.seconds}
+        onMicClick={voice.start}
+        onMicStop={voice.stop}
+        onMicCancel={voice.cancel}
       />
       <UploadZone
         className="max-md:hidden"
