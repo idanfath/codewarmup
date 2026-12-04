@@ -31,6 +31,7 @@ class Attempt extends Model
             'language' => ProgrammingLanguage::class,
             'drafts' => 'array',
             'score_breakdown' => 'array',
+            'review_summary_through' => 'integer',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];

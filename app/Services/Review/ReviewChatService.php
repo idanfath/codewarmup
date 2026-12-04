@@ -3,6 +3,7 @@
 namespace App\Services\Review;
 
 use App\Ai\Agents\ReviewChat;
+use App\Ai\Agents\ReviewSummarizer;
 use App\Enums\ReviewMessageRole;
 use App\Enums\ReviewMessageStatus;
 use App\Jobs\RunReviewReply;
@@ -26,6 +27,9 @@ class ReviewChatService
     public const MAX_QUESTIONS = 30;
 
     public const MAX_QUESTION_CHARS = 2000;
+
+    /** Newest messages left out of the summary, sent to the model as they are. */
+    private const KEEP_AFTER_SUMMARY = 12;
 
     /** Seconds between saves while a reply streams in. */
     private const SAVE_EVERY = 0.35;
@@ -121,6 +125,7 @@ class ReviewChatService
             ->first();
 
         $prompt = $question?->role === ReviewMessageRole::User ? $question->content : ReviewChat::OPENING_PROMPT;
+        $this->summarizeOlder($attempt, $question);
         $text = '';
         $savedAt = microtime(true);
 
@@ -161,6 +166,44 @@ class ReviewChatService
             'suggestions' => $cleaned['suggestions'],
             'status' => ReviewMessageStatus::Done,
         ]);
+    }
+
+    /**
+     * Once the chat outgrows the history sent to the model, the older
+     * messages are folded into the attempt's running summary (SRS 6.6).
+     * Kept best effort: a failed summary only means older messages drop out.
+     */
+    private function summarizeOlder(Attempt $attempt, ?ReviewMessage $before): void
+    {
+        $messages = $attempt->reviewMessages()
+            ->where('status', ReviewMessageStatus::Done)
+            ->when($attempt->review_summary_through, fn ($query, int $through) => $query->where('id', '>', $through))
+            ->when($before, fn ($query) => $query->where('id', '<', $before->id))
+            ->get();
+
+        if ($messages->count() < ReviewChat::HISTORY) {
+            return;
+        }
+
+        $older = $messages->take($messages->count() - self::KEEP_AFTER_SUMMARY);
+        $transcript = $older
+            ->map(fn (ReviewMessage $message): string => ($message->role === ReviewMessageRole::User ? 'Student: ' : 'Tutor: ').$message->content)
+            ->implode("\n\n");
+
+        $prompt = (filled($attempt->review_summary) ? "Earlier summary:\n{$attempt->review_summary}\n\n" : '')
+            ."Chat to summarise:\n{$transcript}";
+
+        try {
+            $summary = trim((string) ReviewSummarizer::make()->prompt($prompt)->text);
+        } catch (Throwable $exception) {
+            Log::warning('Review summary failed', ['attempt' => $attempt->id, 'error' => $exception->getMessage()]);
+
+            return;
+        }
+
+        if ($summary !== '') {
+            $attempt->update(['review_summary' => $summary, 'review_summary_through' => $older->last()->id]);
+        }
     }
 
     public function fail(ReviewMessage $reply): void

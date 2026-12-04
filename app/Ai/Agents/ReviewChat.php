@@ -26,7 +26,7 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions
 {
     use Promptable;
 
-    /** Earlier messages sent back to the model; older ones are dropped. */
+    /** Most earlier messages sent back to the model; ReviewChatService summarises before this is reached. */
     public const HISTORY = 24;
 
     /** What the opening turn asks for; it is not stored as a user message. */
@@ -45,6 +45,9 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions
             : 'The user gave up. Be warm and encouraging, never judgmental. Explain where their approach went wrong or stalled, the key idea they were missing, and how to get from their code to a working solution. Giving up is a normal part of practice.';
 
         $context = (new ReviewContext($this->attempt))->render();
+        $summary = filled($this->attempt->review_summary)
+            ? "\n\n----- Summary of the earlier chat (older messages are not repeated) -----\n{$this->attempt->review_summary}"
+            : '';
 
         return <<<PROMPT
         You are the review tutor of CodeWarmup, a programming practice site for Indonesian students. You talk with one student about ONE finished attempt at ONE problem, described below. You help them understand what happened and learn from it.
@@ -71,12 +74,13 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions
         Follow-up suggestions: end EVERY reply with 2 or 3 short questions the student might ask next about this attempt, each on its own line as [[ask:question in Indonesian]]. Make them specific to this attempt and to what you just said, and different from questions already asked.
 
         ----- Attempt data -----
-        {$context}
+        {$context}{$summary}
         PROMPT;
     }
 
     /**
-     * Earlier finished messages of this attempt's chat, oldest first. The
+     * Earlier finished messages of this attempt's chat, oldest first, after
+     * the part already summarised. The
      * opening review has no user turn before it, so the opening prompt is
      * put back in front of it.
      *
@@ -86,6 +90,7 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions
     {
         $messages = $this->attempt->reviewMessages()
             ->where('status', ReviewMessageStatus::Done)
+            ->when($this->attempt->review_summary_through, fn ($query, int $through) => $query->where('id', '>', $through))
             ->when($this->before, fn ($query) => $query->where('id', '<', $this->before->id))
             ->reorder('id', 'desc')
             ->limit(self::HISTORY)
@@ -97,7 +102,7 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions
 
         foreach ($messages as $message) {
             if ($history === [] && $message->role === ReviewMessageRole::Assistant) {
-                $history[] = new Message('user', self::OPENING_PROMPT);
+                $history[] = new Message('user', filled($this->attempt->review_summary) ? 'Continue the review chat.' : self::OPENING_PROMPT);
             }
 
             $history[] = new Message($message->role->value, $message->content);

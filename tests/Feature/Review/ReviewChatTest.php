@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\Agents\ReviewChat;
+use App\Ai\Agents\ReviewSummarizer;
 use App\Enums\ReviewMessageRole;
 use App\Enums\ReviewMessageStatus;
 use App\Models\Attempt;
@@ -111,6 +112,31 @@ test('a question gets an answer that sees the earlier messages', function () {
 
     $history = iterator_to_array((new ReviewChat($this->attempt, $messages[1]))->messages());
     expect(array_map(fn ($message) => $message->content, $history))->toBe([ReviewChat::OPENING_PROMPT, 'Pembuka.']);
+});
+
+test('a long chat folds its older messages into a summary the agent reads', function () {
+    ReviewChat::fake(['Jawaban baru.']);
+    ReviewSummarizer::fake(['Student asked about str vs int on submit 2 line 2.']);
+
+    foreach (range(1, ReviewChat::HISTORY) as $index) {
+        ReviewMessage::factory()->for($this->attempt)->create([
+            'role' => $index % 2 === 1 ? ReviewMessageRole::Assistant : ReviewMessageRole::User,
+            'content' => "Pesan {$index}",
+        ]);
+    }
+
+    $this->actingAs($this->user)->post(route('app.attempts.review.store', $this->attempt), ['question' => 'Lanjut?']);
+
+    ReviewSummarizer::assertPrompted(fn ($prompt) => $prompt->contains('Tutor: Pesan 1') && $prompt->contains('Student: Pesan 12') && ! $prompt->contains('Pesan 13'));
+
+    $attempt = $this->attempt->fresh();
+    $question = $attempt->reviewMessages()->where('content', 'Lanjut?')->sole();
+    $history = collect((new ReviewChat($attempt, $question))->messages())->pluck('content');
+
+    expect($attempt->review_summary)->toBe('Student asked about str vs int on submit 2 line 2.')
+        ->and((string) (new ReviewChat($attempt))->instructions())->toContain('Student asked about str vs int')
+        ->and($history->first())->toBe('Continue the review chat.')
+        ->and($history->slice(1)->values()->all())->toBe(array_map(fn ($i) => "Pesan {$i}", range(13, 24)));
 });
 
 test('a question waits while a reply is still being written', function () {
