@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/tooltip"
 import { PanelLeftIcon } from "lucide-react"
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "15.5rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
@@ -54,7 +53,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
-  persist = true,
+  cookieName = "sidebar_state",
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -63,8 +62,8 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean
-  /** Read and write the saved collapse state. Focus screens turn this off. */
-  persist?: boolean
+  /** Cookie that saves the collapse state; the server reads it back as defaultOpen. */
+  cookieName?: string
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
@@ -87,11 +86,9 @@ function SidebarProvider({
       }
 
       // This sets the cookie to keep the sidebar state.
-      if (persist) {
-        document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
-      }
+      document.cookie = `${cookieName}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
     },
-    [setOpenProp, open, persist]
+    [setOpenProp, open, cookieName]
   )
 
   // Helper to toggle the sidebar.

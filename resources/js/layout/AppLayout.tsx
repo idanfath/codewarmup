@@ -14,7 +14,7 @@ import Layout from './Layout';
 
 type AppLayoutProps = {
   title?: string;
-  /** Focus screens (the code editor) start with the sidebar collapsed. */
+  /** Focus screens (the code editor) start with the sidebar collapsed and remember it apart from other pages. */
   focus?: boolean;
   /** Below md the page owns the whole screen: no app bar, no bottom nav, no padding. */
   mobileFullscreen?: boolean;
@@ -24,15 +24,15 @@ type AppLayoutProps = {
 export default function AppLayout({ title, focus = false, mobileFullscreen = false, children }: AppLayoutProps) {
   useRealtimeNotifications();
   useSyncTimezone();
-  const { sidebarOpen } = usePage().props;
+  const { sidebarOpen, focusSidebarOpen } = usePage().props;
 
   return (
     <Layout>
       {title && <Head title={title} />}
       <TooltipProvider>
         <SidebarProvider
-          defaultOpen={!focus && sidebarOpen}
-          persist={!focus}
+          defaultOpen={focus ? focusSidebarOpen : sidebarOpen}
+          cookieName={focus ? 'sidebar_state_focus' : 'sidebar_state'}
           className="bg-background"
         >
           <AppSidebar className="select-none" />

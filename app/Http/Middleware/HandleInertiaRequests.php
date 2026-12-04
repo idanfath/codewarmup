@@ -45,6 +45,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'sidebarOpen' => $request->cookie('sidebar_state') !== 'false',
+            // Focus screens (problem page, editor) keep their own state, collapsed until opened.
+            'focusSidebarOpen' => $request->cookie('sidebar_state_focus') === 'true',
             'appearance' => ($request->user()?->theme ?? Theme::System)->value,
             'voiceInput' => GroqTranscriber::isConfigured(),
             'default_language' => ($request->user()?->default_language ?? ProgrammingLanguage::Python)->value,
