@@ -5,11 +5,13 @@ namespace App\Services\Generation;
 use App\Ai\Agents\ProblemGenerator;
 use App\Enums\GenerationStatus;
 use App\Enums\GenerationStep;
+use App\Enums\NotificationTargetType;
 use App\Models\GenerationJob;
 use App\Models\Problem;
 use App\Services\Attempts\AttemptAlreadyRunning;
 use App\Services\Attempts\AttemptService;
 use App\Services\Materials\MaterialStore;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -35,6 +37,7 @@ class GenerationService
         private readonly GenerationPrompt $prompts,
         private readonly AttemptService $attempts,
         private readonly MaterialStore $materials,
+        private readonly NotificationService $notifications,
     ) {}
 
     public function run(GenerationJob $job): void
@@ -69,10 +72,7 @@ class GenerationService
             $run->runnerUnavailable => $this->fail($job, self::RUNNER_UNAVAILABLE),
             $run->declineReason !== null => $this->fail($job, self::DECLINED, $run->declineReason),
             $run->passed() => $this->publish($run),
-            $run->asked() => $job->update([
-                'status' => GenerationStatus::AwaitingAnswer,
-                'answer_deadline' => now()->addMinutes((int) config('ai.generation.question_ttl_minutes')),
-            ]),
+            $run->asked() => $this->awaitAnswer($job),
             default => $this->fail($job, $run->submissionsLeft() === 0 ? self::VALIDATION_FAILED : self::AGENT_STOPPED),
         };
     }
@@ -167,5 +167,32 @@ class GenerationService
         } catch (AttemptAlreadyRunning) {
             // F-17 keeps this from happening; the problem is still published.
         }
+    }
+
+    /**
+     * Waits for the user's answer and tells them, since they may have left
+     * the page while the agent worked (in-app notification plus a toast; the
+     * toast is skipped on the generation page itself while it is in view).
+     */
+    private function awaitAnswer(GenerationJob $job): void
+    {
+        $job->update([
+            'status' => GenerationStatus::AwaitingAnswer,
+            'answer_deadline' => now()->addMinutes((int) config('ai.generation.question_ttl_minutes')),
+        ]);
+
+        $questions = collect($job->questions ?? [])->pluck('question')->filter();
+
+        $this->notifications->send(
+            title: 'AI punya pertanyaan untukmu',
+            targetType: NotificationTargetType::User,
+            createdBy: null,
+            body: $questions->count() > 1
+                ? $questions->first().' (+'.($questions->count() - 1).' pertanyaan lagi)'
+                : $questions->first(),
+            recipientIds: [$job->user_id],
+            action_url: route('app.generations.show', $job),
+            action_label: 'Jawab',
+        );
     }
 }

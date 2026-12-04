@@ -4,57 +4,71 @@ import toast, { useToasterStore } from 'react-hot-toast';
 import { showNotificationToast } from '@/features/notifications/lib/notification-toast';
 import { areNotificationToastsEnabled } from '@/features/notifications/lib/notification-toast-preference';
 import type {
-  AuthProps,
-  NotificationReceivedEvent,
+    AuthProps,
+    NotificationReceivedEvent,
 } from '@/features/notifications/types';
 import app from '@/routes/app';
 
 export function useRealtimeNotifications() {
-  const { auth } = usePage<{ auth?: AuthProps }>().props;
-  const { toasts } = useToasterStore();
-  const userId = auth?.user?.id;
+    const { auth } = usePage<{ auth?: AuthProps }>().props;
+    const { toasts } = useToasterStore();
+    const userId = auth?.user?.id;
 
-  useEffect(() => {
-    const limit = window.innerWidth < 768 ? 1 : 3;
-    const visibleToasts = toasts.filter((toastItem) => toastItem.visible);
+    useEffect(() => {
+        const limit = window.innerWidth < 768 ? 1 : 3;
+        const visibleToasts = toasts.filter((toastItem) => toastItem.visible);
 
-    if (visibleToasts.length > limit) {
-      visibleToasts
-        .slice(0, visibleToasts.length - limit)
-        .forEach((toastItem) => toast.dismiss(toastItem.id));
-    }
-  }, [toasts]);
+        if (visibleToasts.length > limit) {
+            visibleToasts
+                .slice(0, visibleToasts.length - limit)
+                .forEach((toastItem) => toast.dismiss(toastItem.id));
+        }
+    }, [toasts]);
 
-  useEffect(() => {
-    if (!userId) {
-      return;
-    }
-
-    const channel = window.Echo.private(`App.Models.User.${userId}`);
-
-    channel.listen(
-      '.notification.received',
-      (event: NotificationReceivedEvent) => {
-        if (areNotificationToastsEnabled(event.category)) {
-          showNotificationToast(event);
+    useEffect(() => {
+        if (!userId) {
+            return;
         }
 
-        const notificationPath = app.notifications.url().split('?')[0];
-        const onNotificationsPage =
-          window.location.pathname === notificationPath;
+        const channel = window.Echo.private(`App.Models.User.${userId}`);
 
-        if (onNotificationsPage) {
-          router.reload({ only: ['inbox', 'auth'], reset: ['inbox'] });
+        channel.listen(
+            '.notification.received',
+            (event: NotificationReceivedEvent) => {
+                // Already looking at the page it points to (e.g. the generation
+                // page when the AI asks a question): no toast needed.
+                const lookingAtTarget =
+                    !!event.action_url &&
+                    document.visibilityState === 'visible' &&
+                    new URL(event.action_url, window.location.origin)
+                        .pathname === window.location.pathname;
 
-          return;
-        }
+                if (
+                    areNotificationToastsEnabled(event.category) &&
+                    !lookingAtTarget
+                ) {
+                    showNotificationToast(event);
+                }
 
-        router.reload({ only: ['auth'] });
-      },
-    );
+                const notificationPath = app.notifications.url().split('?')[0];
+                const onNotificationsPage =
+                    window.location.pathname === notificationPath;
 
-    return () => {
-      channel.stopListening('.notification.received');
-    };
-  }, [userId]);
+                if (onNotificationsPage) {
+                    router.reload({
+                        only: ['inbox', 'auth'],
+                        reset: ['inbox'],
+                    });
+
+                    return;
+                }
+
+                router.reload({ only: ['auth'] });
+            },
+        );
+
+        return () => {
+            channel.stopListening('.notification.received');
+        };
+    }, [userId]);
 }

@@ -8,6 +8,7 @@ use App\Enums\ProgrammingLanguage;
 use App\Jobs\RunGeneration;
 use App\Models\GenerationJob;
 use App\Models\Material;
+use App\Models\Notification;
 use App\Models\Problem;
 use App\Services\Ai\Embedder;
 use App\Services\CodeRunner\CodeRunner;
@@ -197,6 +198,21 @@ test('a failed submission comes back to the agent, which fixes it', function () 
         ->and($job->validation_log)->toHaveCount(2)
         ->and($job->validation_log[0]['passed'])->toBeFalse()
         ->and($job->validation_log[0]['failures'][0]['step'])->toBe('brute_force');
+});
+
+test('a question from the AI notifies the user, with a link back to the generation', function () {
+    ProblemGenerator::fake([
+        toolCall('ask_user', ['questions' => [['question' => 'Topik apa?'], ['question' => 'Level?']]]),
+    ])->preventStrayPrompts();
+
+    $job = runGeneration(GenerationJob::factory()->create());
+
+    $notification = Notification::query()->sole();
+    expect($notification)
+        ->title->toBe('AI punya pertanyaan untukmu')
+        ->body->toBe('Topik apa? (+1 pertanyaan lagi)')
+        ->action_url->toBe(route('app.generations.show', $job))
+        ->and($notification->recipients()->pluck('user_id')->all())->toBe([$job->user_id]);
 });
 
 test('three failed submissions fail the generation and keep the draft', function () {
