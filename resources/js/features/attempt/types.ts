@@ -62,7 +62,12 @@ export type ScoreBreakdown = {
 
 /** Props of app/attempts/review (AttemptPresenter::review). */
 export type ReviewPageProps = {
-    problem: ProblemHeader & { statementMd: string; editorialMd: string };
+    problem: ProblemHeader & {
+        statementMd: string;
+        editorialMd: string;
+        hintCount: number;
+        testCount: number;
+    };
     attempt: {
         id: number;
         number: number;

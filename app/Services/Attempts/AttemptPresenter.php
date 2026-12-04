@@ -69,6 +69,8 @@ class AttemptPresenter
                 ...$this->problemHeader($problem),
                 'statementMd' => $problem->statement_md,
                 'editorialMd' => $problem->editorial_md,
+                'hintCount' => count($hints),
+                'testCount' => $problem->testCases()->count(),
             ],
             'attempt' => [
                 'id' => $attempt->id,

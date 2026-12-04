@@ -131,6 +131,9 @@ test('passing every test finishes the attempt with a score and opens the review'
             ->has('submits', 2)
             ->where('submits.1.code', 'SUM')
             ->where('hints.0.afterSubmits', 1)
+            ->where('problem.hintCount', 3)
+            ->where('problem.testCount', 4)
+            ->missing('problem.referenceSolution')
             ->where('runningAttemptUrl', null));
 });
 
