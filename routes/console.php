@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Schedule;
+
 // Artisan::command('user:ban {email}', function ($email) {
 //     $admin = User::query()->where('role', 'admin')->inRandomOrder()->first();
 //     $user = User::query()->where('email', $email)->first();
@@ -59,3 +61,5 @@
 //     $user->save();
 //     $this->info("Role removed from user successfully: {$email}");
 // })->purpose('Remove role from a user by email');
+
+Schedule::command('generations:expire')->everyMinute();

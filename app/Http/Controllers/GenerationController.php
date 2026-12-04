@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\GenerationStatus;
+use App\Http\Requests\AnswerGenerationRequest;
+use App\Http\Requests\StoreGenerationRequest;
+use App\Jobs\RunGeneration;
+use App\Models\GenerationJob;
+use App\Models\Material;
+use App\Models\User;
+use App\Services\Attempts\AttemptService;
+use App\Services\Generation\GenerationPresenter;
+use App\Services\Materials\MaterialStore;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Response;
+
+/**
+ * Generate a problem (SRS F-01–F-05): start, follow progress, answer the
+ * agent's questions, cancel, and try again.
+ */
+class GenerationController extends Controller
+{
+    public function __construct(
+        private readonly AttemptService $attempts,
+        private readonly MaterialStore $materials,
+    ) {}
+
+    public function store(StoreGenerationRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($blocked = $this->blocked($user)) {
+            return $blocked;
+        }
+
+        $materials = collect($request->file('materials', []))
+            ->map(fn (UploadedFile $file): array => [$this->materials->store($file), $file->getClientOriginalName()]);
+
+        return $this->start($user, (string) $request->input('description', ''), $materials->all());
+    }
+
+    public function show(GenerationJob $generation, GenerationPresenter $presenter): Response
+    {
+        Gate::authorize('view', $generation);
+
+        $generation->expireIfLate();
+
+        $generation->load('materials');
+
+        return inertia('app/generations/show', ['generation' => $presenter->show($generation)]);
+    }
+
+    public function answer(AnswerGenerationRequest $request, GenerationJob $generation): RedirectResponse
+    {
+        Gate::authorize('update', $generation);
+
+        $generation->expireIfLate();
+
+        if ($generation->status !== GenerationStatus::AwaitingAnswer) {
+            return back()->with('error', 'Pertanyaan ini sudah tidak bisa dijawab.');
+        }
+
+        $generation->update([
+            'answers' => array_map('trim', $request->validated('answers')),
+            'status' => GenerationStatus::Queued,
+        ]);
+        RunGeneration::dispatch($generation);
+
+        return to_route('app.generations.show', $generation);
+    }
+
+    public function cancel(GenerationJob $generation): RedirectResponse
+    {
+        Gate::authorize('update', $generation);
+
+        if ($generation->status->isActive()) {
+            $generation->update(['status' => GenerationStatus::Cancelled, 'finished_at' => now()]);
+        }
+
+        return to_route('app.dashboard')->with('success', 'Generate soal dibatalkan.');
+    }
+
+    /**
+     * "Generate ulang": a new job with the same description and materials.
+     */
+    public function retry(Request $request, GenerationJob $generation): RedirectResponse
+    {
+        Gate::authorize('update', $generation);
+
+        if ($generation->status->isActive() || $generation->status === GenerationStatus::Succeeded) {
+            return to_route('app.generations.show', $generation);
+        }
+
+        if ($blocked = $this->blocked($request->user())) {
+            return $blocked;
+        }
+
+        return $this->start(
+            $request->user(),
+            $generation->description,
+            $generation->materials->map(fn (Material $material): array => [$material, $material->pivot->file_name])->all(),
+        );
+    }
+
+    /**
+     * One thing runs at a time (F-17): an attempt or another generation.
+     */
+    private function blocked(User $user): ?RedirectResponse
+    {
+        if ($running = $this->attempts->runningAttempt($user)) {
+            return to_route('app.attempts.show', $running)
+                ->with('error', 'Selesaikan attempt yang sedang berjalan dulu, atau menyerah.');
+        }
+
+        $active = $user->generationJobs()->active()->first();
+        $active?->expireIfLate();
+
+        if ($active?->status->isActive()) {
+            return to_route('app.generations.show', $active)
+                ->with('error', 'Masih ada soal yang sedang dibuat.');
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  list<array{0: Material, 1: string}>  $materials  material and the file name it was uploaded as
+     */
+    private function start(User $user, string $description, array $materials): RedirectResponse
+    {
+        try {
+            $generation = DB::transaction(function () use ($user, $description, $materials): GenerationJob {
+                $generation = $user->generationJobs()->create(['description' => trim($description)]);
+                $position = 0;
+
+                // The same file attached twice is kept once.
+                foreach (collect($materials)->unique(fn (array $item): int => $item[0]->id) as [$material, $fileName]) {
+                    $generation->materials()->attach($material->id, ['file_name' => mb_substr($fileName, 0, 255), 'position' => ++$position]);
+                }
+
+                return $generation;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Two starts at once: the unique active_user_id index let one in.
+            return $this->blocked($user) ?? to_route('app.dashboard');
+        }
+
+        RunGeneration::dispatch($generation);
+
+        return to_route('app.generations.show', $generation);
+    }
+}

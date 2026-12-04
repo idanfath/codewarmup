@@ -25,7 +25,8 @@ class AskUser implements Tool
     public function description(): Stringable|string
     {
         return 'Ask the user 1–2 short questions, in Indonesian, when the description leaves something essential open. '
-            .'Only once per generation, and not when the description is enough. Offer answer options when you can. '
+            .'Only once per generation, and not when the description is enough. Offer 2–4 answer options, each a short label with a one-line description, '
+            .'and end with a "Terserah AI" option when a default is reasonable. The user can always type their own answer instead. '
             .'This ends your turn; you continue with the answers.';
     }
 
@@ -36,10 +37,15 @@ class AskUser implements Tool
             ->take(2)
             ->map(fn (array $question): array => [
                 'question' => trim((string) $question['question']),
-                'options' => array_values(array_slice(array_filter(array_map(
-                    fn ($option): string => trim((string) $option),
-                    (array) ($question['options'] ?? []),
-                )), 0, 5)),
+                'options' => collect((array) ($question['options'] ?? []))
+                    ->filter(fn ($option): bool => is_array($option) && filled($option['label'] ?? null))
+                    ->take(4)
+                    ->map(fn (array $option): array => [
+                        'label' => trim((string) $option['label']),
+                        'description' => filled($option['description'] ?? null) ? trim((string) $option['description']) : null,
+                    ])
+                    ->values()
+                    ->all(),
             ])
             ->values()
             ->all();
@@ -59,7 +65,10 @@ class AskUser implements Tool
         return [
             'questions' => $schema->array()->min(1)->max(2)->items($schema->object([
                 'question' => $schema->string()->required(),
-                'options' => $schema->array()->max(5)->items($schema->string())->description('Suggested answers, optional.'),
+                'options' => $schema->array()->max(4)->items($schema->object([
+                    'label' => $schema->string()->required(),
+                    'description' => $schema->string()->description('One short line.'),
+                ]))->description('Suggested answers.'),
             ]))->required(),
         ];
     }

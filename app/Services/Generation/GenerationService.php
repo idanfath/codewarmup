@@ -9,6 +9,7 @@ use App\Models\GenerationJob;
 use App\Models\Problem;
 use App\Services\Attempts\AttemptAlreadyRunning;
 use App\Services\Attempts\AttemptService;
+use App\Services\Materials\MaterialStore;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -30,6 +31,7 @@ class GenerationService
     public function __construct(
         private readonly GenerationPrompt $prompts,
         private readonly AttemptService $attempts,
+        private readonly MaterialStore $materials,
     ) {}
 
     public function run(GenerationJob $job): void
@@ -42,11 +44,21 @@ class GenerationService
         $run = new GenerationRun($job);
 
         try {
+            if ($job->conversation_id === null && $job->materials->isNotEmpty()) {
+                $run->progress(GenerationStep::ReadingMaterial);
+                $this->materials->parse($job);
+            }
+
             $this->prompt($run);
         } catch (Throwable $e) {
             report($e);
             $this->fail($job, self::ERROR);
 
+            return;
+        }
+
+        // Cancelled while the agent ran: nothing is published.
+        if ($run->cancelled()) {
             return;
         }
 
@@ -63,6 +75,10 @@ class GenerationService
 
     public function fail(GenerationJob $job, string $reason): void
     {
+        if ($job->fresh()?->status === GenerationStatus::Cancelled) {
+            return;
+        }
+
         $job->update(['status' => GenerationStatus::Failed, 'failure_reason' => $reason, 'finished_at' => now()]);
     }
 
@@ -122,7 +138,6 @@ class GenerationService
             $job->update([
                 'problem_id' => $problem->id,
                 'status' => GenerationStatus::Succeeded,
-                'warnings' => [...($job->warnings ?? []), ...$validation->warnings] ?: null,
                 'finished_at' => now(),
             ]);
 

@@ -46,6 +46,18 @@ class GenerationJob extends Model
         $query->whereIn('status', GenerationStatus::active());
     }
 
+    /**
+     * Unanswered questions expire after their deadline (SRS 6.3). The
+     * scheduler does this every minute; callers that must not wait for it
+     * (F-17 checks, the page) call this first.
+     */
+    public function expireIfLate(): void
+    {
+        if ($this->status === GenerationStatus::AwaitingAnswer && $this->answer_deadline?->isPast()) {
+            $this->update(['status' => GenerationStatus::Expired, 'finished_at' => now()]);
+        }
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

@@ -5,6 +5,7 @@ use App\Http\Controllers\AttemptController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CodeRunController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProblemController;
@@ -50,6 +51,16 @@ Route::middleware(['auth', 'auth.session', 'verified'])
         Route::get('/soal', [ProblemController::class, 'index'])->name('problems.index');
         Route::delete('/soal/{problem}', [ProblemController::class, 'destroy'])->name('problems.destroy');
         Route::post('/soal/{problem}/attempts', [AttemptController::class, 'store'])->name('attempts.store');
+
+        Route::post('/generate', [GenerationController::class, 'store'])
+            ->middleware('throttle:5,1')
+            ->name('generations.store');
+        Route::get('/generate/{generation}', [GenerationController::class, 'show'])->name('generations.show');
+        Route::post('/generate/{generation}/answers', [GenerationController::class, 'answer'])->name('generations.answer');
+        Route::post('/generate/{generation}/cancel', [GenerationController::class, 'cancel'])->name('generations.cancel');
+        Route::post('/generate/{generation}/retry', [GenerationController::class, 'retry'])
+            ->middleware('throttle:5,1')
+            ->name('generations.retry');
 
         Route::get('/attempt/{attempt}', [AttemptController::class, 'show'])->name('attempts.show');
         Route::put('/attempt/{attempt}/draft', [AttemptController::class, 'draft'])

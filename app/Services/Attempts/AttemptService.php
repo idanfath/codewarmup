@@ -9,6 +9,7 @@ use App\Models\Problem;
 use App\Models\Snapshot;
 use App\Models\User;
 use App\Services\CodeRunner\RunnerUnavailable;
+use App\Services\Generation\GenerationInProgress;
 use App\Services\Judging\Judge;
 use App\Services\Judging\Judgement;
 use App\Services\Scoring\ScoreCalculator;
@@ -31,6 +32,7 @@ class AttemptService
      * Opens the next attempt of a problem, starting from the starter code.
      *
      * @throws AttemptAlreadyRunning
+     * @throws GenerationInProgress a generation counts as running too (F-17)
      */
     public function start(User $user, Problem $problem): Attempt
     {
@@ -38,6 +40,13 @@ class AttemptService
 
         if ($running) {
             throw new AttemptAlreadyRunning($running);
+        }
+
+        $generation = $user->generationJobs()->active()->first();
+        $generation?->expireIfLate();
+
+        if ($generation?->status->isActive()) {
+            throw new GenerationInProgress($generation);
         }
 
         try {

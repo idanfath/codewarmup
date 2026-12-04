@@ -10,6 +10,7 @@ use App\Services\Attempts\AttemptFinished;
 use App\Services\Attempts\AttemptPresenter;
 use App\Services\Attempts\AttemptService;
 use App\Services\CodeRunner\RunnerUnavailable;
+use App\Services\Generation\GenerationInProgress;
 use App\Services\Judging\Judge;
 use App\Services\Judging\TestOutcome;
 use Illuminate\Http\JsonResponse;
@@ -42,6 +43,9 @@ class AttemptController extends Controller
         } catch (AttemptAlreadyRunning $e) {
             return to_route('app.attempts.show', $e->running)
                 ->with('error', 'Selesaikan attempt yang sedang berjalan dulu, atau menyerah.');
+        } catch (GenerationInProgress $e) {
+            return to_route('app.generations.show', $e->generation)
+                ->with('error', 'Tunggu generate soal ini selesai dulu.');
         }
 
         return to_route('app.attempts.show', $attempt);

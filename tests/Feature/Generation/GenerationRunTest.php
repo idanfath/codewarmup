@@ -139,13 +139,16 @@ test('three failed submissions fail the generation and keep the draft', function
 
 test('ask_user pauses the job, and the answers resume the same conversation without asking again', function () {
     ProblemGenerator::fake([
-        toolCall('ask_user', ['questions' => [['question' => 'Topik apa?', 'options' => ['Array', 'Graf']]]]),
+        toolCall('ask_user', ['questions' => [['question' => 'Topik apa?', 'options' => [['label' => 'Array', 'description' => 'Satu dimensi.'], ['label' => 'Graf']]]]]),
     ])->preventStrayPrompts();
 
     $job = runGeneration(GenerationJob::factory()->create());
 
     expect($job->status)->toBe(GenerationStatus::AwaitingAnswer)
-        ->and($job->questions)->toBe([['question' => 'Topik apa?', 'options' => ['Array', 'Graf']]])
+        ->and($job->questions)->toBe([['question' => 'Topik apa?', 'options' => [
+            ['label' => 'Array', 'description' => 'Satu dimensi.'],
+            ['label' => 'Graf', 'description' => null],
+        ]]])
         ->and($job->answer_deadline->diffInMinutes(now()->addMinutes(30)))->toBeLessThan(1);
 
     $conversation = $job->conversation_id;

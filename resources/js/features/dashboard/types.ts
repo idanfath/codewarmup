@@ -1,46 +1,51 @@
-import type { Difficulty, ProblemStatus } from '@/features/problems/lib/difficulty';
+import type {
+    Difficulty,
+    ProblemStatus,
+} from '@/features/problems/lib/difficulty';
 
 export type WeekDay = {
-  date: string;
-  label: 'S' | 'R' | 'K' | 'J' | 'M';
-  status: 'done' | 'today' | 'missed' | 'upcoming';
+    date: string;
+    label: 'S' | 'R' | 'K' | 'J' | 'M';
+    status: 'done' | 'today' | 'missed' | 'upcoming';
 };
 
 export type TestStatus = 'passed' | 'failed' | 'pending';
 
 export type ContinueAttempt = {
-  title: string;
-  topic: string;
-  difficulty: Difficulty;
-  passed: number;
-  total: number;
-  tests: TestStatus[];
-  submitCount: number;
-  startedAt: string;
-  url: string;
+    title: string;
+    topic: string;
+    difficulty: Difficulty;
+    passed: number;
+    total: number;
+    tests: TestStatus[];
+    submitCount: number;
+    startedAt: string;
+    url: string;
 };
 
 export type RecentProblem = {
-  id: number;
-  title: string;
-  topic: string;
-  difficulty: Difficulty;
-  attemptCount: number;
-  status: ProblemStatus;
-  score: number | null;
-  url: string;
+    id: number;
+    title: string;
+    topic: string;
+    difficulty: Difficulty;
+    attemptCount: number;
+    status: ProblemStatus;
+    score: number | null;
+    url: string;
 };
 
 export type DashboardData = {
-  firstName: string;
-  /** ISO date in the app timezone. */
-  today: string;
-  streak: {
-    current: number;
-    todayDone: boolean;
-    week: WeekDay[];
-  };
-  stats: { solved: number; averageScore: number | null };
-  continueAttempt: ContinueAttempt | null;
-  recentProblems: RecentProblem[];
+    firstName: string;
+    /** ISO date in the app timezone. */
+    today: string;
+    streak: {
+        current: number;
+        todayDone: boolean;
+        week: WeekDay[];
+    };
+    stats: { solved: number; averageScore: number | null };
+    continueAttempt: ContinueAttempt | null;
+    recentProblems: RecentProblem[];
+    /** A generation still in progress; a new one waits for it (F-17). */
+    activeGeneration: { url: string; status: string } | null;
 };

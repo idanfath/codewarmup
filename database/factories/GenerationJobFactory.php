@@ -30,7 +30,10 @@ class GenerationJobFactory extends Factory
     {
         return $this->state(fn () => [
             'status' => GenerationStatus::AwaitingAnswer,
-            'questions' => [['question' => 'Bahasa apa yang dipakai di kelasmu?', 'options' => ['Python', 'C++']]],
+            'questions' => [['question' => 'Bahasa apa yang dipakai di kelasmu?', 'options' => [
+                ['label' => 'Python', 'description' => null],
+                ['label' => 'C++', 'description' => 'Pakai pointer.'],
+            ]]],
             'answer_deadline' => now()->addMinutes(30),
             'conversation_id' => fake()->uuid(),
         ]);

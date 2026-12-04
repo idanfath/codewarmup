@@ -60,7 +60,23 @@ class DashboardService
             ],
             'continueAttempt' => $this->continueAttempt($user),
             'recentProblems' => $this->recentProblems($user),
+            'activeGeneration' => $this->activeGeneration($user),
         ];
+    }
+
+    /**
+     * The generation still in progress, which blocks a new one (F-17).
+     *
+     * @return array{url: string, status: string}|null
+     */
+    private function activeGeneration(User $user): ?array
+    {
+        $generation = $user->generationJobs()->active()->first();
+        $generation?->expireIfLate();
+
+        return $generation?->status->isActive()
+            ? ['url' => route('app.generations.show', $generation), 'status' => $generation->status->value]
+            : null;
     }
 
     /**
@@ -177,6 +193,7 @@ class DashboardService
                 )),
             ],
             'stats' => ['solved' => 12, 'averageScore' => 74],
+            'activeGeneration' => null,
             'continueAttempt' => [
                 'title' => 'BFS Grid Terpendek',
                 'topic' => 'Graph',

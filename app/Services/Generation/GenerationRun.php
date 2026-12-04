@@ -2,6 +2,7 @@
 
 namespace App\Services\Generation;
 
+use App\Enums\GenerationStatus;
 use App\Enums\GenerationStep;
 use App\Models\GenerationJob;
 use Laravel\Ai\Files\Image;
@@ -41,11 +42,21 @@ class GenerationRun
 
     /**
      * Nothing more for the model to do: a draft passed, the user was asked,
-     * the submissions ran out, or the sandbox is down.
+     * the submissions ran out, the sandbox is down, or the user cancelled.
      */
     public function finished(): bool
     {
-        return $this->passed() || $this->asked() || $this->submissionsLeft() === 0 || $this->runnerUnavailable;
+        return $this->passed() || $this->asked() || $this->submissionsLeft() === 0 || $this->runnerUnavailable
+            || $this->cancelled();
+    }
+
+    /**
+     * Whether the user cancelled the job meanwhile (read from the database,
+     * since the cancel comes from another request).
+     */
+    public function cancelled(): bool
+    {
+        return GenerationJob::whereKey($this->job->id)->value('status') === GenerationStatus::Cancelled->value;
     }
 
     /**

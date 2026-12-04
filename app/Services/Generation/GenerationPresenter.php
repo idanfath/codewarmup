@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services\Generation;
+
+use App\Enums\GenerationStatus;
+use App\Models\GenerationJob;
+use App\Models\Material;
+
+/**
+ * Props of the generation progress page. The page turns these into its
+ * steps (Membaca materi, Mengecek soal sebelumnya, ...).
+ */
+class GenerationPresenter
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function show(GenerationJob $generation): array
+    {
+        $problem = $generation->status === GenerationStatus::Succeeded ? $generation->problem : null;
+        $draft = $generation->last_draft;
+
+        return [
+            'id' => $generation->id,
+            'status' => $generation->status->value,
+            'description' => $generation->description,
+            'materials' => $generation->materials->map(fn (Material $material): array => [
+                'name' => $material->pivot->file_name,
+                'kind' => $material->isPdf() ? 'pdf' : 'image',
+            ])->values(),
+            'pageCount' => $generation->materials->sum(fn (Material $material): int => max(1, $material->pageCount())),
+            'previousProblemCount' => min(
+                (int) config('ai.generation.previous_problems'),
+                $generation->user->problems()->where('created_at', '<', $generation->created_at)->count(),
+            ),
+            'progress' => array_column($generation->progress ?? [], 'step'),
+            'questions' => $generation->questions,
+            'answers' => $generation->answers,
+            'answerDeadline' => $generation->answer_deadline?->toISOString(),
+            'submissions' => $generation->submissions,
+            'maxSubmissions' => (int) config('ai.generation.max_submissions'),
+            // Only the title and level of the latest draft; the rest stays private.
+            'draft' => $draft ? ['title' => $draft['title'] ?? '', 'difficulty' => $draft['difficulty'] ?? null] : null,
+            'failureReason' => $generation->failure_reason,
+            'failedFiles' => collect($generation->warnings ?? [])->where('type', 'parse_failed')->pluck('file')->values(),
+            'problem' => $problem ? [
+                'title' => $problem->title,
+                'difficulty' => $problem->difficulty->value,
+                'topics' => $problem->topics,
+                'summary' => $problem->idea_summary,
+                'testCount' => $problem->testCases()->count(),
+                'timeLimitMs' => $problem->time_limit_ms,
+                'attemptUrl' => ($attempt = $problem->attempts()->oldest('number')->first())
+                    ? route('app.attempts.show', $attempt)
+                    : null,
+            ] : null,
+        ];
+    }
+}

@@ -21,7 +21,7 @@ class GenerationPrompt
     public function first(GenerationJob $job): string
     {
         return implode("\n\n", array_filter([
-            "## Request from the user\n".trim($job->description),
+            "## Request from the user\n".(trim($job->description) ?: '(No description: base the problem on the attached material.)'),
             $this->materials($job),
             $this->previousProblems($job),
             'Write the problem now. Ask the user only if something essential is missing.',
