@@ -112,7 +112,9 @@ return [
         'max_submissions' => 3,
         'timeout_seconds' => (int) env('AI_GENERATE_TIMEOUT', 900),
         'question_ttl_minutes' => 30,
-        'similarity_threshold' => 0.90,
+        // Cosine on title + topics + statement (gemini-embedding-2, 768 dims). Calibrated 2026-12-05:
+        // reworded duplicates scored 0.946-0.948, different tasks sharing a topic up to 0.93.
+        'similarity_threshold' => 0.94,
         'previous_problems' => 30,
         // Slowest the reference may be on one test, so 3x of it stays under Piston's run cap.
         'reference_time_limit_ms' => 3000,
