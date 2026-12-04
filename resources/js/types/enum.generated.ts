@@ -66,6 +66,19 @@ export const ProgrammingLanguage = {
 } as const;
 export type ProgrammingLanguage = typeof ProgrammingLanguage[keyof typeof ProgrammingLanguage];
 
+export const ReviewMessageRole = {
+  User: "user",
+  Assistant: "assistant",
+} as const;
+export type ReviewMessageRole = typeof ReviewMessageRole[keyof typeof ReviewMessageRole];
+
+export const ReviewMessageStatus = {
+  Streaming: "streaming",
+  Done: "done",
+  Failed: "failed",
+} as const;
+export type ReviewMessageStatus = typeof ReviewMessageStatus[keyof typeof ReviewMessageStatus];
+
 export const TestVerdict = {
   Passed: "passed",
   Wrong: "wrong",

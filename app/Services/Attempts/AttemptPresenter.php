@@ -5,10 +5,14 @@ namespace App\Services\Attempts;
 use App\Enums\ProgrammingLanguage;
 use App\Models\Attempt;
 use App\Models\HintEvent;
+use App\Models\Material;
 use App\Models\Problem;
+use App\Models\ReviewMessage;
 use App\Models\Snapshot;
 use App\Models\TestCase;
 use App\Services\Judging\Judge;
+use App\Services\Review\ReviewChatService;
+use App\Services\Review\ReviewContext;
 
 /**
  * Page props for the problem page and the review page. Solutions and hidden
@@ -17,6 +21,8 @@ use App\Services\Judging\Judge;
  */
 class AttemptPresenter
 {
+    public function __construct(private readonly ReviewChatService $chat) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -102,7 +108,34 @@ class AttemptPresenter
             ])->values(),
             // Ulangi soal is blocked while any attempt runs (F-17).
             'runningAttemptUrl' => $running ? route('app.attempts.show', $running) : null,
+            'materials' => ReviewContext::materials($attempt)->map(fn (Material $material, int $number): array => [
+                'number' => $number,
+                'name' => $material->pivot->file_name,
+                'kind' => $material->isPdf() ? 'pdf' : 'image',
+                'pageCount' => max(1, $material->pageCount()),
+                'url' => route('app.attempts.materials.show', [$attempt, $number]),
+            ])->values(),
+            'chat' => $this->chat($attempt),
         ];
+    }
+
+    /**
+     * The AI review chat. A reply whose job died shows as failed, so the user
+     * can ask for it again.
+     *
+     * @return array{messages: list<array<string, mixed>>, busy: bool}
+     */
+    public function chat(Attempt $attempt): array
+    {
+        $messages = $attempt->reviewMessages()->get()->map(fn (ReviewMessage $message): array => [
+            'id' => $message->id,
+            'role' => $message->role->value,
+            'content' => $message->content,
+            'status' => $this->chat->hasFailed($message) ? 'failed' : $message->status->value,
+            'suggestions' => $message->suggestions ?? [],
+        ])->values()->all();
+
+        return ['messages' => $messages, 'busy' => $this->chat->isBusy($attempt)];
     }
 
     /**

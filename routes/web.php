@@ -10,6 +10,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReviewChatController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TranscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -74,6 +75,15 @@ Route::middleware(['auth', 'auth.session', 'verified'])
             ->name('attempts.submit');
         Route::post('/attempt/{attempt}/hints', [AttemptController::class, 'openHint'])->name('attempts.hints.store');
         Route::post('/attempt/{attempt}/give-up', [AttemptController::class, 'giveUp'])->name('attempts.give-up');
+        Route::post('/attempt/{attempt}/review', [ReviewChatController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('attempts.review.store');
+        Route::post('/attempt/{attempt}/review/retry', [ReviewChatController::class, 'retry'])
+            ->middleware('throttle:10,1')
+            ->name('attempts.review.retry');
+        Route::get('/attempt/{attempt}/materials/{file}', [ReviewChatController::class, 'material'])
+            ->whereNumber('file')
+            ->name('attempts.materials.show');
         Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');

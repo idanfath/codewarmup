@@ -60,6 +60,12 @@ class Attempt extends Model
         return $this->hasMany(HintEvent::class)->orderBy('level');
     }
 
+    /** @return HasMany<ReviewMessage, $this> */
+    public function reviewMessages(): HasMany
+    {
+        return $this->hasMany(ReviewMessage::class)->orderBy('id');
+    }
+
     /** @param Builder<Attempt> $query */
     public function scopeRunning(Builder $query): void
     {

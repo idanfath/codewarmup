@@ -1,0 +1,432 @@
+import { router, usePage, usePoll } from '@inertiajs/react';
+import { ArrowUp, Mic, RotateCcw, Sparkles, Square } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { Markdown } from '@/components/markdown';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Spinner } from '@/components/ui/spinner';
+import { useVoiceRecorder } from '@/features/dashboard/hooks/use-voice-recorder';
+import { cn } from '@/lib/utils';
+import app from '@/routes/app';
+
+import { parseReview } from '../lib/review-references';
+import type { ReferenceTargets } from '../lib/review-references';
+import type { ReviewMessage, ReviewPageProps } from '../types';
+import { DiffCard, FileCard, FixCard, SnapCard } from './review-cards';
+
+const POLL_MS = 700;
+const MAX_QUESTION = 2000;
+
+type ChatProps = Pick<
+    ReviewPageProps,
+    'attempt' | 'submits' | 'materials' | 'chat'
+>;
+
+/**
+ * Reveals streamed text a little at a time, so chunks that arrive with each
+ * poll read as typing instead of jumps.
+ */
+function useSmoothText(target: string, streaming: boolean): string {
+    const [shown, setShown] = useState(streaming ? 0 : target.length);
+    const shownRef = useRef(shown);
+
+    useEffect(() => {
+        if (!streaming) {
+            shownRef.current = target.length;
+
+            return;
+        }
+
+        let frame = 0;
+        let last = performance.now();
+
+        const tick = (now: number) => {
+            const remaining = target.length - shownRef.current;
+
+            if (remaining > 0) {
+                // Catch up within about one poll, never slower than 40 chars/s.
+                const perSecond = Math.max(40, (remaining * 1000) / POLL_MS);
+                const step = Math.max(
+                    1,
+                    Math.round((perSecond * (now - last)) / 1000),
+                );
+                shownRef.current = Math.min(
+                    target.length,
+                    shownRef.current + step,
+                );
+                setShown(shownRef.current);
+            }
+
+            last = now;
+            frame = requestAnimationFrame(tick);
+        };
+
+        frame = requestAnimationFrame(tick);
+
+        return () => cancelAnimationFrame(frame);
+    }, [target, streaming]);
+
+    return streaming ? target.slice(0, shown) : target;
+}
+
+function AssistantMessage({
+    message,
+    submits,
+    materials,
+    targets,
+    onRetry,
+}: {
+    message: ReviewMessage;
+    submits: ChatProps['submits'];
+    materials: ChatProps['materials'];
+    targets: ReferenceTargets;
+    onRetry: () => void;
+}) {
+    const streaming = message.status === 'streaming';
+    const text = useSmoothText(message.content, streaming);
+    const segments = useMemo(() => parseReview(text, targets), [text, targets]);
+
+    if (message.status === 'failed') {
+        return (
+            <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed px-4 py-3 text-sm">
+                <p className="text-muted-foreground">
+                    AI gagal menulis jawaban ini.
+                </p>
+                <Button size="sm" variant="outline" onClick={onRetry}>
+                    <RotateCcw aria-hidden="true" />
+                    Coba lagi
+                </Button>
+            </div>
+        );
+    }
+
+    if (streaming && text.trim() === '') {
+        return (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner />
+                AI sedang membaca attempt-mu…
+            </p>
+        );
+    }
+
+    return (
+        <div className="min-w-0 text-sm">
+            {segments.map((segment, index) => {
+                const submit = (number: number) =>
+                    submits.find((s) => s.number === number)!;
+
+                switch (segment.type) {
+                    case 'text':
+                        return (
+                            <Markdown key={index} className="mt-3 first:mt-0">
+                                {segment.text}
+                            </Markdown>
+                        );
+                    case 'snap':
+                        return (
+                            <SnapCard
+                                key={index}
+                                code={submit(segment.submit).code}
+                                language={submit(segment.submit).language}
+                                submit={segment.submit}
+                                from={segment.from}
+                                to={segment.to}
+                            />
+                        );
+                    case 'diff':
+                        return (
+                            <DiffCard
+                                key={index}
+                                before={submit(segment.from).code}
+                                after={submit(segment.to).code}
+                                language={submit(segment.to).language}
+                                from={segment.from}
+                                to={segment.to}
+                            />
+                        );
+                    case 'fix':
+                        return (
+                            <FixCard
+                                key={index}
+                                code={submit(segment.submit).code}
+                                fix={segment.code}
+                                language={submit(segment.submit).language}
+                                submit={segment.submit}
+                                from={segment.from}
+                                to={segment.to}
+                            />
+                        );
+                    case 'file':
+                        return (
+                            <FileCard
+                                key={index}
+                                material={materials.find(
+                                    (m) => m.number === segment.file,
+                                )!}
+                                page={segment.page}
+                            />
+                        );
+                }
+            })}
+            {streaming && (
+                <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-xs bg-primary align-text-bottom"
+                />
+            )}
+        </div>
+    );
+}
+
+/** Text with `inline code`, for the suggestion chips. */
+function InlineCode({ text }: { text: string }) {
+    return text.split('`').map((part, index) =>
+        index % 2 === 1 ? (
+            <code key={index} className="font-mono text-[0.95em]">
+                {part}
+            </code>
+        ) : (
+            part
+        ),
+    );
+}
+
+/** AI review chat of a finished attempt (F-13, F-14, F-19; Figma 05 / M7). */
+export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
+    const { voiceInput } = usePage<{ voiceInput?: boolean }>().props;
+    const [question, setQuestion] = useState('');
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+
+    const last = chat.messages.at(-1);
+    const busy = chat.busy || sending || last?.status === 'streaming';
+    const suggestions =
+        last?.role === 'assistant' && last.status === 'done'
+            ? last.suggestions
+            : [];
+
+    const targets = useMemo<ReferenceTargets>(
+        () => ({
+            submitLines: new Map(
+                submits.map((s) => [
+                    s.number,
+                    s.code.replace(/\n+$/, '').split('\n').length,
+                ]),
+            ),
+            filePages: new Map(materials.map((m) => [m.number, m.pageCount])),
+        }),
+        [submits, materials],
+    );
+
+    // Replies are written by the queue worker; the page asks for them while one runs.
+    const { start, stop } = usePoll(
+        POLL_MS,
+        { only: ['chat'] },
+        { autoStart: false },
+    );
+
+    useEffect(() => {
+        if (chat.busy) {
+            start();
+        }
+
+        return stop;
+    }, [chat.busy, start, stop]);
+
+    // Follow the newest text, unless the user scrolled up to read.
+    const lastLength = last?.content.length ?? 0;
+    useEffect(() => {
+        const list = listRef.current;
+
+        if (!list) {
+            return;
+        }
+
+        const nearBottom =
+            list.scrollHeight - list.scrollTop - list.clientHeight < 160;
+
+        if (nearBottom) {
+            list.scrollTop = list.scrollHeight;
+        }
+    }, [chat.messages.length, lastLength]);
+
+    const send = (text: string) => {
+        const trimmed = text.trim();
+
+        if (trimmed === '' || busy) {
+            return;
+        }
+
+        router.post(
+            app.attempts.review.store.url(attempt.id),
+            { question: trimmed },
+            {
+                only: ['chat'],
+                preserveScroll: true,
+                onStart: () => {
+                    setSending(true);
+                    setError(null);
+                },
+                onSuccess: () => setQuestion(''),
+                onError: (errors) => setError(errors.question ?? null),
+                onFinish: () => setSending(false),
+            },
+        );
+    };
+
+    const retry = () =>
+        router.post(
+            app.attempts.review.retry.url(attempt.id),
+            {},
+            {
+                only: ['chat'],
+                preserveScroll: true,
+                onError: (errors) => setError(errors.question ?? null),
+            },
+        );
+
+    const voice = useVoiceRecorder((text) =>
+        setQuestion((current) =>
+            `${current.trimEnd()} ${text}`.trim().slice(0, MAX_QUESTION),
+        ),
+    );
+
+    return (
+        <Card className="gap-0 overflow-hidden p-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]">
+            <header className="flex items-center gap-2 border-b px-5 py-3.5">
+                <Sparkles className="size-4 text-primary" aria-hidden="true" />
+                <h2 className="font-heading text-base font-bold">Review AI</h2>
+            </header>
+
+            <div
+                ref={listRef}
+                className="flex flex-col gap-5 overflow-y-auto px-5 py-4 lg:min-h-80 lg:flex-1"
+                aria-live="polite"
+            >
+                {chat.messages.length === 0 && (
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Spinner />
+                        Menyiapkan review…
+                    </p>
+                )}
+                {chat.messages.map((message) =>
+                    message.role === 'user' ? (
+                        <p
+                            key={message.id}
+                            className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground"
+                        >
+                            <InlineCode text={message.content} />
+                        </p>
+                    ) : (
+                        <AssistantMessage
+                            key={message.id}
+                            message={message}
+                            submits={submits}
+                            materials={materials}
+                            targets={targets}
+                            onRetry={retry}
+                        />
+                    ),
+                )}
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-3 border-t bg-card px-5 py-4">
+                {suggestions.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                        <p className="text-xs font-semibold text-muted-foreground">
+                            Pertanyaan lanjutan
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            {suggestions.map((suggestion) => (
+                                <button
+                                    key={suggestion}
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => send(suggestion)}
+                                    className="rounded-full border px-3 py-1.5 text-left text-xs transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
+                                >
+                                    <InlineCode text={suggestion} />
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                <form
+                    className="flex items-end gap-2 rounded-lg border bg-background p-2 transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        send(question);
+                    }}
+                >
+                    <textarea
+                        value={question}
+                        maxLength={MAX_QUESTION}
+                        rows={1}
+                        placeholder="Tanya tentang attempt ini…"
+                        aria-label="Tanya tentang attempt ini"
+                        onChange={(event) => setQuestion(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (
+                                event.key === 'Enter' &&
+                                !event.shiftKey &&
+                                !event.nativeEvent.isComposing
+                            ) {
+                                event.preventDefault();
+                                send(question);
+                            }
+                        }}
+                        className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                    />
+                    {voiceInput && (
+                        <Button
+                            type="button"
+                            variant={
+                                voice.state === 'recording'
+                                    ? 'default'
+                                    : 'ghost'
+                            }
+                            size="icon-sm"
+                            className="rounded-full"
+                            aria-label={
+                                voice.state === 'recording'
+                                    ? 'Selesai merekam'
+                                    : 'Tanya dengan suara'
+                            }
+                            disabled={voice.state === 'transcribing'}
+                            onClick={
+                                voice.state === 'recording'
+                                    ? voice.stop
+                                    : voice.start
+                            }
+                        >
+                            {voice.state === 'transcribing' ? (
+                                <Spinner />
+                            ) : voice.state === 'recording' ? (
+                                <Square aria-hidden="true" />
+                            ) : (
+                                <Mic aria-hidden="true" />
+                            )}
+                        </Button>
+                    )}
+                    <Button
+                        type="submit"
+                        size="sm"
+                        disabled={busy || question.trim() === ''}
+                        className={cn('shrink-0')}
+                    >
+                        {sending ? <Spinner /> : <ArrowUp aria-hidden="true" />}
+                        Kirim
+                    </Button>
+                </form>
+                {error && (
+                    <p className="text-xs text-destructive" role="alert">
+                        {error}
+                    </p>
+                )}
+            </div>
+        </Card>
+    );
+}

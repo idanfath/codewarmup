@@ -13,6 +13,7 @@ use App\Services\CodeRunner\RunnerUnavailable;
 use App\Services\Generation\GenerationInProgress;
 use App\Services\Judging\Judge;
 use App\Services\Judging\TestOutcome;
+use App\Services\Review\ReviewChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class AttemptController extends Controller
     public function __construct(
         private readonly AttemptService $attempts,
         private readonly AttemptPresenter $presenter,
+        private readonly ReviewChatService $reviews,
     ) {}
 
     /** Attempt baru / Ulangi soal (F-15). Refused while another attempt runs (F-17). */
@@ -59,6 +61,7 @@ class AttemptController extends Controller
 
         if ($attempt->status->isFinished()) {
             $attempt->load('snapshots');
+            $this->reviews->ensureOpening($attempt);
 
             return inertia('app/attempts/review', $this->presenter->review(
                 $attempt,

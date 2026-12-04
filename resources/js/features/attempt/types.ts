@@ -62,6 +62,24 @@ export type ScoreBreakdown = {
     total: number;
 };
 
+/** A file the problem was made from; cited in the chat as [[file:N#pP]]. */
+export type ReviewMaterial = {
+    number: number;
+    name: string;
+    kind: 'pdf' | 'image';
+    pageCount: number;
+    url: string;
+};
+
+export type ReviewMessage = {
+    id: number;
+    role: 'user' | 'assistant';
+    content: string;
+    /** 'streaming' while the AI writes; the content grows on each poll. */
+    status: 'streaming' | 'done' | 'failed';
+    suggestions: string[];
+};
+
 /** Props of app/attempts/review (AttemptPresenter::review). */
 export type ReviewPageProps = {
     problem: ProblemHeader & {
@@ -91,4 +109,6 @@ export type ReviewPageProps = {
     }[];
     /** Set while another attempt runs: Ulangi soal is blocked (F-17). */
     runningAttemptUrl: string | null;
+    materials: ReviewMaterial[];
+    chat: { messages: ReviewMessage[]; busy: boolean };
 };

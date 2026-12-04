@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ChevronDown, Lightbulb, Maximize2, Sparkles } from 'lucide-react';
+import { ChevronDown, Lightbulb, Maximize2 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 
 import { LanguageIcon } from '@/components/brand/language-icon';
@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import app from '@/routes/app';
 
 import type { ReviewPageProps } from '../types';
+import { ReviewChat } from './review-chat';
 import { TestDetail } from './test-detail';
 
 type Submit = ReviewPageProps['submits'][number];
@@ -428,23 +429,6 @@ function SubmitDialog({
     );
 }
 
-/** Stand-in for the AI review chat (F-13, F-14, F-19), which comes later. */
-function AiReviewPlaceholder() {
-    return (
-        <Card className="items-start gap-3 p-5">
-            <h2 className="font-heading text-base font-bold">Review AI</h2>
-            <div className="flex w-full flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
-                <Sparkles className="size-6 text-primary" aria-hidden="true" />
-                <p className="font-semibold">Review AI segera hadir</p>
-                <p className="max-w-sm text-sm text-muted-foreground">
-                    Nanti di sini AI menjelaskan apa yang terjadi di attempt
-                    ini, dan kamu bisa bertanya tentang kodemu.
-                </p>
-            </div>
-        </Card>
-    );
-}
-
 function RetryButton({
     problemId,
     runningAttemptUrl,
@@ -484,7 +468,7 @@ function RetryButton({
     );
 }
 
-/** Review of a finished attempt (F-12 without AI yet, Figma 05 / M7). */
+/** Review of a finished attempt with the AI review chat (F-12, F-13; Figma 05 / M7). */
 export function ReviewPage(props: ReviewPageProps) {
     const { problem, attempt, submits, hints, runningAttemptUrl } = props;
     const [openSubmit, setOpenSubmit] = useState<Submit | null>(null);
@@ -539,7 +523,12 @@ export function ReviewPage(props: ReviewPageProps) {
                         onOpen={setOpenSubmit}
                     />
                 </div>
-                <AiReviewPlaceholder />
+                <ReviewChat
+                    attempt={attempt}
+                    submits={submits}
+                    materials={props.materials}
+                    chat={props.chat}
+                />
             </div>
 
             <SubmitDialog

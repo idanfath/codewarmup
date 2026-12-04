@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Ai\Agents\ReviewChat;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Storage;
 
@@ -13,5 +14,8 @@ abstract class TestCase extends BaseTestCase
 
         Storage::fake('s3');
         Storage::fake('s3-private');
+
+        // The review page starts the AI review on its own; tests never reach the real model.
+        ReviewChat::fake();
     }
 }
