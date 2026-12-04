@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Difficulty;
+use App\Enums\ProgrammingLanguage;
 use Database\Factories\ProblemFactory;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -30,6 +31,7 @@ class Problem extends Model
             'topics' => 'array',
             'hints' => 'array',
             'embedding' => 'array',
+            'editor_language' => ProgrammingLanguage::class,
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Services\Generation;
 
 use App\Enums\Difficulty;
+use App\Enums\ProgrammingLanguage;
 
 /**
  * A problem as the agent submits it (SRS 6.3), before validation. Built
@@ -26,6 +27,8 @@ final readonly class ProblemDraft
         public string $referenceSolution,
         public string $bruteForceSolution,
         public array $tests,
+        public ?ProgrammingLanguage $editorLanguage = null,
+        public string $editorLanguageReason = '',
     ) {}
 
     /**
@@ -51,6 +54,8 @@ final readonly class ProblemDraft
                 fn (array $test): DraftTest => DraftTest::fromArray($test),
                 array_filter(is_array($data['tests'] ?? null) ? $data['tests'] : [], 'is_array'),
             )),
+            editorLanguage: is_string($data['editor_language'] ?? null) ? ProgrammingLanguage::tryFrom($data['editor_language']) : null,
+            editorLanguageReason: trim((string) ($data['editor_language_reason'] ?? '')),
         );
     }
 
@@ -78,6 +83,8 @@ final readonly class ProblemDraft
             'reference_solution' => $this->referenceSolution,
             'brute_force_solution' => $this->bruteForceSolution,
             'tests' => array_map(fn (DraftTest $test): array => $test->toArray(), $this->tests),
+            'editor_language' => $this->editorLanguage?->value,
+            'editor_language_reason' => $this->editorLanguageReason,
         ];
     }
 }

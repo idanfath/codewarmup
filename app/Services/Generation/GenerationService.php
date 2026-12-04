@@ -121,6 +121,7 @@ class GenerationService
                 'reference_solution' => $draft->referenceSolution,
                 'brute_force_solution' => $draft->bruteForceSolution,
                 'time_limit_ms' => $validation->timeLimitMs,
+                'editor_language' => $draft->editorLanguage,
                 'embedding' => $validation->embedding,
             ]);
 

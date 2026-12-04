@@ -4,6 +4,7 @@ namespace App\Ai\Tools;
 
 use App\Enums\Difficulty;
 use App\Enums\GenerationStep;
+use App\Enums\ProgrammingLanguage;
 use App\Services\CodeRunner\RunnerUnavailable;
 use App\Services\Generation\DraftValidator;
 use App\Services\Generation\GenerationRun;
@@ -94,6 +95,9 @@ class SubmitProblem implements Tool
                 'generator' => $schema->string()->description('Python 3 script that prints the stdin, for large cases. Seed any randomness.'),
                 'small' => $schema->boolean()->description('Small enough for the brute force.')->required(),
             ]))->description('8–15 tests; at least 5 small; the first two are small examples; include minimum and maximum cases.')->required(),
+            'editor_language' => $schema->string()->enum(ProgrammingLanguage::values())
+                ->description('Only when the request or material clearly uses exactly one of these languages: the editor opens in it. Omit otherwise.'),
+            'editor_language_reason' => $schema->string()->description('With editor_language: a short Indonesian reason shown to the user, e.g. "materimu memakai C++".'),
         ];
     }
 }

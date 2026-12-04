@@ -1,3 +1,4 @@
+import type { LanguageId } from '@/components/brand/languages';
 import type { Difficulty } from '@/features/problems/lib/difficulty';
 import type { GenerationStatus, GenerationStep } from '@/types/enum.generated';
 
@@ -31,6 +32,8 @@ export type Generation = {
         summary: string;
         testCount: number;
         timeLimitMs: number;
+        editorLanguage: LanguageId | null;
+        editorLanguageReason: string;
         attemptUrl: string | null;
     } | null;
 };

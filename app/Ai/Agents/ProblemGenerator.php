@@ -56,6 +56,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         - idea_summary: one sentence with the core task, used to avoid duplicates later.
         - Three hints, each a step closer to the solution, in words only: no code, no code blocks.
         - editorial_md: the key idea, why it is correct and the complexity.
+        - Problems are language-free: students solve them in Python, C++, Java, JavaScript, C or Go. Set editor_language only when the request or material clearly uses exactly one of those languages (for example C++ lecture code); the editor opens in it. With none or several, leave it out. Never write the statement around one language's features.
 
         Solutions (Python 3, read stdin, print to stdout):
         - reference_solution: the intended efficient solution. It must finish each test in well under a second; validation fails at 3 s.

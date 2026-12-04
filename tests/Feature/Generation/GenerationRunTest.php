@@ -4,6 +4,7 @@ use App\Ai\Agents\ProblemGenerator;
 use App\Ai\Middleware\GenerationSteps;
 use App\Enums\AttemptStatus;
 use App\Enums\GenerationStatus;
+use App\Enums\ProgrammingLanguage;
 use App\Jobs\RunGeneration;
 use App\Models\GenerationJob;
 use App\Models\Material;
@@ -11,6 +12,7 @@ use App\Models\Problem;
 use App\Services\Ai\Embedder;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\RunnerUnavailable;
+use App\Services\Generation\GenerationPresenter;
 use App\Services\Generation\GenerationRun;
 use App\Services\Generation\GenerationService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -103,6 +105,32 @@ test('a run that passes validation publishes the problem and opens attempt 1', f
 
     ProblemGenerator::assertPrompted(fn ($prompt) => $prompt->contains('Soal penjumlahan array')
         && $prompt->contains('Soal Lama [easy; Array]: Cari maksimum.'));
+});
+
+test('a language the agent picks is kept on the problem and opens attempt 1 in it', function () {
+    $job = GenerationJob::factory()->create();
+    $job->user->update(['default_language' => ProgrammingLanguage::Java]);
+    ProblemGenerator::fake([
+        toolCall('submit_problem', submission(['editor_language' => 'cpp', 'editor_language_reason' => 'materimu memakai C++'])),
+    ])->preventStrayPrompts();
+
+    $problem = runGeneration($job)->problem;
+
+    expect($problem->editor_language)->toBe(ProgrammingLanguage::Cpp)
+        ->and($problem->attempts()->sole()->language)->toBe(ProgrammingLanguage::Cpp)
+        ->and(app(GenerationPresenter::class)->show($job->fresh())['problem'])
+        ->toMatchArray(['editorLanguage' => 'cpp', 'editorLanguageReason' => 'materimu memakai C++']);
+});
+
+test('without a picked language attempt 1 opens in the user\'s default', function () {
+    $job = GenerationJob::factory()->create();
+    $job->user->update(['default_language' => ProgrammingLanguage::Java]);
+    ProblemGenerator::fake([toolCall('submit_problem', submission())])->preventStrayPrompts();
+
+    $problem = runGeneration($job)->problem;
+
+    expect($problem->editor_language)->toBeNull()
+        ->and($problem->attempts()->sole()->language)->toBe(ProgrammingLanguage::Java);
 });
 
 test('a failed submission comes back to the agent, which fixes it', function () {
