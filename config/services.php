@@ -47,5 +47,7 @@ return [
         'max_run_timeout_ms' => (int) env('PISTON_MAX_RUN_TIMEOUT_MS', 10000),
         'compile_timeout_ms' => (int) env('PISTON_COMPILE_TIMEOUT_MS', 10000),
         'memory_limit_mb' => (int) env('PISTON_MEMORY_LIMIT_MB', 256),
+        // Judge cap on stdout. The server's PISTON_OUTPUT_MAX_SIZE is higher (4 MB) for generator scripts.
+        'output_limit_bytes' => (int) env('PISTON_OUTPUT_LIMIT_BYTES', 65536),
     ],
 ];

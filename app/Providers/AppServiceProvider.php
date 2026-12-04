@@ -38,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
             compileTimeoutMs: (int) config('services.piston.compile_timeout_ms'),
             memoryLimitBytes: (int) config('services.piston.memory_limit_mb') * 1024 * 1024,
             maxRunTimeoutMs: (int) config('services.piston.max_run_timeout_ms', 10000),
+            outputLimitBytes: (int) config('services.piston.output_limit_bytes', 65536),
         ));
 
         $this->app->bind(MaterialParser::class, fn (): MaterialParser => match (config('ai.parser.driver')) {

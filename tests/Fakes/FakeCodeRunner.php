@@ -20,6 +20,11 @@ class FakeCodeRunner implements CodeRunner
     /** @var list<array{language: ProgrammingLanguage, code: string, stdins: list<string>, time_limit_ms: int|null}> */
     public array $calls = [];
 
+    public function withOutputLimit(int $bytes): static
+    {
+        return $this;
+    }
+
     public function run(ProgrammingLanguage $language, string $code, string $stdin = ''): RunResult
     {
         $this->calls[] = ['language' => $language, 'code' => $code, 'stdins' => [$stdin], 'time_limit_ms' => null];

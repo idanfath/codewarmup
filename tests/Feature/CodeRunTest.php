@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\RunnerUnavailable;
 use App\Services\CodeRunner\RunResult;
+use App\Services\CodeRunner\RunStatus;
 use GuzzleHttp\Promise\Promise;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -110,6 +111,20 @@ test('piston outcomes map to run statuses', function (array $run, string $status
     'crash' => [['status' => 'RE', 'code' => 1, 'stderr' => 'ZeroDivisionError'], 'runtime_error'],
     'killed, not memory' => [['status' => 'SG', 'code' => 137, 'memory' => 10_000_000], 'runtime_error'],
 ]);
+
+test('output over the judge cap is an output limit, unless the cap was raised', function () {
+    config(['services.piston.output_limit_bytes' => 10]);
+    pistonReplies(['stdout' => str_repeat('x', 11)]);
+
+    $runner = app(CodeRunner::class);
+    $capped = $runner->run(ProgrammingLanguage::Python, 'print()');
+    $raised = $runner->withOutputLimit(100)->run(ProgrammingLanguage::Python, 'print()');
+
+    expect($capped->status)->toBe(RunStatus::OutputLimit)
+        ->and($capped->stdout)->toBe(str_repeat('x', 10))
+        ->and($raised->status)->toBe(RunStatus::Ok)
+        ->and($raised->stdout)->toBe(str_repeat('x', 11));
+});
 
 test('an unreachable runner gives a friendly 503', function () {
     Http::fake(['piston.test/*' => fn () => throw new ConnectionException('refused')]);

@@ -40,7 +40,20 @@ class PistonRunner implements CodeRunner
         private readonly int $memoryLimitBytes,
         /** Highest run_timeout the Piston server accepts (its PISTON_RUN_TIMEOUT). */
         private readonly int $maxRunTimeoutMs = 10000,
+        /**
+         * Most stdout a run may print. The server's own cap
+         * (PISTON_OUTPUT_MAX_SIZE) is higher so generator scripts fit.
+         */
+        private int $outputLimitBytes = 65536,
     ) {}
+
+    public function withOutputLimit(int $bytes): static
+    {
+        $runner = clone $this;
+        $runner->outputLimitBytes = $bytes;
+
+        return $runner;
+    }
 
     public function run(ProgrammingLanguage $language, string $code, string $stdin = ''): RunResult
     {
@@ -130,10 +143,12 @@ class PistonRunner implements CodeRunner
         }
 
         $memory = isset($run['memory']) ? (int) $run['memory'] : null;
+        $stdout = (string) ($run['stdout'] ?? '');
+        $tooLong = strlen($stdout) > $this->outputLimitBytes;
 
         return new RunResult(
-            status: $this->status($run, $memory),
-            stdout: (string) ($run['stdout'] ?? ''),
+            status: $tooLong ? RunStatus::OutputLimit : $this->status($run, $memory),
+            stdout: $tooLong ? substr($stdout, 0, $this->outputLimitBytes) : $stdout,
             stderr: (string) ($run['stderr'] ?? ''),
             exitCode: $run['code'] ?? null,
             timeMs: isset($run['wall_time']) ? (int) $run['wall_time'] : null,

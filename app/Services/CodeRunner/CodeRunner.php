@@ -27,4 +27,10 @@ interface CodeRunner
      * @throws RunnerUnavailable when any run could not be done
      */
     public function runMany(ProgrammingLanguage $language, string $code, array $stdins, int $timeLimitMs): array;
+
+    /**
+     * The same runner with another stdout cap. The default is the judge's
+     * cap for user code; generator scripts that print test inputs need more.
+     */
+    public function withOutputLimit(int $bytes): static;
 }

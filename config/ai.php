@@ -109,6 +109,10 @@ return [
         'question_ttl_minutes' => 30,
         'similarity_threshold' => 0.90,
         'previous_problems' => 30,
+        // Slowest the reference may be on one test, so 3x of it stays under Piston's run cap.
+        'reference_time_limit_ms' => 3000,
+        // Largest test input, literal or printed by a generator script.
+        'max_input_bytes' => 2 * 1024 * 1024,
     ],
 
 ];
