@@ -41,19 +41,15 @@ export default function MermaidDiagram({ chart }: { chart: string }) {
             securityLevel: 'strict',
             theme: dark ? 'dark' : 'neutral',
             fontFamily: 'inherit',
+            // Without this a parse error leaves Mermaid's own error graphic
+            // ("Syntax error in text") appended to <body>.
+            suppressErrorRendering: true,
         });
 
         mermaid
             .render(id, chart)
             .then(({ svg: rendered }) => !cancelled && setSvg(rendered))
-            .catch(() => {
-                // Mermaid leaves an error element behind on failure.
-                document.getElementById(`d${id}`)?.remove();
-
-                if (!cancelled) {
-                    setSvg(null);
-                }
-            });
+            .catch(() => !cancelled && setSvg(null));
 
         return () => {
             cancelled = true;
