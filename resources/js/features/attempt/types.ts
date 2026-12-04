@@ -1,0 +1,84 @@
+import type { LanguageId } from '@/components/brand/languages';
+import type { Difficulty } from '@/features/problems/lib/difficulty';
+
+/** Mirrors App\Enums\TestVerdict. */
+export type TestVerdict =
+    'passed' | 'wrong' | 'runtime_error' | 'timeout' | 'compile_error';
+
+/** One test shown in full: a sample, or the first failed test of a submit. */
+export type TestDetail = {
+    position: number;
+    verdict: TestVerdict;
+    input: string;
+    expected: string;
+    actual: string;
+    stderr: string;
+};
+
+export type SubmitSummary = {
+    number: number;
+    language: LanguageId;
+    passed: number;
+    total: number;
+    verdicts: TestVerdict[];
+    firstFailure: TestDetail | null;
+    createdAt: string | null;
+};
+
+export type ProblemHeader = {
+    id: number;
+    title: string;
+    difficulty: Difficulty;
+    topics: string[];
+};
+
+/** Props of app/attempts/work (AttemptPresenter::work). */
+export type WorkPageProps = {
+    problem: ProblemHeader & {
+        statementMd: string;
+        timeLimitMs: number;
+        hintCount: number;
+        samples: { position: number; input: string; output: string }[];
+    };
+    attempt: {
+        id: number;
+        number: number;
+        language: LanguageId;
+        drafts: Partial<Record<LanguageId, string>>;
+        startedAt: string;
+        submitCount: number;
+        hints: { level: number; text: string }[];
+    };
+    lastSubmit: SubmitSummary | null;
+};
+
+export type ScoreBreakdown = {
+    passed: boolean;
+    base: number;
+    hint_penalty: number;
+    submit_penalty: number;
+    total: number;
+};
+
+/** Props of app/attempts/review (AttemptPresenter::review). */
+export type ReviewPageProps = {
+    problem: ProblemHeader & { statementMd: string; editorialMd: string };
+    attempt: {
+        id: number;
+        number: number;
+        status: 'passed' | 'gave_up';
+        score: number;
+        breakdown: ScoreBreakdown;
+        startedAt: string;
+        finishedAt: string | null;
+    };
+    submits: (SubmitSummary & { code: string })[];
+    hints: {
+        level: number;
+        afterSubmits: number;
+        at: string | null;
+        text: string;
+    }[];
+    /** Set while another attempt runs: Ulangi soal is blocked (F-17). */
+    runningAttemptUrl: string | null;
+};

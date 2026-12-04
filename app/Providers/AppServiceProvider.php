@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
             runTimeoutMs: (int) config('services.piston.run_timeout_ms'),
             compileTimeoutMs: (int) config('services.piston.compile_timeout_ms'),
             memoryLimitBytes: (int) config('services.piston.memory_limit_mb') * 1024 * 1024,
+            maxRunTimeoutMs: (int) config('services.piston.max_run_timeout_ms', 10000),
         ));
     }
 

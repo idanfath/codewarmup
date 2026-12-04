@@ -1,6 +1,10 @@
 <?php
 
+use App\Enums\ProgrammingLanguage;
 use App\Models\User;
+use App\Services\CodeRunner\CodeRunner;
+use App\Services\CodeRunner\RunnerUnavailable;
+use App\Services\CodeRunner\RunResult;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -146,3 +150,24 @@ test('code and stdin keep their whitespace', function () {
     Http::assertSent(fn (Request $request) => $request['stdin'] === "  3 4  \n\n"
         && $request['files'][0]['content'] === "\n    print(1)  \n");
 });
+
+test('judging sends every input to piston with the time limit, clamped to the server cap', function () {
+    config(['services.piston.max_run_timeout_ms' => 5000]);
+    Http::fake(['piston.test/*' => fn (Request $request) => Http::response([
+        'run' => ['stdout' => $request['stdin'], 'stderr' => '', 'code' => 0, 'status' => null, 'memory' => 1_000_000, 'wall_time' => 10],
+    ])]);
+
+    $results = app(CodeRunner::class)->runMany(ProgrammingLanguage::Java, 'class Main {}', ["1\n", "2\n", "3\n"], 9000);
+
+    expect(array_map(fn (RunResult $result) => $result->stdout, $results))->toBe(["1\n", "2\n", "3\n"]);
+    Http::assertSentCount(3);
+    Http::assertSent(fn (Request $request) => $request['run_timeout'] === 5000 && $request['run_cpu_time'] === 5000);
+});
+
+test('judging fails as a whole when any run cannot reach piston', function () {
+    Http::fake(['piston.test/*' => Http::sequence()
+        ->push(['run' => ['stdout' => '', 'code' => 0]])
+        ->push(['message' => 'busy'], 500)]);
+
+    app(CodeRunner::class)->runMany(ProgrammingLanguage::Python, 'x', ['a', 'b'], 1000);
+})->throws(RunnerUnavailable::class);

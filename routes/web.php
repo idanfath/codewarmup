@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AttemptController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CodeRunController;
 use App\Http\Controllers\DashboardController;
@@ -48,6 +49,20 @@ Route::middleware(['auth', 'auth.session', 'verified'])
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/soal', [ProblemController::class, 'index'])->name('problems.index');
         Route::delete('/soal/{problem}', [ProblemController::class, 'destroy'])->name('problems.destroy');
+        Route::post('/soal/{problem}/attempts', [AttemptController::class, 'store'])->name('attempts.store');
+
+        Route::get('/attempt/{attempt}', [AttemptController::class, 'show'])->name('attempts.show');
+        Route::put('/attempt/{attempt}/draft', [AttemptController::class, 'draft'])
+            ->middleware('throttle:120,1')
+            ->name('attempts.draft');
+        Route::post('/attempt/{attempt}/run', [AttemptController::class, 'run'])
+            ->middleware('throttle:30,1')
+            ->name('attempts.run');
+        Route::post('/attempt/{attempt}/submit', [AttemptController::class, 'submit'])
+            ->middleware('throttle:20,1')
+            ->name('attempts.submit');
+        Route::post('/attempt/{attempt}/hints', [AttemptController::class, 'openHint'])->name('attempts.hints.store');
+        Route::post('/attempt/{attempt}/give-up', [AttemptController::class, 'giveUp'])->name('attempts.give-up');
         Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');

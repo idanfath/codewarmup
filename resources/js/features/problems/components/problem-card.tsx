@@ -1,10 +1,12 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowRight, ChevronRight, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 
 import { ScoreText } from '@/components/brand/score-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Spinner } from '@/components/ui/spinner';
 import type { useConfirm } from '@/hooks/use-confirm';
 import { formatShortDay } from '@/lib/date';
 import { cn } from '@/lib/utils';
@@ -92,15 +94,21 @@ function AttemptRow({ attempt }: { attempt: ProblemAttemptSummary }) {
 export function ProblemCard({
   problem,
   confirm,
+  runningAttemptUrl,
 }: {
   problem: ProblemListItem;
   confirm: ConfirmFn;
+  /** The user's running attempt, if any: only one may run at a time (F-17). */
+  runningAttemptUrl: string | null;
 }) {
+  const runningHere = problem.attempts.find((a) => a.status === 'running');
+
   const askDelete = () =>
     confirm({
       title: `Hapus "${problem.title}"?`,
-      description:
-        'Soal ini beserta semua attempt, submit, dan review-nya akan terhapus permanen.',
+      description: runningHere
+        ? 'Attempt yang sedang berjalan dihitung menyerah dulu, lalu soal ini beserta semua attempt, submit, dan review-nya terhapus permanen.'
+        : 'Soal ini beserta semua attempt, submit, dan review-nya akan terhapus permanen.',
       confirmLabel: 'Hapus soal',
       cancelLabel: 'Batal',
       destructive: true,
@@ -114,18 +122,45 @@ export function ProblemCard({
     });
 
   const attemptCount = problem.attempts.length;
+  const [starting, setStarting] = useState(false);
+
+  const startAttempt = () =>
+    router.post(
+      app.attempts.store(problem.id).url,
+      {},
+      {
+        onStart: () => setStarting(true),
+        onFinish: () => setStarting(false),
+      },
+    );
 
   const actions = (className: string) => (
     <div className={cn('flex items-center gap-3', className)}>
-      {/* Starts working once the problem page exists. */}
-      <Button
-        variant="outline"
-        className="max-md:flex-1"
-        disabled
-        title="Segera tersedia"
-      >
-        Attempt baru
-      </Button>
+      {runningHere ? (
+        <Button asChild className="max-md:flex-1">
+          <Link href={runningHere.url}>Lanjutkan</Link>
+        </Button>
+      ) : runningAttemptUrl ? (
+        // Another problem's attempt is running (F-17).
+        <Button
+          variant="outline"
+          className="max-md:flex-1"
+          disabled
+          title="Selesaikan attempt yang sedang berjalan dulu"
+        >
+          Attempt baru
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          className="max-md:flex-1"
+          disabled={starting}
+          onClick={startAttempt}
+        >
+          {starting && <Spinner />}
+          {attemptCount === 0 ? 'Mulai kerjakan' : 'Attempt baru'}
+        </Button>
+      )}
       <Button
         variant="outline"
         size="icon"

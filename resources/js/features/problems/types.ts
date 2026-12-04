@@ -6,8 +6,8 @@ export type ProblemAttemptSummary = {
   score: number | null;
   /** ISO time the attempt finished, or started while still running. */
   at: string;
-  /** Review page (finished) or problem page (running); null until those exist. */
-  url: string | null;
+  /** The attempt's page: problem page while running, review once finished. */
+  url: string;
 };
 
 export type ProblemListItem = {

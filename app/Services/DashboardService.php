@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\AttemptStatus;
+use App\Models\Problem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -19,35 +21,139 @@ class DashboardService
 
         return $demo
             ? $this->demo($firstName, $today)
-            : $this->real($firstName, $today);
+            : $this->real($user, $firstName, $today);
     }
 
     /**
-     * No problems exist yet, so every metric starts empty.
-     *
      * @return array<string, mixed>
      */
-    private function real(string $firstName, CarbonImmutable $today): array
+    private function real(User $user, string $firstName, CarbonImmutable $today): array
     {
+        $doneDays = $this->finishedDaysThisWeek($user, $today);
         $todayIndex = $today->dayOfWeekIso - 1;
         $statuses = [];
 
         for ($i = 0; $i < 7; $i++) {
-            $statuses[] = $i < $todayIndex ? 'missed' : ($i === $todayIndex ? 'today' : 'upcoming');
+            $date = $today->startOfWeek()->addDays($i)->toDateString();
+            $statuses[] = match (true) {
+                isset($doneDays[$date]) => 'done',
+                $i < $todayIndex => 'missed',
+                $i === $todayIndex => 'today',
+                default => 'upcoming',
+            };
         }
+
+        $finished = $user->attempts()->whereIn('status', [AttemptStatus::Passed, AttemptStatus::GaveUp]);
+        $average = (clone $finished)->avg('score');
 
         return [
             'firstName' => $firstName,
             'today' => $today->toDateString(),
             'streak' => [
-                'current' => 0,
-                'todayDone' => false,
+                'current' => $this->currentStreak($user, $today),
+                'todayDone' => isset($doneDays[$today->toDateString()]),
                 'week' => $this->week($today, $statuses),
             ],
-            'stats' => ['solved' => 0, 'averageScore' => null],
-            'continueAttempt' => null,
-            'recentProblems' => [],
+            'stats' => [
+                'solved' => $user->attempts()->where('status', AttemptStatus::Passed)->distinct()->count('problem_id'),
+                'averageScore' => $average === null ? null : (int) round((float) $average),
+            ],
+            'continueAttempt' => $this->continueAttempt($user),
+            'recentProblems' => $this->recentProblems($user),
         ];
+    }
+
+    /**
+     * The stored streak is only bumped when an attempt finishes, so it is
+     * stale (really 0) once a whole day has passed without one.
+     */
+    private function currentStreak(User $user, CarbonImmutable $today): int
+    {
+        $last = $user->last_streak_date?->toDateString();
+
+        return in_array($last, [$today->toDateString(), $today->subDay()->toDateString()], true)
+            ? $user->current_streak
+            : 0;
+    }
+
+    /**
+     * Local dates (this week) on which at least one attempt finished.
+     *
+     * @return array<string, true>
+     */
+    private function finishedDaysThisWeek(User $user, CarbonImmutable $today): array
+    {
+        $timezone = $today->getTimezone();
+        $monday = $today->startOfWeek();
+
+        return $user->attempts()
+            ->whereNotNull('finished_at')
+            ->whereBetween('finished_at', [$monday->utc(), $monday->addWeek()->utc()])
+            ->pluck('finished_at')
+            ->mapWithKeys(fn ($at): array => [$at->copy()->setTimezone($timezone)->toDateString() => true])
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function continueAttempt(User $user): ?array
+    {
+        $attempt = $user->attempts()->running()->with('problem:id,title,topics,difficulty')->first();
+
+        if (! $attempt) {
+            return null;
+        }
+
+        $last = $attempt->snapshots()->reorder('number', 'desc')->first(['passed_tests', 'total_tests', 'test_results']);
+        $total = $last?->total_tests ?? $attempt->problem->testCases()->count();
+
+        return [
+            'title' => $attempt->problem->title,
+            'topic' => $attempt->problem->topics[0] ?? '',
+            'difficulty' => $attempt->problem->difficulty->value,
+            'passed' => $last?->passed_tests ?? 0,
+            'total' => $total,
+            'tests' => $last
+                ? array_map(fn (array $result): string => $result['verdict'] === 'passed' ? 'passed' : 'failed', $last->test_results)
+                : array_fill(0, $total, 'pending'),
+            'submitCount' => $attempt->snapshots()->count(),
+            'startedAt' => $attempt->started_at->toISOString(),
+            'url' => route('app.attempts.show', $attempt),
+        ];
+    }
+
+    /**
+     * Up to five problems worked on most recently, each with its latest
+     * attempt.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function recentProblems(User $user): array
+    {
+        return $user->problems()
+            ->whereHas('attempts')
+            ->withCount('attempts')
+            ->withMax('attempts', 'started_at')
+            ->orderByDesc('attempts_max_started_at')
+            ->limit(5)
+            ->get(['id', 'title', 'topics', 'difficulty'])
+            ->map(function (Problem $problem): array {
+                $latest = $problem->attempts()->latest('number')->first(['id', 'status', 'score']);
+
+                return [
+                    'id' => $problem->id,
+                    'title' => $problem->title,
+                    'topic' => $problem->topics[0] ?? '',
+                    'difficulty' => $problem->difficulty->value,
+                    'attemptCount' => $problem->attempts_count,
+                    'status' => $latest->status->value,
+                    'score' => $latest->score,
+                    'url' => route('app.attempts.show', $latest),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

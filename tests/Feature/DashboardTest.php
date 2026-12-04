@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Attempt;
+use App\Models\Problem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -63,4 +65,40 @@ test('today on the dashboard follows the user time zone', function () {
 
     $this->actingAs($unknown)->get(route('app.dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('dashboard.today', '2026-12-09'));
+});
+
+test('the dashboard shows real attempts: streak, week, stats, Lanjutkan and recent problems', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 10:00', 'Asia/Jakarta')); // a Wednesday
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'current_streak' => 3, 'last_streak_date' => '2026-12-08']);
+
+    $solved = Problem::factory()->withTests(3)->for($user)->create(['title' => 'Lama']);
+    Attempt::factory()->for($solved)->passed(90)->create(['finished_at' => CarbonImmutable::parse('2026-12-08 21:00', 'Asia/Jakarta')]);
+    Attempt::factory()->for($solved)->gaveUp(20)->create(['number' => 2, 'finished_at' => CarbonImmutable::parse('2026-12-07 09:00', 'Asia/Jakarta')]);
+
+    $open = Problem::factory()->withTests(3)->for($user)->create(['title' => 'Baru']);
+    $running = Attempt::factory()->for($open)->create(['started_at' => now()->addMinute()]);
+
+    $this->actingAs($user)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.streak.current', 3)
+            ->where('dashboard.streak.todayDone', false)
+            ->where('dashboard.streak.week.0.status', 'done')
+            ->where('dashboard.streak.week.1.status', 'done')
+            ->where('dashboard.streak.week.2.status', 'today')
+            ->where('dashboard.stats.solved', 1)
+            ->where('dashboard.stats.averageScore', 55)
+            ->where('dashboard.continueAttempt.title', 'Baru')
+            ->where('dashboard.continueAttempt.tests', ['pending', 'pending', 'pending'])
+            ->where('dashboard.continueAttempt.url', route('app.attempts.show', $running))
+            ->where('dashboard.recentProblems.0.title', 'Baru')
+            ->where('dashboard.recentProblems.1.status', 'gave_up')
+            ->where('dashboard.recentProblems.1.attemptCount', 2));
+});
+
+test('a streak with a missed day shows as zero', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 10:00', 'Asia/Jakarta'));
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'current_streak' => 7, 'last_streak_date' => '2026-12-07']);
+
+    $this->actingAs($user)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.streak.current', 0));
 });

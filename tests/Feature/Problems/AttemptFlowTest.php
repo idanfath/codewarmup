@@ -1,0 +1,283 @@
+<?php
+
+use App\Enums\AttemptStatus;
+use App\Models\Attempt;
+use App\Models\Problem;
+use App\Models\User;
+use App\Services\CodeRunner\CodeRunner;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Fakes\FakeCodeRunner;
+
+uses(LazilyRefreshDatabase::class);
+
+beforeEach(function () {
+    $this->runner = new FakeCodeRunner;
+    $this->app->instance(CodeRunner::class, $this->runner);
+
+    $this->user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $this->problem = Problem::factory()->withTests(4)->for($this->user)->create();
+});
+
+function startAttempt(): Attempt
+{
+    test()->actingAs(test()->user)->post(route('app.attempts.store', test()->problem));
+
+    return test()->user->attempts()->latest('id')->firstOrFail();
+}
+
+function submitCode(Attempt $attempt, string $code, string $language = 'python')
+{
+    return test()->actingAs(test()->user)
+        ->from(route('app.attempts.show', $attempt))
+        ->post(route('app.attempts.submit', $attempt), ['language' => $language, 'code' => $code]);
+}
+
+test('starting an attempt opens the problem page without solutions or hidden tests', function () {
+    $this->actingAs($this->user)
+        ->post(route('app.attempts.store', $this->problem))
+        ->assertRedirect(route('app.attempts.show', $attempt = Attempt::firstOrFail()));
+
+    expect($attempt->number)->toBe(1)->and($attempt->status)->toBe(AttemptStatus::Running);
+
+    $response = $this->get(route('app.attempts.show', $attempt))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('app/attempts/work')
+            ->where('problem.title', 'Jumlah Dua Bilangan')
+            ->has('problem.samples', 2)
+            ->where('problem.samples.0.input', "1 10\n")
+            ->where('lastSubmit', null));
+
+    $props = json_encode($response->viewData('page')['props']);
+    expect($props)
+        ->not->toContain('reference_solution')
+        ->not->toContain('print(a + b)')
+        ->not->toContain('4 40'); // a hidden test input
+});
+
+test('a second attempt cannot start while one is running, on any problem', function () {
+    $running = startAttempt();
+    $other = Problem::factory()->withTests()->for($this->user)->create();
+
+    $this->post(route('app.attempts.store', $other))
+        ->assertRedirect(route('app.attempts.show', $running))
+        ->assertSessionHas('error');
+
+    expect($this->user->attempts()->count())->toBe(1);
+});
+
+test('a finished attempt allows a new one, numbered after it', function () {
+    $first = startAttempt();
+    $this->post(route('app.attempts.give-up', $first));
+
+    $second = startAttempt();
+
+    expect($second->number)->toBe(2)->and($second->id)->not->toBe($first->id);
+});
+
+test('a failing submit stores a snapshot with verdicts and the first failed test', function () {
+    $attempt = startAttempt();
+
+    submitCode($attempt, 'FIRST_ONLY')->assertRedirect(route('app.attempts.show', $attempt));
+
+    $snapshot = $attempt->snapshots()->sole();
+    expect($snapshot->passed_tests)->toBe(1)
+        ->and($snapshot->total_tests)->toBe(4)
+        ->and(array_column($snapshot->test_results, 'verdict'))->toBe(['passed', 'wrong', 'wrong', 'wrong'])
+        ->and($snapshot->first_failure)->toMatchArray([
+            'position' => 2, 'verdict' => 'wrong', 'input' => "2 20\n", 'expected' => "22\n", 'actual' => "-1\n",
+        ])
+        ->and($attempt->fresh()->status)->toBe(AttemptStatus::Running);
+
+    $this->get(route('app.attempts.show', $attempt))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('lastSubmit.passed', 1)
+            ->where('lastSubmit.verdicts', ['passed', 'wrong', 'wrong', 'wrong'])
+            ->where('attempt.submitCount', 1));
+});
+
+test('runner verdicts map to test verdicts', function (string $code, string $verdict) {
+    $attempt = startAttempt();
+
+    submitCode($attempt, $code);
+
+    expect($attempt->snapshots()->sole()->test_results[0]['verdict'])->toBe($verdict);
+})->with([
+    'crash' => ['CRASH', 'runtime_error'],
+    'too slow' => ['SLOW', 'timeout'],
+    'does not compile' => ['BROKEN', 'compile_error'],
+]);
+
+test('passing every test finishes the attempt with a score and opens the review', function () {
+    $attempt = startAttempt();
+    submitCode($attempt, 'ZERO');
+    $this->post(route('app.attempts.hints.store', $attempt));
+
+    submitCode($attempt, 'SUM')
+        ->assertRedirect(route('app.attempts.show', $attempt))
+        ->assertSessionHas('success');
+
+    $attempt->refresh();
+    expect($attempt->status)->toBe(AttemptStatus::Passed)
+        ->and($attempt->finished_at)->not->toBeNull()
+        // 100 - hint 1 (5) - one failed submit (3)
+        ->and($attempt->score)->toBe(92)
+        ->and($attempt->score_breakdown)->toMatchArray(['passed' => true, 'hint_penalty' => 5, 'submit_penalty' => 3]);
+
+    $this->get(route('app.attempts.show', $attempt))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('app/attempts/review')
+            ->where('attempt.score', 92)
+            ->has('submits', 2)
+            ->where('submits.1.code', 'SUM')
+            ->where('hints.0.afterSubmits', 1)
+            ->where('runningAttemptUrl', null));
+});
+
+test('the same code twice is neither judged nor stored again', function () {
+    $attempt = startAttempt();
+    submitCode($attempt, "ZERO\n");
+
+    submitCode($attempt, "ZERO  \n\n")->assertSessionHas('error');
+
+    expect($attempt->snapshots()->count())->toBe(1)
+        ->and($this->runner->calls)->toHaveCount(1);
+});
+
+test('the same code in another language is judged again', function () {
+    $attempt = startAttempt();
+    submitCode($attempt, 'ZERO');
+
+    submitCode($attempt, 'ZERO', 'cpp');
+
+    expect($attempt->snapshots()->count())->toBe(2);
+});
+
+test('the time limit includes the language start-up allowance', function (string $language, int $limit) {
+    $attempt = startAttempt();
+
+    submitCode($attempt, 'ZERO', $language);
+
+    expect($this->runner->calls[0]['time_limit_ms'])->toBe($limit);
+})->with([
+    ['python', 1000],
+    ['cpp', 1000],
+    ['javascript', 1200],
+    ['go', 1500],
+    ['java', 2000],
+]);
+
+test('a runner outage stores nothing and leaves the attempt running', function () {
+    $attempt = startAttempt();
+
+    submitCode($attempt, 'DOWN')->assertSessionHas('error');
+
+    expect($attempt->snapshots()->count())->toBe(0)
+        ->and($attempt->fresh()->status)->toBe(AttemptStatus::Running);
+});
+
+test('giving up scores from the best submit and locks the attempt', function () {
+    $attempt = startAttempt();
+    submitCode($attempt, 'FIRST_ONLY');
+
+    $this->post(route('app.attempts.give-up', $attempt))
+        ->assertRedirect(route('app.attempts.show', $attempt));
+
+    $attempt->refresh();
+    // round(50 * 1/4) = 13, minus one failed submit (3)
+    expect($attempt->status)->toBe(AttemptStatus::GaveUp)->and($attempt->score)->toBe(10);
+
+    submitCode($attempt, 'SUM');
+    $this->post(route('app.attempts.hints.store', $attempt));
+    $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'python', 'code' => 'x'])->assertStatus(409);
+
+    expect($attempt->snapshots()->count())->toBe(1)
+        ->and($attempt->hintEvents()->count())->toBe(0)
+        ->and($attempt->fresh()->score)->toBe(10);
+});
+
+test('hints open in order and stop after the last one', function () {
+    $attempt = startAttempt();
+
+    foreach (range(1, 4) as $_) {
+        $this->post(route('app.attempts.hints.store', $attempt));
+    }
+
+    expect($attempt->hintEvents()->pluck('level')->all())->toBe([1, 2, 3]);
+
+    $this->get(route('app.attempts.show', $attempt))
+        ->assertInertia(fn (Assert $page) => $page->where('attempt.hints.1', ['level' => 2, 'text' => 'Jumlahkan.']));
+});
+
+test('autosave keeps one draft per language and the last language used', function () {
+    $attempt = startAttempt();
+
+    $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'python', 'code' => 'print(1)'])->assertNoContent();
+    $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'go', 'code' => ''])->assertNoContent();
+
+    $attempt->refresh();
+    expect($attempt->drafts)->toBe(['python' => 'print(1)', 'go' => ''])
+        ->and($attempt->language->value)->toBe('go');
+});
+
+test('Jalankan judges only the samples and stores nothing', function () {
+    $attempt = startAttempt();
+
+    $this->postJson(route('app.attempts.run', $attempt), ['language' => 'python', 'code' => 'FIRST_ONLY'])
+        ->assertOk()
+        ->assertJsonCount(2, 'results')
+        ->assertJsonPath('results.0.verdict', 'passed')
+        ->assertJsonPath('results.1.verdict', 'wrong')
+        ->assertJsonPath('results.1.expected', "22\n");
+
+    expect($attempt->snapshots()->count())->toBe(0);
+});
+
+test('finishing counts the day for the streak once, in the user time zone', function (?string $lastDate, int $streak, int $expected) {
+    $this->travelTo('2026-12-04 20:00:00 UTC'); // already 5 December in Jakarta
+    $this->user->forceFill(['current_streak' => $streak, 'last_streak_date' => $lastDate])->save();
+
+    $this->post(route('app.attempts.give-up', startAttempt()));
+
+    expect($this->user->fresh())
+        ->current_streak->toBe($expected)
+        ->last_streak_date->toDateString()->toBe('2026-12-05');
+})->with([
+    'first ever' => [null, 0, 1],
+    'yesterday' => ['2026-12-04', 4, 5],
+    'missed a day' => ['2026-12-03', 4, 1],
+    'already today' => ['2026-12-05', 4, 4],
+]);
+
+test('deleting a problem with a running attempt counts as giving up first', function () {
+    startAttempt();
+
+    $this->delete(route('app.problems.destroy', $this->problem))->assertRedirect(route('app.problems.index'));
+
+    expect($this->user->fresh()->current_streak)->toBe(1)
+        ->and(Problem::count())->toBe(0);
+});
+
+test('other users get a 404 for every attempt route', function () {
+    $attempt = startAttempt();
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('app.attempts.show', $attempt))->assertNotFound();
+    $this->post(route('app.attempts.store', $this->problem))->assertNotFound();
+    $this->post(route('app.attempts.submit', $attempt), ['language' => 'python', 'code' => 'SUM'])->assertNotFound();
+    $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'python', 'code' => 'x'])->assertNotFound();
+    $this->postJson(route('app.attempts.run', $attempt), ['language' => 'python', 'code' => 'x'])->assertNotFound();
+    $this->post(route('app.attempts.hints.store', $attempt))->assertNotFound();
+    $this->post(route('app.attempts.give-up', $attempt))->assertNotFound();
+
+    expect($attempt->fresh()->status)->toBe(AttemptStatus::Running);
+});
+
+test('submit validates language and code', function (array $payload, string $field) {
+    $attempt = startAttempt();
+
+    submitCode($attempt, ...$payload)->assertSessionHasErrors($field);
+})->with([
+    'empty code' => [['', 'python'], 'code'],
+    'unknown language' => [['SUM', 'rust'], 'language'],
+]);

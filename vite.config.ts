@@ -6,6 +6,13 @@ import laravel from 'laravel-vite-plugin';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  server: {
+    watch: {
+      // Browser-automation profile and logs land in the project root; every
+      // write would otherwise trigger a full page reload.
+      ignored: ['**/chrome-profile/**', '**/.playwright-mcp/**'],
+    },
+  },
   plugins: [
     laravel({
       input: ['resources/css/app.css', 'resources/js/app.tsx'],

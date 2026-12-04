@@ -6,7 +6,10 @@ import AppLayout from '@/layout/AppLayout';
 
 const ProblemsIndex: InertiaPageWithLayout<{
   problems: ProblemListItem[];
-}> = ({ problems }) => <ProblemsPage problems={problems} />;
+  runningAttemptUrl: string | null;
+}> = ({ problems, runningAttemptUrl }) => (
+  <ProblemsPage problems={problems} runningAttemptUrl={runningAttemptUrl} />
+);
 
 ProblemsIndex.layout = (page: ReactNode) => (
   <AppLayout title="Soal Saya">{page}</AppLayout>

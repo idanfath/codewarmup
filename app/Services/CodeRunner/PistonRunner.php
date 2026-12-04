@@ -4,8 +4,12 @@ namespace App\Services\CodeRunner;
 
 use App\Enums\ProgrammingLanguage;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 /**
  * CodeRunner backed by a self-hosted Piston (engineer-man/piston). User code
@@ -34,32 +38,78 @@ class PistonRunner implements CodeRunner
         private readonly int $runTimeoutMs,
         private readonly int $compileTimeoutMs,
         private readonly int $memoryLimitBytes,
+        /** Highest run_timeout the Piston server accepts (its PISTON_RUN_TIMEOUT). */
+        private readonly int $maxRunTimeoutMs = 10000,
     ) {}
 
     public function run(ProgrammingLanguage $language, string $code, string $stdin = ''): RunResult
     {
-        [$runtime, $fileName] = self::RUNTIMES[$language->value];
-
         try {
-            $response = Http::baseUrl($this->url)
-                ->acceptJson()
-                ->connectTimeout(3)
-                // Compile + run + slack; the sandbox enforces the real limits.
-                ->timeout((int) ceil(($this->compileTimeoutMs + $this->runTimeoutMs) / 1000) + 5)
-                ->post('/api/v2/execute', [
-                    'language' => $runtime,
-                    'version' => '*',
-                    'files' => [['name' => $fileName, 'content' => $code]],
-                    'stdin' => $stdin,
-                    'run_timeout' => $this->runTimeoutMs,
-                    'compile_timeout' => $this->compileTimeoutMs,
-                    'run_memory_limit' => $this->memoryLimitBytes,
-                ])
+            $response = $this->request()
+                ->post('/api/v2/execute', $this->payload($language, $code, $stdin, $this->runTimeoutMs))
                 ->throw();
         } catch (ConnectionException|RequestException $e) {
             throw new RunnerUnavailable('Piston request failed.', previous: $e);
         }
 
+        return $this->result($response);
+    }
+
+    public function runMany(ProgrammingLanguage $language, string $code, array $stdins, int $timeLimitMs): array
+    {
+        $timeLimitMs = max(1, min($timeLimitMs, $this->maxRunTimeoutMs));
+
+        $responses = Http::pool(fn (Pool $pool): array => array_map(
+            fn (string $stdin) => $this->request($pool)
+                ->post('/api/v2/execute', $this->payload($language, $code, $stdin, $timeLimitMs)),
+            $stdins,
+        ));
+
+        // The pool lists responses in the order they finished; the keys are
+        // the request order, so map back through them.
+        return array_map(function (int $index) use ($responses): RunResult {
+            $response = $responses[$index] ?? null;
+
+            if (! $response instanceof Response || $response->failed()) {
+                throw new RunnerUnavailable('Piston request failed.', previous: $response instanceof Throwable ? $response : null);
+            }
+
+            return $this->result($response);
+        }, array_keys($stdins));
+    }
+
+    private function request(?Pool $pool = null): PendingRequest
+    {
+        return ($pool ? $pool->baseUrl($this->url) : Http::baseUrl($this->url))
+            ->acceptJson()
+            ->connectTimeout(3)
+            // Compile + run + slack; the sandbox enforces the real limits.
+            ->timeout((int) ceil(($this->compileTimeoutMs + $this->maxRunTimeoutMs) / 1000) + 5);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(ProgrammingLanguage $language, string $code, string $stdin, int $timeLimitMs): array
+    {
+        [$runtime, $fileName] = self::RUNTIMES[$language->value];
+
+        return [
+            'language' => $runtime,
+            'version' => '*',
+            'files' => [['name' => $fileName, 'content' => $code]],
+            'stdin' => $stdin,
+            'run_timeout' => $timeLimitMs,
+            // The wall limit is the real one. CPU time can exceed wall time
+            // (the JVM starts several threads), so it gets twice the room.
+            'run_cpu_time' => min($timeLimitMs * 2, $this->maxRunTimeoutMs),
+            'compile_timeout' => $this->compileTimeoutMs,
+            'run_memory_limit' => $this->memoryLimitBytes,
+        ];
+    }
+
+    private function result(Response $response): RunResult
+    {
         $compile = $response->json('compile');
 
         if (is_array($compile) && ($compile['code'] ?? 0) !== 0) {

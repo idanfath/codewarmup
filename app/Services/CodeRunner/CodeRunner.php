@@ -11,7 +11,20 @@ use App\Enums\ProgrammingLanguage;
 interface CodeRunner
 {
     /**
+     * One run with the default limits ("Jalankan" with your own input).
+     *
      * @throws RunnerUnavailable
      */
     public function run(ProgrammingLanguage $language, string $code, string $stdin = ''): RunResult;
+
+    /**
+     * The same code on several inputs at once (judging). Results come back
+     * in the order of $stdins. $timeLimitMs is the wall-clock limit per run.
+     *
+     * @param  list<string>  $stdins
+     * @return list<RunResult>
+     *
+     * @throws RunnerUnavailable when any run could not be done
+     */
+    public function runMany(ProgrammingLanguage $language, string $code, array $stdins, int $timeLimitMs): array;
 }

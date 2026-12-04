@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Services\Attempts;
+
+use App\Models\Attempt;
+use App\Models\HintEvent;
+use App\Models\Problem;
+use App\Models\Snapshot;
+use App\Models\TestCase;
+use App\Services\Judging\Judge;
+
+/**
+ * Page props for the problem page and the review page. Solutions and hidden
+ * test inputs are never part of them; only the samples and the first failed
+ * test of a submit are (docs/design/attempt-spec.md).
+ */
+class AttemptPresenter
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function work(Attempt $attempt): array
+    {
+        $problem = $attempt->problem;
+        $hints = $problem->hints;
+        $lastSnapshot = $attempt->snapshots()->reorder('number', 'desc')->first();
+
+        return [
+            'problem' => [
+                ...$this->problemHeader($problem),
+                'statementMd' => $problem->statement_md,
+                'timeLimitMs' => $problem->time_limit_ms,
+                'hintCount' => count($hints),
+                'samples' => $problem->testCases()
+                    ->where('is_sample', true)
+                    ->get(['position', 'input', 'expected_output'])
+                    ->map(fn (TestCase $test): array => [
+                        'position' => $test->position,
+                        'input' => Judge::clip($test->input),
+                        'output' => Judge::clip($test->expected_output),
+                    ])->values(),
+            ],
+            'attempt' => [
+                'id' => $attempt->id,
+                'number' => $attempt->number,
+                'language' => $attempt->language->value,
+                'drafts' => (object) ($attempt->drafts ?? []),
+                'startedAt' => $attempt->started_at->toISOString(),
+                'submitCount' => $attempt->snapshots()->count(),
+                'hints' => $attempt->hintEvents->map(fn (HintEvent $event): array => [
+                    'level' => $event->level,
+                    'text' => $hints[$event->level - 1] ?? '',
+                ])->values(),
+            ],
+            'lastSubmit' => $lastSnapshot ? $this->submit($lastSnapshot, withCode: false) : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function review(Attempt $attempt, ?Attempt $running): array
+    {
+        $problem = $attempt->problem;
+        $hints = $problem->hints;
+
+        return [
+            'problem' => [
+                ...$this->problemHeader($problem),
+                'statementMd' => $problem->statement_md,
+                'editorialMd' => $problem->editorial_md,
+            ],
+            'attempt' => [
+                'id' => $attempt->id,
+                'number' => $attempt->number,
+                'status' => $attempt->status->value,
+                'score' => $attempt->score,
+                'breakdown' => $attempt->score_breakdown,
+                'startedAt' => $attempt->started_at->toISOString(),
+                'finishedAt' => $attempt->finished_at?->toISOString(),
+            ],
+            'submits' => $attempt->snapshots->map(fn (Snapshot $snapshot): array => $this->submit($snapshot, withCode: true))->values(),
+            'hints' => $attempt->hintEvents->map(fn (HintEvent $event): array => [
+                'level' => $event->level,
+                'afterSubmits' => $event->after_submits,
+                'at' => $event->created_at?->toISOString(),
+                'text' => $hints[$event->level - 1] ?? '',
+            ])->values(),
+            // Ulangi soal is blocked while any attempt runs (F-17).
+            'runningAttemptUrl' => $running ? route('app.attempts.show', $running) : null,
+        ];
+    }
+
+    /**
+     * @return array{id: int, title: string, difficulty: string, topics: list<string>}
+     */
+    private function problemHeader(Problem $problem): array
+    {
+        return [
+            'id' => $problem->id,
+            'title' => $problem->title,
+            'difficulty' => $problem->difficulty->value,
+            'topics' => array_values($problem->topics),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function submit(Snapshot $snapshot, bool $withCode): array
+    {
+        return [
+            'number' => $snapshot->number,
+            'language' => $snapshot->language->value,
+            'passed' => $snapshot->passed_tests,
+            'total' => $snapshot->total_tests,
+            'verdicts' => array_column($snapshot->test_results, 'verdict'),
+            'firstFailure' => $snapshot->first_failure,
+            'createdAt' => $snapshot->created_at?->toISOString(),
+            ...($withCode ? ['code' => $snapshot->code] : []),
+        ];
+    }
+}

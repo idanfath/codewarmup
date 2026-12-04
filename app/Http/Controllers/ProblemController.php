@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attempt;
 use App\Models\Problem;
+use App\Services\Attempts\AttemptService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -11,6 +12,8 @@ use Inertia\Response;
 
 class ProblemController extends Controller
 {
+    public function __construct(private readonly AttemptService $attempts) {}
+
     /**
      * Soal Saya (F-16): the user's problems, newest first, each with its
      * attempts. Only the columns the list shows are loaded.
@@ -36,23 +39,30 @@ class ProblemController extends Controller
                     'status' => $attempt->status->value,
                     'score' => $attempt->score,
                     'at' => ($attempt->finished_at ?? $attempt->started_at)->toISOString(),
-                    // Filled in once the problem and review pages exist.
-                    'url' => null,
+                    'url' => route('app.attempts.show', $attempt),
                 ])->values(),
             ]);
 
+        $running = $this->attempts->runningAttempt($request->user());
+
         return inertia('app/problems/index', [
             'problems' => $problems,
+            // Attempt baru is disabled while any attempt runs (F-17).
+            'runningAttemptUrl' => $running ? route('app.attempts.show', $running) : null,
         ]);
     }
 
     /**
      * Deletes the problem with its tests, attempts, snapshots and hint events
-     * (foreign keys cascade).
+     * (foreign keys cascade). A running attempt counts as Menyerah first, so
+     * the day still counts for the streak (F-17).
      */
     public function destroy(Problem $problem): RedirectResponse
     {
         Gate::authorize('delete', $problem);
+
+        $problem->attempts()->running()->get()
+            ->each(fn (Attempt $attempt) => $this->attempts->giveUp($attempt));
 
         $problem->delete();
 

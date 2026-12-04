@@ -9,6 +9,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @source '../views';
+/* Browser-automation output: rescanning it on every write reloads CSS in a loop. */
+@source not '../../.playwright-mcp';
+@source not '../../chrome-profile';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @theme inline {

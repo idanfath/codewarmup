@@ -8,7 +8,13 @@ import app from '@/routes/app';
 import type { ProblemListItem } from '../types';
 import { ProblemCard } from './problem-card';
 
-export function ProblemsPage({ problems }: { problems: ProblemListItem[] }) {
+export function ProblemsPage({
+  problems,
+  runningAttemptUrl,
+}: {
+  problems: ProblemListItem[];
+  runningAttemptUrl: string | null;
+}) {
   const [confirm, confirmDialog] = useConfirm();
 
   return (
@@ -46,7 +52,12 @@ export function ProblemsPage({ problems }: { problems: ProblemListItem[] }) {
       ) : (
         <div className="flex flex-col gap-5 max-md:gap-3">
           {problems.map((problem) => (
-            <ProblemCard key={problem.id} problem={problem} confirm={confirm} />
+            <ProblemCard
+              key={problem.id}
+              problem={problem}
+              confirm={confirm}
+              runningAttemptUrl={runningAttemptUrl}
+            />
           ))}
         </div>
       )}
