@@ -28,8 +28,8 @@ export function SettingsPage({ profile, security }: SettingsPageProps) {
 
   const handleLogout = () => {
     confirm({
-      title: 'Konfirmasi Keluar',
-      description: 'Apakah Anda yakin ingin keluar dari akun Anda?',
+      title: 'Keluar dari akun?',
+      description: 'Kamu perlu masuk lagi untuk lanjut latihan.',
       confirmLabel: 'Keluar',
       cancelLabel: 'Batal',
       destructive: true,

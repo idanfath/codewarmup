@@ -20,13 +20,13 @@ class EnsureEmailIsVerified
 
         // only proceed if user is verified
         if (! $user) {
-            return redirect()->route('login')->with('error', 'Anda harus login terlebih dahulu.');
+            return redirect()->route('login')->with('error', 'Masuk dulu untuk melanjutkan.');
         } elseif (! $user->hasVerifiedEmail()) {
             $url = URL::signedRoute('verification.notice', ['user' => $user->id]);
 
             return redirect()
                 ->to($url)
-                ->with('error', 'Mohon verifikasi email Anda.');
+                ->with('error', 'Verifikasi emailmu dulu untuk melanjutkan.');
         }
 
         return $next($request);

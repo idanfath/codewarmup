@@ -44,13 +44,13 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'terms.accepted' => 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
+            'terms.accepted' => 'Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.',
         ];
     }
 
     protected function failedValidation(Validator $validator): void
     {
-        session()->flash('error', 'Daftar gagal. Periksa kembali data Anda.');
+        session()->flash('error', 'Daftar gagal. Cek lagi data yang kamu isi.');
         parent::failedValidation($validator);
     }
 }

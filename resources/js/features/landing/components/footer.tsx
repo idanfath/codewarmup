@@ -15,7 +15,7 @@ const columns: FooterColumn[] = [
             { label: 'Cara kerja', href: `#${sections.howItWorks}` },
             { label: 'Fitur', href: `#${sections.features}` },
             { label: 'FAQ', href: `#${sections.faq}` },
-            { label: 'Mulai pemanasan', href: register.url(), internal: true },
+            { label: 'Mulai latihan', href: register.url(), internal: true },
         ],
     },
     {
@@ -90,7 +90,7 @@ export function Footer() {
                     <div className="flex flex-col items-start gap-4">
                         <Logo imageClassName="h-8" />
                         <p className="max-w-xs text-sm text-muted-foreground">
-                            Pemanasan coding dari materi kuliahmu sendiri. Soal
+                            Latihan coding dari materi kuliahmu sendiri. Soal
                             dibuat AI, nilai ditentukan runner.
                         </p>
                         <span className="rounded-full bg-ember/10 px-3 py-1 text-xs font-medium text-ember-text">

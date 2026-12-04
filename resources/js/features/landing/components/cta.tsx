@@ -17,7 +17,7 @@ export function Cta() {
             />
             <div className="relative mx-auto flex max-w-7xl flex-col gap-6 px-5 py-14 sm:flex-row sm:items-center sm:justify-between lg:px-12 lg:py-20">
                 <h2 className="font-heading text-3xl font-bold tracking-tight lg:text-[2.75rem]">
-                    Siap pemanasan 10 menit?
+                    Siap latihan hari ini?
                 </h2>
                 <Button asChild size="lg" className="w-full sm:w-auto">
                     <Link href={href}>Generate soal pertama</Link>

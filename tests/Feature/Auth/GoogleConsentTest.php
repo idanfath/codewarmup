@@ -82,9 +82,9 @@ test('google register rejects missing or unchecked terms on regular and inertia 
 
     $response->assertRedirect(route('register'))
         ->assertSessionHasErrors([
-            'terms' => 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
+            'terms' => 'Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.',
         ])
-        ->assertSessionHas('error', 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.')
+        ->assertSessionHas('error', 'Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.')
         ->assertSessionMissing('auth.google.register_consent');
 })->with([
     'missing regular' => ['__omit__', false],
@@ -323,7 +323,7 @@ test('google login rejects unverified google email claim without creating user',
         ],
     ])->get(route('auth.google.callback'))
         ->assertRedirect(route('login'))
-        ->assertSessionHas('error', 'Email Google Anda belum terverifikasi.')
+        ->assertSessionHas('error', 'Email Google-mu belum terverifikasi.')
         ->assertSessionMissing('auth.google.register_consent')
         ->assertSessionMissing('auth.google.pending_user');
 
@@ -377,7 +377,7 @@ test('banned user is rejected before mutating google_id or importing avatar', fu
 
     $this->get(route('auth.google.callback'))
         ->assertRedirect(route('login'))
-        ->assertSessionHas('error', 'Akun Anda telah dinonaktifkan.');
+        ->assertSessionHas('error', 'Akunmu sudah dinonaktifkan.');
 
     $bannedUser->refresh();
     expect($bannedUser->google_id)->toBeNull()
@@ -496,7 +496,7 @@ test('consent submit requires accepted terms and preserves pending session on va
 
     $response->assertRedirect(route('auth.google.consent'))
         ->assertSessionHasErrors([
-            'terms' => 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
+            'terms' => 'Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.',
         ])
         ->assertSessionHas('auth.google.pending_user', $pending);
 

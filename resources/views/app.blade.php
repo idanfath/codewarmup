@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'light') == 'dark'])>
 
 <head>
     <meta charset="utf-8">
@@ -11,7 +11,7 @@
         }
     </script>
 
-    @if (($appearance ?? 'system') === 'system')
+    @if (($appearance ?? 'light') === 'system')
         <script>
             if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
                 document.documentElement.classList.add('dark');

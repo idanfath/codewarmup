@@ -29,9 +29,9 @@ test('normal signup requires accepting terms with indonesian validation message'
 
     $response->assertRedirect(route('register'))
         ->assertSessionHasErrors([
-            'terms' => 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
+            'terms' => 'Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.',
         ])
-        ->assertSessionHas('error', 'Daftar gagal. Periksa kembali data Anda.');
+        ->assertSessionHas('error', 'Daftar gagal. Cek lagi data yang kamu isi.');
 
     expect(User::where('email', 'john@example.com')->exists())->toBeFalse();
     $this->assertGuest();

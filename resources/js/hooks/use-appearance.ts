@@ -21,7 +21,7 @@ export function applyAppearance(theme: Theme): void {
  */
 export function useAppearance() {
   const { appearance } = usePage<{ appearance?: Theme }>().props;
-  const saved = appearance ?? 'system';
+  const saved = appearance ?? 'light';
   const [pending, setPending] = useState<{ base: Theme; value: Theme } | null>(
     null,
   );

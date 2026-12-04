@@ -74,7 +74,7 @@ function ReviewSample() {
 const features: { title: string; body: string; sample: ReactNode }[] = [
     {
         title: 'Runner sandbox',
-        body: 'Kode dijalankan sungguhan di tiap test case, dengan batas waktu dan memori.',
+        body: 'Kodemu dijalankan di setiap test case, dengan batas waktu dan memori.',
         sample: <RunnerSample />,
     },
     {
@@ -107,9 +107,8 @@ export function Features() {
                         </h2>
                     </div>
                     <p className="text-muted-foreground">
-                        Kode kamu benar-benar dijalankan. AI cuma menyusun soal
-                        dan menjelaskan, keputusan lolos atau tidak tetap di
-                        runner.
+                        Kodemu dijalankan di sandbox dan dinilai oleh test case.
+                        AI hanya menyusun soal dan menjelaskan hasilnya.
                     </p>
                 </div>
 

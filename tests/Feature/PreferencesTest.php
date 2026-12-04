@@ -8,16 +8,16 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 uses(LazilyRefreshDatabase::class);
 
-test('guests get the system appearance', function () {
+test('guests get the light appearance', function () {
     $this->get(route('home'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('appearance', 'system'));
+        ->assertInertia(fn (Assert $page) => $page->where('appearance', 'light'));
 });
 
-test('a new user defaults to the system theme', function () {
+test('a new user defaults to the light theme', function () {
     $user = User::factory()->create();
 
-    expect($user->fresh()->theme)->toBe(Theme::System);
+    expect($user->fresh()->theme)->toBe(Theme::Light);
 });
 
 test('a user can update their theme', function (string $theme) {
@@ -38,7 +38,7 @@ test('an invalid theme is rejected', function () {
         ->patch(route('app.preferences.update'), ['theme' => 'neon'])
         ->assertSessionHasErrors('theme');
 
-    expect($user->fresh()->theme)->toBe(Theme::System);
+    expect($user->fresh()->theme)->toBe(Theme::Light);
 });
 
 test('guests cannot update the theme', function () {

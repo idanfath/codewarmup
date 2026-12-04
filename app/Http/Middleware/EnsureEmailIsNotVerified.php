@@ -19,7 +19,7 @@ class EnsureEmailIsNotVerified
 
         // only proceed if user is not verified
         if (! $user || $user->hasVerifiedEmail()) {
-            return redirect()->back()->with('error', 'Email anda sudah diverifikasi.');
+            return redirect()->back()->with('error', 'Emailmu sudah terverifikasi.');
         }
 
         return $next($request);

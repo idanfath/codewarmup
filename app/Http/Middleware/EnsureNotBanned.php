@@ -18,7 +18,7 @@ class EnsureNotBanned
         $user = $request->user();
 
         if ($user !== null && $user->is_banned && ! $request->routeIs('logout')) {
-            abort(403, 'Akun Anda telah dinonaktifkan.');
+            abort(403, 'Akunmu sudah dinonaktifkan.');
         }
 
         return $next($request);

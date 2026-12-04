@@ -142,19 +142,18 @@ export function Hero() {
             <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pt-8 pb-12 lg:grid-cols-[1fr_minmax(0,500px)] lg:items-center lg:gap-16 lg:px-12 lg:py-28">
                 <div className="flex flex-col gap-6 lg:gap-8">
                     <h1 className="font-heading text-[2.5rem] leading-[1.05] font-bold tracking-tight text-balance md:text-6xl lg:text-[4rem]">
-                        Pemanasan coding dari{' '}
+                        Latihan coding dari{' '}
                         <span className="text-ember">materi kuliahmu</span>{' '}
                         sendiri.
                     </h1>
                     <p className="max-w-xl text-lg text-muted-foreground">
                         Upload modul atau foto soal, atau cukup ceritakan
                         topiknya. CodeWarmup menyusun soal, menjalankan kodemu
-                        di sandbox, lalu membahas tiap percobaanmu baris demi
-                        baris.
+                        di sandbox, lalu membahas kodemu baris demi baris.
                     </p>
                     <div className="flex flex-col gap-3 sm:flex-row">
                         <Button asChild size="lg">
-                            <Link href={startHref}>Mulai pemanasan</Link>
+                            <Link href={startHref}>Mulai latihan</Link>
                         </Button>
                         <Button asChild size="lg" variant="outline">
                             <a href={`#${sections.howItWorks}`}>

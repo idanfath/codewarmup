@@ -14,6 +14,6 @@ enum Theme: string
 
     public static function defaultValue(): string
     {
-        return self::System->value;
+        return self::Light->value;
     }
 }

@@ -18,12 +18,12 @@ export type AuthBrandCopy = {
 
 export const authBrand = {
     login: {
-        title: 'Lima menit pemanasan, satu soal yang pas.',
+        title: 'Satu soal singkat, sesuai materimu.',
         subtitle: 'Masuk untuk lanjut dari streak dan soal terakhirmu.',
         short: 'Lanjut dari streak dan soal terakhirmu',
     },
     register: {
-        title: 'Soal dari materimu sendiri, dinilai sungguhan.',
+        title: 'Soal dari materimu, dinilai oleh test case.',
         subtitle:
             'Buat akun gratis. Upload modul, jawab satu pertanyaan, langsung latihan.',
         short: 'Upload modul, langsung latihan',

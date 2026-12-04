@@ -323,7 +323,7 @@ const UiPage: InertiaPageWithLayout = () => {
                         <OptionRow
                             value="latihan"
                             title="Latihan ringan"
-                            description="Satu fungsi pendek, cocok untuk pemanasan."
+                            description="Satu fungsi pendek, cocok untuk latihan singkat."
                         />
                         <OptionRow
                             value="tantangan"

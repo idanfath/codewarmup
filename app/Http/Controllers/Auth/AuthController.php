@@ -49,7 +49,7 @@ class AuthController extends Controller
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return back()->with('error', 'Akun Anda telah dinonaktifkan.');
+                return back()->with('error', 'Akunmu sudah dinonaktifkan.');
             }
 
             $this->forgetGoogleSessions($request);
@@ -242,7 +242,7 @@ class AuthController extends Controller
             $this->forgetGoogleSessions($request);
 
             return redirect()->route('login')
-                ->with('error', 'Email Google Anda belum terverifikasi.');
+                ->with('error', 'Email Google-mu belum terverifikasi.');
         }
 
         $googleId = trim((string) $googleUser->getId());
@@ -402,7 +402,7 @@ class AuthController extends Controller
             $this->forgetGoogleSessions($request);
 
             return redirect()->route('login')
-                ->with('error', 'Akun Anda telah dinonaktifkan.');
+                ->with('error', 'Akunmu sudah dinonaktifkan.');
         }
 
         if ($result['status'] === 'conflict') {

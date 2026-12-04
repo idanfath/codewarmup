@@ -33,7 +33,7 @@ export function Steps() {
                     id="cara-kerja-title"
                     className="font-heading text-3xl font-bold tracking-tight text-balance lg:text-[2.75rem] lg:leading-[1.1]"
                 >
-                    Satu putaran pemanasan, empat langkah.
+                    Dari materi sampai review, empat langkah.
                 </h2>
                 <ol className="mt-10 grid gap-6 md:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-8">
                     {steps.map((step, i) => (

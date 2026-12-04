@@ -23,7 +23,7 @@ test('banned user accessing app route receives 403 error page with custom messag
         ->assertInertia(fn (Assert $page) => $page
             ->component('errorPage')
             ->where('status', 403)
-            ->where('message', 'Akun Anda telah dinonaktifkan.')
+            ->where('message', 'Akunmu sudah dinonaktifkan.')
         );
 });
 
@@ -49,7 +49,7 @@ test('banned user cannot log in and receives error flash message', function () {
             'password' => 'secret123',
         ])
         ->assertRedirect(route('login'))
-        ->assertSessionHas('error', 'Akun Anda telah dinonaktifkan.');
+        ->assertSessionHas('error', 'Akunmu sudah dinonaktifkan.');
 
     $this->assertGuest();
 });

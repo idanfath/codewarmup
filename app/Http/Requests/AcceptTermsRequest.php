@@ -29,13 +29,13 @@ class AcceptTermsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'terms.accepted' => 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
+            'terms.accepted' => 'Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.',
         ];
     }
 
     protected function failedValidation(Validator $validator): void
     {
-        session()->flash('error', 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.');
+        session()->flash('error', 'Setujui Syarat & Ketentuan dan Kebijakan Privasi untuk melanjutkan.');
         parent::failedValidation($validator);
     }
 }

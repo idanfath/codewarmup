@@ -81,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Only messages written for users reach the error page, e.g.
-     * abort(403, 'Akun Anda telah dinonaktifkan.'). Framework defaults
+     * abort(403, 'Akunmu sudah dinonaktifkan.'). Framework defaults
      * ("No query results for model ...", "This action is unauthorized.")
      * and anything from a 500 can leak internals, so they are dropped and
      * the page falls back to its own copy.
