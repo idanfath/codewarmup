@@ -13,8 +13,18 @@ export type FailureReason =
     | 'error'
     | 'declined';
 
+export type ActivityKind =
+    | 'thought'
+    | 'read'
+    | 'view'
+    | 'run'
+    | 'write'
+    | 'validate'
+    | 'ask'
+    | 'language';
+
 export type ActivityEntry = {
-    kind: 'thought' | 'action';
+    kind: ActivityKind;
     text: string;
     at: string;
     tone?: 'ok' | 'fail';

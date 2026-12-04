@@ -47,7 +47,7 @@ class ViewMaterial implements Tool
         $selections = $this->selections($request);
 
         if ($selections !== []) {
-            $this->run->note('Melihat gambar '.$this->selectionLabel($selections));
+            $this->run->note('view', 'Melihat gambar '.$this->selectionLabel($selections));
         }
 
         foreach ($selections as [$number, $material, $fileName, $pages]) {

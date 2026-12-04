@@ -43,16 +43,18 @@ class RunPython implements Tool
     public function handle(Request $request): Stringable|string
     {
         $this->run->progress(GenerationStep::TestingCode);
+        $line = $this->run->note('run', 'Menjalankan kode Python');
 
         try {
             $result = $this->runner->run(ProgrammingLanguage::Python, (string) $request->string('code'), (string) $request->string('stdin'));
         } catch (RunnerUnavailable) {
             $this->run->runnerUnavailable = true;
+            $this->run->finish($line, 'run', 'Sandbox tidak bisa dihubungi', 'fail');
 
             return 'The sandbox is unavailable; the generation stops here.';
         }
 
-        $this->run->note(...$this->outcome($result));
+        $this->run->finish($line, 'run', ...$this->outcome($result));
 
         return implode("\n", array_filter([
             "status: {$result->status->value}",
@@ -85,7 +87,7 @@ class RunPython implements Tool
     private function outcome(RunResult $result): array
     {
         return match ($result->status) {
-            RunStatus::Ok => ['Kode Python berjalan'.($result->timeMs !== null ? ' ('.$result->timeMs.' ms)' : ''), 'ok'],
+            RunStatus::Ok => ['Kode Python selesai'.($result->timeMs !== null ? ' ('.$result->timeMs.' ms)' : ''), 'ok'],
             RunStatus::Timeout => ['Kode Python melewati batas waktu', 'fail'],
             RunStatus::CompileError, RunStatus::RuntimeError => ['Kode Python error', 'fail'],
             RunStatus::MemoryLimit => ['Kode Python kehabisan memori', 'fail'],

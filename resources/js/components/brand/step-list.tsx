@@ -67,7 +67,6 @@ function StepRow({
                         'text-sm font-semibold',
                         status === 'pending' &&
                             'font-medium text-muted-foreground',
-                        status === 'running' && 'shimmer',
                     )}
                 >
                     {title}

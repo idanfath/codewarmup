@@ -48,7 +48,7 @@ class SubmitProblem implements Tool
 
         $this->run->progress(GenerationStep::Validating);
         $attempt = $this->run->job->submissions + 1;
-        $this->run->note("Validasi percobaan {$attempt} di sandbox");
+        $line = $this->run->note('validate', "Validasi percobaan {$attempt} di sandbox");
 
         $draft = ProblemDraft::fromArray($request->all());
 
@@ -56,6 +56,7 @@ class SubmitProblem implements Tool
             $validation = $this->validator->validate($draft, $this->run->job->user);
         } catch (RunnerUnavailable) {
             $this->run->runnerUnavailable = true;
+            $this->run->finish($line, 'validate', 'Sandbox tidak bisa dihubungi', 'fail');
 
             return 'The sandbox is unavailable; the generation stops here.';
         }
@@ -67,10 +68,10 @@ class SubmitProblem implements Tool
         ]);
 
         if ($validation->passed()) {
-            $this->run->note('Lolos validasi', 'ok');
+            $this->run->finish($line, 'validate', "Percobaan {$attempt} lolos validasi", 'ok');
 
             if ($draft->editorLanguage !== null) {
-                $this->run->note('Editor diatur ke '.$draft->editorLanguage->label()
+                $this->run->note('language', 'Editor diatur ke '.$draft->editorLanguage->label()
                     .($draft->editorLanguageReason !== '' ? ": {$draft->editorLanguageReason}" : ''));
             }
 
@@ -81,7 +82,7 @@ class SubmitProblem implements Tool
         }
 
         $count = count($validation->failures);
-        $this->run->note("Belum lolos: {$count} hal perlu diperbaiki", 'fail');
+        $this->run->finish($line, 'validate', "Percobaan {$attempt} belum lolos: {$count} hal perlu diperbaiki", 'fail');
         $left = $this->run->submissionsLeft();
 
         return $validation->feedback()."\n".($left > 0

@@ -42,7 +42,7 @@ class ReadMaterial implements Tool
         $selections = $this->selections($request);
 
         if ($selections !== []) {
-            $this->run->note('Membaca '.$this->selectionLabel($selections));
+            $this->run->note('read', 'Membaca '.$this->selectionLabel($selections));
         }
 
         foreach ($selections as [$number, $material, $fileName, $pages]) {

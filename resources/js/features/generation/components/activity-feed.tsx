@@ -1,106 +1,83 @@
-import { ChevronDown } from 'lucide-react';
+import {
+    Brain,
+    ChevronDown,
+    CircleHelp,
+    Code,
+    FileText,
+    FlaskConical,
+    Image,
+    PenLine,
+    Terminal,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { cn } from '@/lib/utils';
-import type { ActivityEntry } from '../types';
+import type { ActivityEntry, ActivityKind } from '../types';
 
 /** Entries shown while the agent works; older ones fold behind a toggle. */
 const RECENT = 6;
 
-/** Gemini thought summaries open with a bold title: "**Memilih ide**\n\n...". */
-function splitThought(text: string): { title: string | null; body: string } {
-    const match = text.match(/^\s*\*\*(.+?)\*\*\s*/);
-    const body = (match ? text.slice(match[0].length) : text)
-        .replaceAll('**', '')
-        .trim();
+const icons: Record<ActivityKind, LucideIcon> = {
+    thought: Brain,
+    read: FileText,
+    view: Image,
+    run: Terminal,
+    write: PenLine,
+    validate: FlaskConical,
+    ask: CircleHelp,
+    language: Code,
+};
 
-    return { title: match ? match[1].trim() : null, body };
-}
-
-function useSecondsSince(iso: string, ticking: boolean): number {
+function useSecondsSince(iso: string): number {
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
-        if (!ticking) {
-            return;
-        }
-
         const timer = window.setInterval(() => setNow(Date.now()), 1000);
 
         return () => window.clearInterval(timer);
-    }, [ticking]);
+    }, []);
 
     return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
 }
 
 function Elapsed({ since }: { since: string }) {
-    const seconds = useSecondsSince(since, true);
+    const seconds = useSecondsSince(since);
 
     // Short waits need no counter; long ones (writing the problem) show it moves.
     if (seconds < 5) {
         return null;
     }
 
-    return (
-        <span className="text-muted-foreground tabular-nums">
-            {' '}
-            · {seconds} dtk
-        </span>
-    );
+    return <span className="tabular-nums"> · {seconds} dtk</span>;
 }
 
-function Entry({
-    entry,
-    current,
-    latestThought,
-}: {
-    entry: ActivityEntry;
-    current: boolean;
-    latestThought: boolean;
-}) {
-    if (entry.kind === 'thought') {
-        const { title, body } = splitThought(entry.text);
-
-        return (
-            <li className="flex flex-col gap-0.5">
-                <p
-                    className={cn(
-                        'text-xs font-medium text-muted-foreground',
-                        current && 'shimmer',
-                    )}
-                >
-                    {title ?? 'Berpikir'}
-                    {current && <Elapsed since={entry.at} />}
-                </p>
-                {latestThought && body && (
-                    <p className="line-clamp-4 text-xs text-muted-foreground/80">
-                        {body}
-                    </p>
-                )}
-            </li>
-        );
-    }
+function Entry({ entry, current }: { entry: ActivityEntry; current: boolean }) {
+    const Icon = icons[entry.kind] ?? Terminal;
+    const thought = entry.kind === 'thought';
 
     return (
         <li
             className={cn(
-                'text-xs',
+                'flex items-start gap-2 text-xs',
+                thought ? 'text-muted-foreground' : 'text-foreground',
                 entry.tone === 'ok' && 'text-success',
                 entry.tone === 'fail' && 'text-destructive',
-                !entry.tone && 'text-foreground',
-                current && 'shimmer',
             )}
         >
-            {entry.text}
-            {current && <Elapsed since={entry.at} />}
+            <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+            <span className={cn('min-w-0', current && 'shimmer')}>
+                {entry.text || 'Berpikir'}
+                {current && <Elapsed since={entry.at} />}
+            </span>
         </li>
     );
 }
 
 /**
- * What the agent is doing under "Menyusun soal": its thought summaries and
- * the actions it takes (reading material, running code, validating). The
- * last entry shimmers while the job runs.
+ * What the agent is doing under "Menyusun soal": the titles of its thoughts
+ * and the actions it takes (reading material, running code, validating).
+ * Only the entry in progress shimmers.
  */
 export function ActivityFeed({
     activity,
@@ -124,12 +101,6 @@ export function ActivityFeed({
           ? activity.slice(-RECENT)
           : [];
     const hidden = activity.length - shown.length;
-    let latestThought = -1;
-    shown.forEach((entry, index) => {
-        if (entry.kind === 'thought') {
-            latestThought = index;
-        }
-    });
 
     return (
         <div className="mt-2 flex flex-col gap-2 border-l pl-3">
@@ -152,10 +123,6 @@ export function ActivityFeed({
                             key={`${entry.at}-${index}`}
                             entry={entry}
                             current={working && index === shown.length - 1}
-                            latestThought={
-                                index === latestThought &&
-                                (working || watched || expanded)
-                            }
                         />
                     ))}
                 </ol>

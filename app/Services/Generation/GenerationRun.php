@@ -30,8 +30,11 @@ class GenerationRun
     /** @var list<array{label: string, image: Image}> Requested by view_material, not yet shown. */
     public array $pendingImages = [];
 
-    /** Longest thought summary kept, in characters. */
-    public const THOUGHT_CHARS = 1500;
+    /** Characters of a thought summary read to find its title (never stored). */
+    private const THOUGHT_CHARS = 400;
+
+    /** Longest thought title shown. */
+    private const TITLE_CHARS = 120;
 
     /** Most activity entries kept; the oldest drop out first. */
     public const MAX_ACTIVITY = 200;
@@ -43,6 +46,9 @@ class GenerationRun
     private array $activity;
 
     private bool $thinking = false;
+
+    /** The start of the thought summary streaming in, kept only to read its title. */
+    private string $thought = '';
 
     private float $savedAt = 0.0;
 
@@ -103,20 +109,41 @@ class GenerationRun
     }
 
     /**
-     * Adds an action to the activity feed ("Membaca materi.pdf hal. 3–5").
+     * Adds a line to the activity feed and returns its position, so a line
+     * like "Menjalankan kode Python" can be replaced by its outcome.
+     * kind picks the icon: read, view, run, write, validate, ask, language.
      * tone "ok" or "fail" colours an outcome.
      */
-    public function note(string $text, ?string $tone = null): void
+    public function note(string $kind, string $text, ?string $tone = null): int
     {
         $this->thinking = false;
-        $this->append(['kind' => 'action', 'text' => $text] + ($tone !== null ? ['tone' => $tone] : []));
+        $this->append(['kind' => $kind, 'text' => $text] + ($tone !== null ? ['tone' => $tone] : []));
+        $this->saveActivity();
+
+        return array_key_last($this->activity);
+    }
+
+    /**
+     * Replaces a line added by note() with its outcome. A line that dropped
+     * out of the feed meanwhile is added again instead.
+     */
+    public function finish(int $position, string $kind, string $text, ?string $tone = null): void
+    {
+        if (($this->activity[$position]['kind'] ?? null) !== $kind) {
+            $this->note($kind, $text, $tone);
+
+            return;
+        }
+
+        $this->activity[$position] = ['kind' => $kind, 'text' => $text] + ($tone !== null ? ['tone' => $tone] : [])
+            + ['at' => $this->activity[$position]['at']];
         $this->saveActivity();
     }
 
     /**
-     * Feeds one event of the agent's stream into the activity feed: thought
-     * summaries as they arrive, and a line when the model starts writing a
-     * long tool input (the problem itself, or code to try).
+     * Feeds one event of the agent's stream into the activity feed: the
+     * titles of its thought summaries, and a line when the model starts
+     * writing the problem (a long tool input).
      */
     public function record(StreamEvent $event): void
     {
@@ -125,12 +152,8 @@ class GenerationRun
         } elseif ($event instanceof ReasoningEnd) {
             $this->thinking = false;
             $this->saveActivity();
-        } elseif ($event instanceof ToolInputStart) {
-            match ($event->toolName) {
-                'submit_problem' => $this->note('Menulis soal: pernyataan, solusi, test, dan hint'),
-                'run_python' => $this->note('Menulis kode Python untuk dicoba'),
-                default => null,
-            };
+        } elseif ($event instanceof ToolInputStart && $event->toolName === 'submit_problem') {
+            $this->note('write', 'Menulis soal: pernyataan, solusi, test, dan hint');
         }
     }
 
@@ -147,23 +170,27 @@ class GenerationRun
         }
     }
 
+    /**
+     * Only the title of each thought summary is kept ("Analyzing Collision
+     * Probabilities"): the body can give away the solution, and the feed
+     * reaches the browser.
+     */
     private function think(string $delta): void
     {
         if ($delta === '') {
             return;
         }
 
-        $last = array_key_last($this->activity);
-
         // Each summary Gemini streams opens with its own bold title: a new entry.
-        $newSummary = str_starts_with(ltrim($delta), '**');
-
-        if ($this->thinking && $last !== null && ! $newSummary) {
-            $this->activity[$last]['text'] = mb_substr($this->activity[$last]['text'].$delta, 0, self::THOUGHT_CHARS);
-        } else {
+        if (! $this->thinking || str_starts_with(ltrim($delta), '**')) {
             $this->thinking = true;
-            $this->append(['kind' => 'thought', 'text' => mb_substr(ltrim($delta), 0, self::THOUGHT_CHARS)]);
+            $this->thought = '';
+            $this->append(['kind' => 'thought', 'text' => '']);
         }
+
+        $this->thought = mb_substr($this->thought.$delta, 0, self::THOUGHT_CHARS);
+        $title = preg_match('/^\s*\*\*(.+?)\*\*/s', $this->thought, $match) ? trim($match[1]) : '';
+        $this->activity[array_key_last($this->activity)]['text'] = mb_substr($title, 0, self::TITLE_CHARS);
 
         if (microtime(true) - $this->savedAt >= self::THOUGHT_SAVE_INTERVAL) {
             $this->saveActivity();
@@ -176,7 +203,10 @@ class GenerationRun
     private function append(array $entry): void
     {
         $this->activity[] = $entry + ['at' => now()->toIso8601String()];
-        $this->activity = array_slice($this->activity, -self::MAX_ACTIVITY);
+
+        if (count($this->activity) > self::MAX_ACTIVITY) {
+            $this->activity = array_values(array_slice($this->activity, -self::MAX_ACTIVITY));
+        }
     }
 
     private function saveActivity(): void
