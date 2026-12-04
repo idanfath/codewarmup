@@ -94,7 +94,7 @@ function ScoreCard(props: ReviewPageProps) {
                 <ScoreRing score={attempt.score} />
                 <div className="flex min-w-0 flex-col items-start gap-1.5">
                     <Badge variant={passed ? 'accent' : 'neutral'}>
-                        {passed ? 'Sudah hangat' : 'Coba lagi nanti'}
+                        {passed ? 'Kerja bagus!' : 'Coba lagi nanti'}
                     </Badge>
                     <p className="text-sm text-muted-foreground">
                         {scoreSummary(props)}
