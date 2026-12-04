@@ -52,4 +52,18 @@ class MaterialPages
 
         return Image::fromPath($disk->path($cached), 'image/png');
     }
+
+    /**
+     * Page count of a PDF on disk (pdfinfo), or null when it cannot be read.
+     */
+    public function pdfPageCount(string $path): ?int
+    {
+        $result = Process::timeout(20)->run(['pdfinfo', $path]);
+
+        if ($result->failed() || ! preg_match('/^Pages:\s+(\d+)/m', $result->output(), $match)) {
+            return null;
+        }
+
+        return (int) $match[1];
+    }
 }

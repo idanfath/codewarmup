@@ -13,6 +13,7 @@ use App\Services\Materials\MaterialParser;
 use App\Services\Materials\MaterialStore;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -22,6 +23,7 @@ uses(LazilyRefreshDatabase::class);
 beforeEach(function () {
     Queue::fake();
     Storage::fake(Material::DISK);
+    Process::fake(['*pdfinfo*' => Process::result("Pages:           1\n")]);
     $this->user = User::factory()->create();
 });
 
@@ -61,6 +63,36 @@ test('a generation needs a description or a material of an accepted type', funct
     'a text file' => [['materials' => [UploadedFile::fake()->create('catatan.txt', 1, 'text/plain')]], 'materials.0'],
     'six files' => [['description' => 'x', 'materials' => array_map(fn (int $i) => pdfUpload("{$i}.pdf", (string) $i), range(1, 6))], 'materials'],
 ]);
+
+test('photos may be 5 MB and PDFs 10 MB each', function (UploadedFile $file, bool $accepted) {
+    $response = $this->actingAs($this->user)->post(route('app.generations.store'), ['materials' => [$file]]);
+
+    $accepted
+        ? $response->assertSessionHasNoErrors()
+        : $response->assertSessionHasErrors(['materials.0' => 'File terlalu besar. PDF maksimal 10 MB, foto maksimal 5 MB.']);
+})->with([
+    '6 MB photo' => fn () => [UploadedFile::fake()->create('papan.jpg', 6 * 1024, 'image/jpeg'), false],
+    '4 MB photo' => fn () => [UploadedFile::fake()->create('papan.jpg', 4 * 1024, 'image/jpeg'), true],
+    '9 MB pdf' => fn () => [UploadedFile::fake()->create('modul.pdf', 9 * 1024, 'application/pdf'), true],
+    '11 MB pdf' => fn () => [UploadedFile::fake()->create('modul.pdf', 11 * 1024, 'application/pdf'), false],
+]);
+
+test('all PDFs together may have at most 80 pages', function () {
+    Process::fake(['*pdfinfo*' => Process::result("Pages:           30\n")]);
+
+    $this->actingAs($this->user)->post(route('app.generations.store'), [
+        'materials' => [pdfUpload('a.pdf', 'a'), pdfUpload('b.pdf', 'b'), pdfUpload('c.pdf', 'c')],
+    ])->assertSessionHasErrors(['materials' => 'Total halaman PDF maksimal 80 (sekarang 90). Unggah bab yang relevan saja.']);
+
+    expect(GenerationJob::count())->toBe(0);
+});
+
+test('a PDF that cannot be opened is rejected', function () {
+    Process::fake(['*pdfinfo*' => Process::result(errorOutput: 'Syntax Error', exitCode: 1)]);
+
+    $this->actingAs($this->user)->post(route('app.generations.store'), ['materials' => [pdfUpload('rusak.pdf', 'x')]])
+        ->assertSessionHasErrors(['materials.0' => 'PDF rusak.pdf tidak bisa dibuka. Coba ekspor ulang file-nya.']);
+});
 
 test('a photo alone is enough to generate', function () {
     $this->actingAs($this->user)->post(route('app.generations.store'), [

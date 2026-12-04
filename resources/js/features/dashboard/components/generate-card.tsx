@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import app from '@/routes/app';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { formatFileSize } from '../lib/format';
+import { shrinkPhoto } from '../lib/shrink-photo';
 
 const ACCEPTED_TYPES = [
     'application/pdf',
@@ -24,7 +25,13 @@ const ACCEPTED_TYPES = [
 const ACCEPT = `.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,${ACCEPTED_TYPES.join(',')}`;
 const MAX_PROMPT_LENGTH = 500;
 const MAX_FILES = 5;
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const SIZE_MESSAGE =
+    'File terlalu besar. PDF maksimal 10 MB, foto maksimal 5 MB.';
+
+const isPdf = (file: File) =>
+    file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 
 type Material = { key: string; file: File };
 
@@ -54,34 +61,46 @@ export function GenerateCard({
         setPrompt(joined.slice(0, MAX_PROMPT_LENGTH));
     });
 
-    const addFiles = (files: File[]) => {
+    const addFiles = async (files: File[]) => {
         // Some browsers report HEIC photos with no type, so the extension counts too.
         const typed = files.filter(
             (file) =>
                 ACCEPTED_TYPES.includes(file.type) ||
                 /\.(heic|heif)$/i.test(file.name),
         );
-        const accepted = typed.filter((file) => file.size <= MAX_FILE_BYTES);
+        const prepared = await Promise.all(
+            typed.map((file) => (isPdf(file) ? file : shrinkPhoto(file))),
+        );
+        const accepted = prepared.filter(
+            (file) =>
+                file.size <= (isPdf(file) ? MAX_PDF_BYTES : MAX_PHOTO_BYTES),
+        );
 
         if (typed.length < files.length) {
             toast.error('Materi harus PDF atau foto (JPG, PNG, WebP, HEIC).');
-        } else if (accepted.length < typed.length) {
-            toast.error('Ukuran tiap file maksimal 20 MB.');
+        } else if (accepted.length < prepared.length) {
+            toast.error(SIZE_MESSAGE);
         }
 
-        const room = MAX_FILES - materials.length;
+        // Counted against the list as it is now: shrinking took a moment.
+        setMaterials((current) => {
+            const room = Math.max(0, MAX_FILES - current.length);
 
-        if (accepted.length > room) {
-            toast.error(`Maksimal ${MAX_FILES} file materi.`);
-        }
+            if (accepted.length > room) {
+                // The id keeps a StrictMode double run from showing it twice.
+                toast.error(`Maksimal ${MAX_FILES} file materi.`, {
+                    id: 'max-files',
+                });
+            }
 
-        setMaterials((current) => [
-            ...current,
-            ...accepted.slice(0, Math.max(0, room)).map((file) => ({
-                key: `${file.name}-${file.size}-${crypto.randomUUID()}`,
-                file,
-            })),
-        ]);
+            return [
+                ...current,
+                ...accepted.slice(0, room).map((file) => ({
+                    key: `${file.name}-${file.size}-${crypto.randomUUID()}`,
+                    file,
+                })),
+            ];
+        });
     };
 
     const removeFile = (key: string) =>
@@ -133,7 +152,7 @@ export function GenerateCard({
                 title="Tarik modul atau foto materi ke sini"
                 hint="PDF atau foto, maksimal 5 file"
                 accept={ACCEPT}
-                onFiles={addFiles}
+                onFiles={(files) => void addFiles(files)}
             />
             <input
                 ref={pickerRef}
@@ -144,7 +163,7 @@ export function GenerateCard({
                 tabIndex={-1}
                 aria-hidden="true"
                 onChange={(event) => {
-                    addFiles(Array.from(event.target.files ?? []));
+                    void addFiles(Array.from(event.target.files ?? []));
                     event.target.value = '';
                 }}
             />
@@ -155,11 +174,7 @@ export function GenerateCard({
                             <FileCard
                                 name={file.name}
                                 size={formatFileSize(file.size)}
-                                kind={
-                                    file.type === 'application/pdf'
-                                        ? 'pdf'
-                                        : 'image'
-                                }
+                                kind={isPdf(file) ? 'pdf' : 'image'}
                                 onRemove={() => removeFile(key)}
                             />
                         </li>

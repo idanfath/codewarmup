@@ -34,3 +34,11 @@ test('a pdf page is rendered to a png once and then reused', function () {
 test('a page past the end cannot be rendered', function () {
     app(MaterialPages::class)->image($this->material, 2);
 })->throws(MaterialParseFailed::class, 'Page 2 could not be rendered');
+
+test('the page count of a PDF is read with pdfinfo, null when unreadable', function () {
+    $disk = Storage::disk(Material::DISK);
+    $disk->put('materials/rusak.pdf', 'not a pdf');
+
+    expect(app(MaterialPages::class)->pdfPageCount($disk->path('materials/m.pdf')))->toBe(1)
+        ->and(app(MaterialPages::class)->pdfPageCount($disk->path('materials/rusak.pdf')))->toBeNull();
+});
