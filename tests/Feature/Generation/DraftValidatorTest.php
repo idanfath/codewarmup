@@ -247,3 +247,12 @@ test('an embedding outage skips the duplicate check', function () {
         ->and($result->embedding)->toBeNull()
         ->and($result->warnings)->toBe(['similarity check skipped: embedding failed']);
 });
+
+test('a generator over the input cap is told the cap', function () {
+    scriptRunner(fn (string $code) => $code === 'GEN'
+        ? new RunResult(RunStatus::OutputLimit, str_repeat('1', 100), '', null, 20, 3000)
+        : null);
+
+    expect(validateDraft(draft())->feedback())
+        ->toContain('test 9: the generator printed more than the 2 MB input cap');
+});

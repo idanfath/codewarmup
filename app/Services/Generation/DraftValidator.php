@@ -238,6 +238,12 @@ class DraftValidator
             } else {
                 $result = $generatorRunner->run(ProgrammingLanguage::Python, $test->generator);
 
+                if ($result->status === RunStatus::OutputLimit) {
+                    $failures[] = ['step' => 'generator', 'message' => "test {$number}: the generator printed more than the ".$this->inputCapLabel().' input cap. Lower the limits in the statement or the size of this test.'];
+
+                    continue;
+                }
+
                 if ($result->status !== RunStatus::Ok) {
                     $failures[] = ['step' => 'generator', 'message' => "test {$number}: the generator script ended with {$result->status->value}. ".$this->clip($result->stderr)];
 
@@ -348,5 +354,13 @@ class DraftValidator
         $text = trim($text);
 
         return mb_strlen($text) > self::CLIP ? mb_substr($text, 0, self::CLIP).'…' : $text;
+    }
+
+    /**
+     * The largest test input, for messages: "2 MB".
+     */
+    public static function inputCapLabel(): string
+    {
+        return round((int) config('ai.generation.max_input_bytes') / 1024 / 1024, 1).' MB';
     }
 }

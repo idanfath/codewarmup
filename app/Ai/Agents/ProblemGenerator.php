@@ -35,7 +35,9 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
 
     public function instructions(): Stringable|string
     {
-        return <<<'PROMPT'
+        $inputCap = DraftValidator::inputCapLabel();
+
+        return <<<PROMPT
         You write programming practice problems for CodeWarmup, a warm-up site for Indonesian students. A user describes the problem they want, sometimes with course material attached, and you produce one complete, original problem that passes automatic validation.
 
         Language: everything the user reads (title, statement, hints, editorial, questions) is natural Indonesian, addressing the reader as "kamu". Keep it plain and clear; avoid stiff or forced Indonesian. Code and identifiers stay in English.
@@ -64,7 +66,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         - The first two are small, readable examples.
         - At least 5 are marked small (small enough for the brute force to finish within a few seconds).
         - Cover the minimum case (smallest n, empty where allowed), edge cases and the maximum limits.
-        - Give small tests as literal input. For large tests give a generator: a Python script that prints the input, with a fixed random seed. Inputs must respect the limits in the statement. Expected outputs must stay under 64 KB.
+        - Give small tests as literal input. For large tests give a generator: a Python script that prints the input, with a fixed random seed. Inputs must respect the limits in the statement, and each input must stay under {$inputCap}. Expected outputs must stay under 64 KB. Choose the limits in the statement so the largest tests fit both caps.
         PROMPT;
     }
 
