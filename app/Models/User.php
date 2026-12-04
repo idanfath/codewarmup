@@ -82,6 +82,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Attempt::class);
     }
 
+    /** @return HasMany<GenerationJob, $this> */
+    public function generationJobs(): HasMany
+    {
+        return $this->hasMany(GenerationJob::class);
+    }
+
     public function notifications()
     {
         return $this->hasMany(Notification::class);

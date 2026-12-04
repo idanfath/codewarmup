@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\GenerationStatus;
+use Database\Factories\GenerationJobFactory;
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+/**
+ * One "generate a problem" request (SRS 6.3): the description, attached
+ * materials, the agent's questions and the user's answers, progress for the
+ * screen, and the draft and validation log kept for debugging.
+ */
+#[Guarded(['id', 'active_user_id'])]
+#[Hidden(['active_user_id', 'conversation_id', 'last_draft', 'validation_log'])]
+class GenerationJob extends Model
+{
+    /** @use HasFactory<GenerationJobFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'status' => GenerationStatus::class,
+            'questions' => 'array',
+            'answers' => 'array',
+            'answer_deadline' => 'datetime',
+            'progress' => 'array',
+            'last_draft' => 'array',
+            'validation_log' => 'array',
+            'warnings' => 'array',
+            'started_at' => 'datetime',
+            'finished_at' => 'datetime',
+        ];
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereIn('status', GenerationStatus::active());
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Problem, $this> */
+    public function problem(): BelongsTo
+    {
+        return $this->belongsTo(Problem::class);
+    }
+
+    /** @return BelongsToMany<Material, $this> */
+    public function materials(): BelongsToMany
+    {
+        return $this->belongsToMany(Material::class)
+            ->withPivot(['file_name', 'position'])
+            ->orderByPivot('position');
+    }
+}

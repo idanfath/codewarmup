@@ -14,6 +14,24 @@ export const Difficulty = {
 } as const;
 export type Difficulty = typeof Difficulty[keyof typeof Difficulty];
 
+export const GenerationStatus = {
+  Queued: "queued",
+  Running: "running",
+  AwaitingAnswer: "awaiting_answer",
+  Succeeded: "succeeded",
+  Failed: "failed",
+  Expired: "expired",
+  Cancelled: "cancelled",
+} as const;
+export type GenerationStatus = typeof GenerationStatus[keyof typeof GenerationStatus];
+
+export const MaterialParseStatus = {
+  Pending: "pending",
+  Parsed: "parsed",
+  Failed: "failed",
+} as const;
+export type MaterialParseStatus = typeof MaterialParseStatus[keyof typeof MaterialParseStatus];
+
 export const NotificationCategory = {
   System: "system",
 } as const;

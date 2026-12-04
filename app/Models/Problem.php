@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * are hidden from serialization.
  */
 #[Guarded(['id'])]
-#[Hidden(['reference_solution', 'brute_force_solution'])]
+#[Hidden(['reference_solution', 'brute_force_solution', 'embedding'])]
 class Problem extends Model
 {
     /** @use HasFactory<ProblemFactory> */
@@ -28,6 +29,7 @@ class Problem extends Model
             'difficulty' => Difficulty::class,
             'topics' => 'array',
             'hints' => 'array',
+            'embedding' => 'array',
         ];
     }
 
@@ -47,5 +49,13 @@ class Problem extends Model
     public function attempts(): HasMany
     {
         return $this->hasMany(Attempt::class);
+    }
+
+    /** @return BelongsToMany<Material, $this> */
+    public function materials(): BelongsToMany
+    {
+        return $this->belongsToMany(Material::class)
+            ->withPivot(['file_name', 'position'])
+            ->orderByPivot('position');
     }
 }
