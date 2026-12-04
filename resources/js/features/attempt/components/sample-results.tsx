@@ -39,9 +39,6 @@ export function SampleResults({ state }: { state: SampleRunState }) {
                 <span className="font-semibold">
                     Contoh: {passed} dari {state.results.length} cocok.
                 </span>{' '}
-                <span className="text-muted-foreground">
-                    Jalankan tidak dinilai; Submit menguji semua test.
-                </span>
             </p>
             {state.results.map((result, i) => (
                 <TestDetail
