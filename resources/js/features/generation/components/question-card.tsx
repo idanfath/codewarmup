@@ -16,7 +16,14 @@ import type { Generation, Question } from '../types';
 type Answer = { option: string; custom: string };
 
 /** The agent's questions (SRS F-03): pick an option or write your own. */
-export function QuestionCard({ generation }: { generation: Generation }) {
+export function QuestionCard({
+    generation,
+    onCancel,
+}: {
+    generation: Generation;
+    /** Opens the cancel confirmation, for a request typed by mistake. */
+    onCancel: () => void;
+}) {
     const questions = generation.questions ?? [];
     const [answers, setAnswers] = useState<Answer[]>(
         questions.map(() => ({ option: '', custom: '' })),
@@ -88,11 +95,20 @@ export function QuestionCard({ generation }: { generation: Generation }) {
                 </p>
             )}
             {/* On mobile the button sits in a bar fixed to the bottom. */}
-            <div className="flex justify-end max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:bg-card max-md:p-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="flex justify-end gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:bg-card max-md:p-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 <Button
                     type="button"
                     size="lg"
-                    className="max-md:w-full"
+                    variant="outline"
+                    disabled={processing}
+                    onClick={onCancel}
+                >
+                    Batalkan
+                </Button>
+                <Button
+                    type="button"
+                    size="lg"
+                    className="max-md:flex-1"
                     disabled={!ready || processing}
                     onClick={submit}
                 >

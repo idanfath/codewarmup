@@ -1,4 +1,5 @@
-import { Clock, Code2, Lightbulb } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { Clock, Code2, Lightbulb, Sparkles } from 'lucide-react';
 
 import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
@@ -86,6 +87,15 @@ export function StatementPanel({
                         <Clock className="size-3.5" aria-hidden="true" />
                         Batas waktu {formatSeconds(problem.timeLimitMs)}
                     </span>
+                    {problem.generationUrl && (
+                        <Link
+                            href={problem.generationUrl}
+                            className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                        >
+                            <Sparkles className="size-3.5" aria-hidden="true" />
+                            Lihat proses pembuatan
+                        </Link>
+                    )}
                 </div>
             </header>
 

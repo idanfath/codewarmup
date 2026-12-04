@@ -1,7 +1,9 @@
 <?php
 
 use App\Enums\AttemptStatus;
+use App\Enums\GenerationStatus;
 use App\Models\Attempt;
+use App\Models\GenerationJob;
 use App\Models\Problem;
 use App\Models\User;
 use App\Services\CodeRunner\CodeRunner;
@@ -134,7 +136,31 @@ test('passing every test finishes the attempt with a score and opens the review'
             ->where('problem.hintCount', 3)
             ->where('problem.testCount', 4)
             ->where('problem.referenceSolution.code', "a, b = map(int, input().split())\nprint(a + b)\n")
+            ->where('problem.bruteForceSolution', null)
+            ->where('problem.generationUrl', null)
             ->where('runningAttemptUrl', null));
+});
+
+test('the review shows the brute force, and both pages link back to the generation', function () {
+    $attempt = startAttempt();
+    $attempt->problem->update(['brute_force_solution' => "print(sum(map(int, input().split())))\n"]);
+    $generation = GenerationJob::factory()->for($attempt->user)->create([
+        'problem_id' => $attempt->problem_id, 'status' => GenerationStatus::Succeeded,
+    ]);
+
+    $this->get(route('app.attempts.show', $attempt))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('app/attempts/work')
+            ->where('problem.generationUrl', route('app.generations.show', $generation))
+            ->missing('problem.bruteForceSolution'));
+
+    $attempt->update(['status' => AttemptStatus::GaveUp, 'finished_at' => now(), 'score' => 0, 'score_breakdown' => ['passed' => false]]);
+
+    $this->get(route('app.attempts.show', $attempt))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('app/attempts/review')
+            ->where('problem.bruteForceSolution', ['language' => 'python', 'code' => "print(sum(map(int, input().split())))\n"])
+            ->where('problem.generationUrl', route('app.generations.show', $generation)));
 });
 
 test('the same code twice is neither judged nor stored again', function () {

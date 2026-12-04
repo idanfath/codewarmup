@@ -78,6 +78,11 @@ class AttemptPresenter
                     'language' => ProgrammingLanguage::Python->value,
                     'code' => $problem->reference_solution,
                 ],
+                // The slow, obviously correct version: shows the step from brute force to the idea.
+                'bruteForceSolution' => filled($problem->brute_force_solution) ? [
+                    'language' => ProgrammingLanguage::Python->value,
+                    'code' => $problem->brute_force_solution,
+                ] : null,
             ],
             'attempt' => [
                 'id' => $attempt->id,
@@ -101,15 +106,19 @@ class AttemptPresenter
     }
 
     /**
-     * @return array{id: int, title: string, difficulty: string, topics: list<string>}
+     * @return array{id: int, title: string, difficulty: string, topics: list<string>, generationUrl: string|null}
      */
     private function problemHeader(Problem $problem): array
     {
+        $generation = $problem->generationJob()->first(['id']);
+
         return [
             'id' => $problem->id,
             'title' => $problem->title,
             'difficulty' => $problem->difficulty->value,
             'topics' => array_values($problem->topics),
+            // The generation page stays reachable after the attempt starts.
+            'generationUrl' => $generation ? route('app.generations.show', $generation) : null,
         ];
     }
 

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A problem owned by one user. The solutions never leave the server, so they
@@ -45,6 +46,12 @@ class Problem extends Model
     public function testCases(): HasMany
     {
         return $this->hasMany(TestCase::class)->orderBy('position');
+    }
+
+    /** @return HasOne<GenerationJob, $this> The generation that made it; seeded problems have none. */
+    public function generationJob(): HasOne
+    {
+        return $this->hasOne(GenerationJob::class);
     }
 
     /** @return HasMany<Attempt, $this> */

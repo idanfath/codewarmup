@@ -262,17 +262,17 @@ test('after the user insists on an unsupported request, the agent declines with 
         ->and(app(GenerationPresenter::class)->show($job)['declineReason'])->toBe('Soal di CodeWarmup harus satu file.');
 });
 
-test('declining before asking is refused unless the request has nothing usable', function () {
+test('declining before asking is refused, so even random text gets a question first', function () {
     ProblemGenerator::fake([
-        toolCall('decline_request', ['reason' => 'Tidak didukung.']),
-        toolCall('decline_request', ['reason' => 'Permintaanmu kosong.', 'no_usable_request' => true]),
+        toolCall('decline_request', ['reason' => 'Permintaanmu kosong.']),
+        toolCall('ask_user', ['questions' => [['question' => 'Permintaanmu kurang jelas. Mau latihan apa?', 'options' => [['label' => 'Array'], ['label' => 'Terserah AI']]]]]),
     ])->preventStrayPrompts();
 
-    $job = runGeneration(GenerationJob::factory()->create(['description' => 'asdf']));
+    $job = runGeneration(GenerationJob::factory()->create(['description' => 'asdasdascascac']));
 
-    expect($job->status)->toBe(GenerationStatus::Failed)
-        ->and($job->failure_reason)->toBe(GenerationService::DECLINED)
-        ->and($job->decline_reason)->toBe('Permintaanmu kosong.');
+    expect($job->status)->toBe(GenerationStatus::AwaitingAnswer)
+        ->and($job->decline_reason)->toBeNull()
+        ->and($job->questions[0]['question'])->toBe('Permintaanmu kurang jelas. Mau latihan apa?');
 });
 
 test('an agent that stops without submitting fails the generation', function () {

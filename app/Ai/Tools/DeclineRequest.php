@@ -10,9 +10,9 @@ use Stringable;
 
 /**
  * Ends the generation without a problem when the request cannot be served
- * (several files, a GUI, file or network access). The agent must offer a
- * supported version through ask_user first, unless the request has nothing
- * usable at all.
+ * (several files, a GUI, file or network access, or nothing usable). The
+ * agent must ask first through ask_user, so a typo or a fixable request
+ * never ends the generation by itself.
  */
 class DeclineRequest implements Tool
 {
@@ -26,8 +26,8 @@ class DeclineRequest implements Tool
     public function description(): Stringable|string
     {
         return 'Stop the generation without a problem, because the request cannot be made into a supported problem. '
-            .'Use it only after ask_user offered a supported version and the user still wants the unsupported one, '
-            .'or when the request has nothing usable at all (set no_usable_request). The reason is shown to the user.';
+            .'Use it only after ask_user, when the answer still insists on something unsupported or still gives nothing usable. '
+            .'The reason is shown to the user.';
     }
 
     public function handle(Request $request): Stringable|string
@@ -38,9 +38,9 @@ class DeclineRequest implements Tool
             return 'Give the reason the user will read.';
         }
 
-        if ($this->run->job->answers === null && ! ($request['no_usable_request'] ?? false)) {
-            return 'Ask the user first with ask_user and offer a supported version of the request. '
-                .'Decline without asking only when the request has nothing usable (set no_usable_request).';
+        if ($this->run->job->answers === null) {
+            return 'Ask the user first with ask_user: offer a supported version, or for an unclear request ask what they want to practise. '
+                .'Decline only if the answer still does not work.';
         }
 
         $this->run->declineReason = mb_substr($reason, 0, 1000);
@@ -52,7 +52,6 @@ class DeclineRequest implements Tool
     {
         return [
             'reason' => $schema->string()->description('Indonesian, addressed to the user as "kamu": what is not supported and what kind of request would work.')->required(),
-            'no_usable_request' => $schema->boolean()->description('True only when the request has no usable content (empty, random text), so there is nothing to ask about.'),
         ];
     }
 }

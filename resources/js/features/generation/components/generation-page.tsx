@@ -26,6 +26,7 @@ import app from '@/routes/app';
 import { generationHeading, generationSteps } from '../lib/steps';
 import type { Generation } from '../types';
 import { ActivityFeed } from './activity-feed';
+import { AnsweredQuestions } from './answered-questions';
 import { EndedCard } from './ended-card';
 import { QuestionCard } from './question-card';
 import { ReadyCard } from './ready-card';
@@ -90,7 +91,7 @@ export function GenerationPage({ generation }: { generation: Generation }) {
             />
             <div
                 className={
-                    'mx-auto flex w-full max-w-[536px] flex-col gap-5 max-md:gap-4 max-md:px-4 max-md:py-2 ' +
+                    'mx-auto flex w-full max-w-3xl flex-col gap-5 max-md:gap-4 max-md:px-4 max-md:py-2 ' +
                     (generation.status === 'awaiting_answer'
                         ? 'max-md:pb-[calc(6rem+env(safe-area-inset-bottom))]'
                         : 'max-md:pb-8')
@@ -109,6 +110,15 @@ export function GenerationPage({ generation }: { generation: Generation }) {
                                 status={step.status}
                                 badge={step.badge}
                             >
+                                {step.key === 'question' &&
+                                    generation.answers && (
+                                        <AnsweredQuestions
+                                            questions={
+                                                generation.questions ?? []
+                                            }
+                                            answers={generation.answers}
+                                        />
+                                    )}
                                 {step.key === 'draft' && (
                                     <ActivityFeed
                                         activity={generation.activity}
@@ -127,7 +137,10 @@ export function GenerationPage({ generation }: { generation: Generation }) {
                     </p>
                 )}
                 {generation.status === 'awaiting_answer' && (
-                    <QuestionCard generation={generation} />
+                    <QuestionCard
+                        generation={generation}
+                        onCancel={() => setConfirmCancel(true)}
+                    />
                 )}
                 {generation.problem && (
                     <ReadyCard problem={generation.problem} />

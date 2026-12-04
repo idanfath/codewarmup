@@ -61,6 +61,7 @@ function Entry({ entry, current }: { entry: ActivityEntry; current: boolean }) {
             className={cn(
                 'flex items-start gap-2 text-xs',
                 thought ? 'text-muted-foreground' : 'text-foreground',
+                entry.kind === 'ask' && 'text-warning',
                 entry.tone === 'ok' && 'text-success',
                 entry.tone === 'fail' && 'text-destructive',
             )}

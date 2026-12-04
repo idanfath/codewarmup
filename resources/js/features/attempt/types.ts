@@ -30,6 +30,8 @@ export type ProblemHeader = {
     title: string;
     difficulty: Difficulty;
     topics: string[];
+    /** The page this problem was generated on; null for seeded problems. */
+    generationUrl: string | null;
 };
 
 /** Props of app/attempts/work (AttemptPresenter::work). */
@@ -69,6 +71,7 @@ export type ReviewPageProps = {
         testCount: number;
         /** The editorial's reference solution, always Python. */
         referenceSolution: { language: LanguageId; code: string };
+        bruteForceSolution: { language: LanguageId; code: string } | null;
     };
     attempt: {
         id: number;

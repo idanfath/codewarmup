@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Lightbulb, Maximize2, Sparkles } from 'lucide-react';
+import { ChevronDown, Lightbulb, Maximize2, Sparkles } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 
 import { LanguageIcon } from '@/components/brand/language-icon';
@@ -170,10 +170,70 @@ function EditorialCard({ problem }: { problem: ReviewPageProps['problem'] }) {
                                 language={problem.referenceSolution.language}
                             />
                         </div>
+                        {problem.bruteForceSolution && (
+                            <BruteForce solution={problem.bruteForceSolution} />
+                        )}
                     </div>
                 </DialogContent>
             </Dialog>
         </Card>
+    );
+}
+
+/**
+ * The slow, obviously correct solution the generator checked the reference
+ * against: folded, since the reference is the answer and this is the step
+ * before it.
+ */
+function BruteForce({
+    solution,
+}: {
+    solution: NonNullable<ReviewPageProps['problem']['bruteForceSolution']>;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <div className="mt-6 flex flex-col gap-3">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                className="flex items-center gap-2 self-start text-left"
+            >
+                <ChevronDown
+                    className={cn(
+                        'size-4 transition-transform',
+                        open && 'rotate-180',
+                    )}
+                    aria-hidden="true"
+                />
+                <span className="font-heading text-base font-bold">
+                    Solusi naif (brute force)
+                </span>
+                <Badge variant="outline">
+                    <LanguageIcon
+                        language={solution.language}
+                        size="sm"
+                        className="size-4 text-[8px]"
+                    />
+                    {languages[solution.language].label}
+                </Badge>
+            </button>
+            {open && (
+                <>
+                    <p className="text-sm text-muted-foreground">
+                        Cara paling langsung: mencoba semua kemungkinan. Benar,
+                        tapi terlalu lambat untuk batasan besar. Bandingkan
+                        dengan solusi di atas untuk melihat ide yang membuatnya
+                        cepat.
+                    </p>
+                    <CodeBlock
+                        code={solution.code}
+                        language={solution.language}
+                    />
+                </>
+            )}
+        </div>
     );
 }
 
@@ -435,6 +495,17 @@ export function ReviewPage(props: ReviewPageProps) {
                         {attempt.status === 'passed'
                             ? 'Selesai, semua test lolos'
                             : 'Selesai, menyerah'}
+                        {problem.generationUrl && (
+                            <>
+                                {' · '}
+                                <Link
+                                    href={problem.generationUrl}
+                                    className="underline-offset-4 hover:text-foreground hover:underline"
+                                >
+                                    Lihat proses pembuatan
+                                </Link>
+                            </>
+                        )}
                     </p>
                 </div>
                 <div className="flex gap-2">
