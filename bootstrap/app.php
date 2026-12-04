@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+        // Whitespace in source code and program input is meaningful.
+        $middleware->trimStrings(except: ['code', 'stdin']);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

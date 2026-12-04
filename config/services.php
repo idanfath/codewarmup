@@ -38,6 +38,14 @@ return [
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URL'),
     ],
+    // Self-hosted Piston sandbox for running user code (SRS 6.5, NF-01).
+    // Never expose it publicly: its API has no auth.
+    'piston' => [
+        'url' => env('PISTON_URL', 'http://127.0.0.1:2000'),
+        'run_timeout_ms' => (int) env('PISTON_RUN_TIMEOUT_MS', 3000),
+        'compile_timeout_ms' => (int) env('PISTON_COMPILE_TIMEOUT_MS', 10000),
+        'memory_limit_mb' => (int) env('PISTON_MEMORY_LIMIT_MB', 256),
+    ],
     'groq' => [
         'key' => env('GROQ_API_KEY'),
         'transcription_model' => env('GROQ_TRANSCRIPTION_MODEL', 'whisper-large-v3'),

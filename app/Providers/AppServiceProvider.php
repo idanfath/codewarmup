@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Enums\Theme;
+use App\Services\CodeRunner\CodeRunner;
+use App\Services\CodeRunner\PistonRunner;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Date;
@@ -25,7 +27,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(CodeRunner::class, fn (): CodeRunner => new PistonRunner(
+            url: (string) config('services.piston.url'),
+            runTimeoutMs: (int) config('services.piston.run_timeout_ms'),
+            compileTimeoutMs: (int) config('services.piston.compile_timeout_ms'),
+            memoryLimitBytes: (int) config('services.piston.memory_limit_mb') * 1024 * 1024,
+        ));
     }
 
     /**

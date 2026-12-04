@@ -1,4 +1,4 @@
-import { Bell, LayoutGrid, List, Settings } from 'lucide-react';
+import { Bell, LayoutGrid, List, Settings, SquareTerminal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import app from '@/routes/app';
@@ -33,6 +33,12 @@ const problems: AppNavigationItem = {
   href: app.problems.index(),
 };
 
+const editor: AppNavigationItem = {
+  label: 'Editor',
+  icon: SquareTerminal,
+  href: app.editor(),
+};
+
 const notifications: AppNavigationItem = {
   label: 'Notifikasi',
   icon: Bell,
@@ -51,14 +57,14 @@ export const appNavigation: AppNavigationCategory[] = [
     id: 'application',
     hidden: true,
     label: 'Aplikasi',
-    items: [dashboard, problems, notifications],
+    items: [dashboard, problems, editor, notifications],
   },
 ];
 
 export const mobileAppNavigation: AppNavigationCategory = {
   id: 'mobile',
   label: 'Navigasi',
-  items: [dashboard, problems, settings],
+  items: [dashboard, problems, editor, settings],
 };
 
 export function isNavItemActive(item: AppNavigationItem, path: string): boolean {

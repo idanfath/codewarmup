@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CodeRunController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PreferencesController;
@@ -49,6 +50,11 @@ Route::middleware(['auth', 'auth.session', 'verified'])
         Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');
+
+        Route::get('/editor', [CodeRunController::class, 'editor'])->name('editor');
+        Route::post('/run', [CodeRunController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('run');
 
         Route::post('/transcriptions', [TranscriptionController::class, 'store'])
             ->middleware('throttle:10,1')
