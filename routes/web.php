@@ -47,6 +47,7 @@ Route::middleware(['auth', 'auth.session', 'verified'])
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/soal', [ProblemController::class, 'index'])->name('problems.index');
+        Route::delete('/soal/{problem}', [ProblemController::class, 'destroy'])->name('problems.destroy');
         Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');

@@ -74,7 +74,7 @@ class DashboardService
             'continueAttempt' => [
                 'title' => 'BFS Grid Terpendek',
                 'topic' => 'Graph',
-                'difficulty' => 'sedang',
+                'difficulty' => 'medium',
                 'passed' => 5,
                 'total' => 8,
                 'tests' => ['passed', 'passed', 'passed', 'passed', 'passed', 'failed', 'failed', 'pending'],
@@ -83,9 +83,9 @@ class DashboardService
                 'url' => $url,
             ],
             'recentProblems' => [
-                ['id' => 1, 'title' => 'Hapus Node Bernilai X', 'topic' => 'Linked list', 'difficulty' => 'mudah', 'attemptCount' => 2, 'status' => 'passed', 'score' => 78, 'url' => $url],
-                ['id' => 2, 'title' => 'Stack Kurung Seimbang', 'topic' => 'Stack', 'difficulty' => 'sedang', 'attemptCount' => 1, 'status' => 'gave_up', 'score' => 20, 'url' => $url],
-                ['id' => 3, 'title' => 'BFS Grid Terpendek', 'topic' => 'Graph', 'difficulty' => 'sedang', 'attemptCount' => 1, 'status' => 'in_progress', 'score' => null, 'url' => $url],
+                ['id' => 1, 'title' => 'Hapus Node Bernilai X', 'topic' => 'Linked list', 'difficulty' => 'easy', 'attemptCount' => 2, 'status' => 'passed', 'score' => 78, 'url' => $url],
+                ['id' => 2, 'title' => 'Stack Kurung Seimbang', 'topic' => 'Stack', 'difficulty' => 'medium', 'attemptCount' => 1, 'status' => 'gave_up', 'score' => 20, 'url' => $url],
+                ['id' => 3, 'title' => 'BFS Grid Terpendek', 'topic' => 'Graph', 'difficulty' => 'medium', 'attemptCount' => 1, 'status' => 'running', 'score' => null, 'url' => $url],
             ],
         ];
     }

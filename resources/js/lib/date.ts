@@ -73,3 +73,16 @@ export function formatAgo(dateString: string): string {
     return dateString;
   }
 }
+
+/** "Hari ini", "Kemarin", or a short day like "2 Des" (in the viewer's zone). */
+export function formatShortDay(dateString: string): string {
+  try {
+    const label = formatDateDivider(dateString);
+
+    return label === 'Hari ini' || label === 'Kemarin'
+      ? label
+      : format(new Date(dateString), 'd MMM', { locale: id });
+  } catch {
+    return dateString;
+  }
+}

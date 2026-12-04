@@ -18,7 +18,7 @@ function ProblemRow({ problem }: { problem: RecentProblem }) {
   const statusBadge = (
     <Badge
       variant={problemStatusTone[problem.status]}
-      dot={problem.status === 'in_progress'}
+      dot={problem.status === 'running'}
     >
       {problemStatusLabel[problem.status]}
     </Badge>

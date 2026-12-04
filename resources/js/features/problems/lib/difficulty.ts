@@ -1,29 +1,30 @@
-export type Difficulty = 'mudah' | 'sedang' | 'sulit';
+// Keys match the backend enums (App\Enums\Difficulty, App\Enums\AttemptStatus).
+export type Difficulty = 'easy' | 'medium' | 'hard';
 
 type BadgeTone = 'success' | 'warning' | 'destructive';
 
 export const difficultyLabel: Record<Difficulty, string> = {
-  mudah: 'Mudah',
-  sedang: 'Sedang',
-  sulit: 'Sulit',
+  easy: 'Mudah',
+  medium: 'Sedang',
+  hard: 'Sulit',
 };
 
 export const difficultyTone: Record<Difficulty, BadgeTone> = {
-  mudah: 'success',
-  sedang: 'warning',
-  sulit: 'destructive',
+  easy: 'success',
+  medium: 'warning',
+  hard: 'destructive',
 };
 
-export type ProblemStatus = 'passed' | 'gave_up' | 'in_progress';
+export type ProblemStatus = 'passed' | 'gave_up' | 'running';
 
 export const problemStatusLabel: Record<ProblemStatus, string> = {
   passed: 'Lolos',
   gave_up: 'Menyerah',
-  in_progress: 'Sedang dikerjakan',
+  running: 'Sedang dikerjakan',
 };
 
 export const problemStatusTone: Record<ProblemStatus, BadgeTone> = {
   passed: 'success',
   gave_up: 'destructive',
-  in_progress: 'warning',
+  running: 'warning',
 };
