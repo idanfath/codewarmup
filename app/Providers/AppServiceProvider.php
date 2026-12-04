@@ -6,6 +6,8 @@ use App\Enums\Theme;
 use App\Services\Ai\VertexAccessToken;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\PistonRunner;
+use App\Services\Materials\LlamaParseParser;
+use App\Services\Materials\MaterialParser;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Date;
@@ -37,6 +39,16 @@ class AppServiceProvider extends ServiceProvider
             memoryLimitBytes: (int) config('services.piston.memory_limit_mb') * 1024 * 1024,
             maxRunTimeoutMs: (int) config('services.piston.max_run_timeout_ms', 10000),
         ));
+
+        $this->app->bind(MaterialParser::class, fn (): MaterialParser => match (config('ai.parser.driver')) {
+            'llamaparse' => new LlamaParseParser(
+                key: (string) config('ai.parser.llamaparse.key'),
+                url: (string) config('ai.parser.llamaparse.url'),
+                tier: (string) config('ai.parser.llamaparse.tier'),
+                pollSeconds: (int) config('ai.parser.llamaparse.poll_seconds'),
+                timeoutSeconds: (int) config('ai.parser.llamaparse.timeout_seconds'),
+            ),
+        });
     }
 
     /**
