@@ -27,8 +27,15 @@ export function formatUsd(value: number): string {
     })}`;
 }
 
-/** "4 dtk", "3 mnt 20 dtk", "1 jam 5 mnt" */
+/**
+ * "4 dtk", "3 mnt 20 dtk", "1 jam 5 mnt". Each number keeps its unit on the
+ * same line, so a wrap splits "2 mnt" / "18 dtk", never "18" / "dtk".
+ */
 export function formatDuration(seconds: number): string {
+    return durationText(seconds).replace(/(\d) /g, '$1\u00a0');
+}
+
+function durationText(seconds: number): string {
     const s = Math.round(seconds);
 
     if (s < 60) {

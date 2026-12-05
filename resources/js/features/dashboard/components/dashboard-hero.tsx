@@ -1,5 +1,8 @@
+import { usePage } from '@inertiajs/react';
 import { BrandFlame } from '@/components/brand/brand-flame';
+
 import { CampfireArt } from '@/components/brand/campfire-art';
+import { TesterBadge } from '@/components/layout/tester-badge';
 import { cn } from '@/lib/utils';
 import { formatHeroDate, heroSubtitle } from '../lib/format';
 import type { DashboardData, WeekDay } from '../types';
@@ -46,6 +49,7 @@ function WeekRow({ week, compact }: { week: WeekDay[]; compact?: boolean }) {
 
 export function DashboardHero({ data }: { data: DashboardData }) {
     const { streak } = data;
+    const { auth } = usePage().props;
 
     return (
         <>
@@ -59,9 +63,12 @@ export function DashboardHero({ data }: { data: DashboardData }) {
                 />
                 <CampfireArt className="absolute top-1/2 right-14 hidden -translate-y-1/2 lg:block" />
                 <div className="relative flex flex-col gap-4">
-                    <p className="font-mono text-xs tracking-wider text-flame-amber">
-                        {formatHeroDate(data.today)}
-                    </p>
+                    <div className="flex items-center gap-3">
+                        <p className="font-mono text-xs tracking-wider text-flame-amber">
+                            {formatHeroDate(data.today)}
+                        </p>
+                        <TesterBadge user={auth.user} />
+                    </div>
                     <h1 className="font-heading text-4xl font-bold tracking-tight">
                         Selamat datang kembali, {data.firstName}.
                     </h1>
@@ -76,10 +83,13 @@ export function DashboardHero({ data }: { data: DashboardData }) {
                 aria-label="Ringkasan hari ini"
                 className="flex flex-col gap-4 rounded-3xl border border-cream/10 bg-ink p-4 text-cream md:hidden"
             >
-                <h1 className="flex items-center gap-2 font-heading text-lg font-bold">
-                    <BrandFlame className="size-5" />
-                    {streak.current} hari beruntun
-                </h1>
+                <div className="flex items-center justify-between gap-3">
+                    <h1 className="flex items-center gap-2 font-heading text-lg font-bold">
+                        <BrandFlame className="size-5" />
+                        {streak.current} hari beruntun
+                    </h1>
+                    <TesterBadge user={auth.user} />
+                </div>
                 <WeekRow week={streak.week} compact />
             </section>
         </>

@@ -118,6 +118,29 @@
         }
     }
 
+    /* The tester badge nudges now and then until the user hovers it. */
+    --animate-tester-nudge: tester-nudge 2.6s ease-in-out infinite;
+
+    @keyframes tester-nudge {
+        0%,
+        64%,
+        100% {
+            transform: none;
+        }
+        70% {
+            transform: rotate(-7deg) scale(1.1);
+        }
+        76% {
+            transform: rotate(6deg) scale(1.1);
+        }
+        82% {
+            transform: rotate(-4deg) scale(1.05);
+        }
+        88% {
+            transform: rotate(2deg);
+        }
+    }
+
     /* A hint the user just opened: an ember ring that fades out. */
     --animate-hint-flash: hint-flash 2.4s ease-out both;
 

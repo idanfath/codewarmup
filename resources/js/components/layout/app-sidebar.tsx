@@ -7,7 +7,6 @@ import {
     filterNavCategories,
     isNavItemActive,
 } from '@/components/layout/app-navigation';
-import { TesterBadge } from '@/components/layout/tester-badge';
 import { UserMenu } from '@/components/layout/user-menu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -146,11 +145,6 @@ function AppSidebar({ className }: AppSidebarProps) {
                 ))}
             </SidebarContent>
             <SidebarFooter className="border-t p-3">
-                {user.tester_active && (
-                    <div className="px-1.5 transition-opacity duration-200 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0">
-                        <TesterBadge user={user} />
-                    </div>
-                )}
                 <UserMenu user={user} side={collapsed ? 'right' : 'top'}>
                     <button
                         type="button"

@@ -2,7 +2,6 @@ import { Link, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
 
 import { Logo } from '@/components/brand/logo';
-import { TesterBadge } from '@/components/layout/tester-badge';
 import { UserMenu } from '@/components/layout/user-menu';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import app from '@/routes/app';
@@ -17,7 +16,6 @@ function MobileAppBar() {
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 md:hidden">
             <Logo />
             <div className="flex items-center gap-2">
-                <TesterBadge user={auth.user} />
                 <Link
                     href={app.notifications()}
                     aria-label={
