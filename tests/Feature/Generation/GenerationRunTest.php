@@ -106,7 +106,11 @@ test('a run that passes validation publishes the problem and opens attempt 1', f
             'position' => 1, 'input' => "1 1\n", 'expected_output' => "2\n", 'is_sample' => true, 'is_small' => true,
         ])
         ->and($problem->testCases()->count())->toBe(8)
-        ->and($problem->attempts()->sole())->number->toBe(1)->status->toBe(AttemptStatus::Running);
+        ->and($problem->attempts()->sole())->number->toBe(1)->status->toBe(AttemptStatus::Running)
+        ->and(Notification::query()->sole())
+        ->title->toBe('Soalmu sudah siap')
+        ->body->toBe('Jumlah Semua')
+        ->action_url->toBe(route('app.generations.show', $job));
 
     ProblemGenerator::assertPrompted(fn ($prompt) => $prompt->contains('Soal penjumlahan array')
         && $prompt->contains('Soal Lama [easy; Array]: Cari maksimum.'));
@@ -275,7 +279,11 @@ test('after the user insists on an unsupported request, the agent declines with 
         ->and($job->failure_reason)->toBe(GenerationService::DECLINED)
         ->and($job->decline_reason)->toBe('Soal di CodeWarmup harus satu file.')
         ->and($job->problem_id)->toBeNull()
-        ->and(app(GenerationPresenter::class)->show($job)['declineReason'])->toBe('Soal di CodeWarmup harus satu file.');
+        ->and(app(GenerationPresenter::class)->show($job)['declineReason'])->toBe('Soal di CodeWarmup harus satu file.')
+        ->and(Notification::query()->sole())
+        ->title->toBe('AI menolak membuat soalmu')
+        ->body->toBe('Soal di CodeWarmup harus satu file.')
+        ->action_url->toBe(route('app.generations.show', $job));
 });
 
 test('declining before asking is refused, so even random text gets a question first', function () {
@@ -308,7 +316,18 @@ test('the runner going down fails the generation with its own reason', function 
 
     expect($job->status)->toBe(GenerationStatus::Failed)
         ->and($job->failure_reason)->toBe(GenerationService::RUNNER_UNAVAILABLE)
-        ->and($job->submissions)->toBe(0);
+        ->and($job->submissions)->toBe(0)
+        ->and(Notification::query()->sole())
+        ->title->toBe('Soalmu gagal dibuat')
+        ->body->toBe('Sandbox untuk menguji soal sedang tidak bisa dihubungi.');
+});
+
+test('a cancelled generation that fails afterwards sends no notification', function () {
+    $job = GenerationJob::factory()->create(['status' => GenerationStatus::Cancelled]);
+
+    app(GenerationService::class)->fail($job, GenerationService::ERROR);
+
+    expect(Notification::query()->count())->toBe(0);
 });
 
 test('the run stops at the step limit', function () {

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\GenerationStatus;
 use App\Models\GenerationJob;
+use App\Services\Generation\GenerationService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -16,11 +17,18 @@ use Illuminate\Console\Command;
 #[Description('Expire generations whose questions were not answered in time.')]
 class ExpireGenerationQuestions extends Command
 {
-    public function handle(): int
+    public function handle(GenerationService $generations): int
     {
-        $expired = GenerationJob::where('status', GenerationStatus::AwaitingAnswer)
+        $jobs = GenerationJob::where('status', GenerationStatus::AwaitingAnswer)
             ->where('answer_deadline', '<', now())
-            ->update(['status' => GenerationStatus::Expired, 'finished_at' => now()]);
+            ->get();
+
+        foreach ($jobs as $job) {
+            $job->update(['status' => GenerationStatus::Expired, 'finished_at' => now()]);
+            $generations->notifyExpired($job);
+        }
+
+        $expired = $jobs->count();
 
         $this->info("Expired {$expired} generation(s).");
 

@@ -6,6 +6,7 @@ use App\Jobs\RunGeneration;
 use App\Models\Attempt;
 use App\Models\GenerationJob;
 use App\Models\Material;
+use App\Models\Notification;
 use App\Models\Problem;
 use App\Models\User;
 use App\Services\Materials\MaterialParseFailed;
@@ -222,7 +223,11 @@ test('the scheduler expires unanswered questions', function () {
     $this->artisan('generations:expire')->assertSuccessful();
 
     expect($late->fresh()->status)->toBe(GenerationStatus::Expired)
-        ->and($waiting->fresh()->status)->toBe(GenerationStatus::AwaitingAnswer);
+        ->and($waiting->fresh()->status)->toBe(GenerationStatus::AwaitingAnswer)
+        ->and(Notification::query()->sole())
+        ->title->toBe('Pertanyaan AI kedaluwarsa')
+        ->action_url->toBe(route('app.generations.show', $late))
+        ->and(Notification::query()->sole()->recipients()->pluck('user_id')->all())->toBe([$late->user_id]);
 });
 
 test('materials are parsed once before the agent runs; a failed file becomes a warning', function () {

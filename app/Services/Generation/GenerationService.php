@@ -89,6 +89,34 @@ class GenerationService
             'decline_reason' => $declineReason,
             'finished_at' => now(),
         ]);
+
+        $this->notify(
+            $job,
+            $reason === self::DECLINED ? 'AI menolak membuat soalmu' : 'Soalmu gagal dibuat',
+            match ($reason) {
+                self::DECLINED => $declineReason ?? 'AI membatalkan pembuatan soal ini.',
+                self::VALIDATION_FAILED => 'Soalnya belum lolos validasi setelah tiga kali dicoba.',
+                self::RUNNER_UNAVAILABLE => 'Sandbox untuk menguji soal sedang tidak bisa dihubungi.',
+                default => 'AI berhenti sebelum soalnya selesai.',
+            },
+            route('app.generations.show', $job),
+            'Lihat',
+        );
+    }
+
+    /**
+     * Tells the user their questions went unanswered past the deadline
+     * (SRS 6.3); the expire command calls this for each expired job.
+     */
+    public function notifyExpired(GenerationJob $job): void
+    {
+        $this->notify(
+            $job,
+            'Pertanyaan AI kedaluwarsa',
+            'Pertanyaannya tidak dijawab tepat waktu, jadi pembuatan soal dihentikan.',
+            route('app.generations.show', $job),
+            'Lihat',
+        );
     }
 
     private function prompt(GenerationRun $run): void
@@ -167,12 +195,15 @@ class GenerationService
         } catch (AttemptAlreadyRunning) {
             // F-17 keeps this from happening; the problem is still published.
         }
+
+        // Links to the generation page (its ready card opens the attempt), so
+        // a user still watching that page gets no toast.
+        $this->notify($job, 'Soalmu sudah siap', $problem->title, route('app.generations.show', $job), 'Lihat soal');
     }
 
     /**
      * Waits for the user's answer and tells them, since they may have left
-     * the page while the agent worked (in-app notification plus a toast; the
-     * toast is skipped on the generation page itself while it is in view).
+     * the page while the agent worked.
      */
     private function awaitAnswer(GenerationJob $job): void
     {
@@ -183,16 +214,32 @@ class GenerationService
 
         $questions = collect($job->questions ?? [])->pluck('question')->filter();
 
-        $this->notifications->send(
-            title: 'AI punya pertanyaan untukmu',
-            targetType: NotificationTargetType::User,
-            createdBy: null,
-            body: $questions->count() > 1
+        $this->notify(
+            $job,
+            'AI punya pertanyaan untukmu',
+            $questions->count() > 1
                 ? $questions->first().' (+'.($questions->count() - 1).' pertanyaan lagi)'
                 : $questions->first(),
+            route('app.generations.show', $job),
+            'Jawab',
+        );
+    }
+
+    /**
+     * Generation runs in the background, so every outcome reaches the user as
+     * an in-app notification plus a toast (skipped by the client when the
+     * linked page is already in view).
+     */
+    private function notify(GenerationJob $job, string $title, ?string $body, string $url, string $label): void
+    {
+        $this->notifications->send(
+            title: $title,
+            targetType: NotificationTargetType::User,
+            createdBy: null,
+            body: $body,
             recipientIds: [$job->user_id],
-            action_url: route('app.generations.show', $job),
-            action_label: 'Jawab',
+            action_url: $url,
+            action_label: $label,
         );
     }
 }
