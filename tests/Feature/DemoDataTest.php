@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AttemptStatus;
 use App\Models\AiUsageLog;
 use App\Models\Notification;
 use App\Models\ReviewModerationCase;
@@ -22,6 +23,7 @@ test('demo data fills the admin area and demo:clear removes all of it', function
     expect($demoUsers->count())->toBe(16)
         ->and($jury->isTester())->toBeTrue()
         ->and($jury->attempts()->count())->toBeGreaterThan(3)
+        ->and($jury->attempts()->where('status', AttemptStatus::Running)->exists())->toBeFalse()
         ->and(User::query()->where('email', DemoSeeder::JURY_ADMIN_EMAIL)->firstOrFail()->isAdmin())->toBeTrue()
         ->and(AiUsageLog::query()->whereIn('user_id', $demoUsers->pluck('id'))->count())->toBeGreaterThan(100)
         ->and(ReviewModerationCase::query()->count())->toBe(3)

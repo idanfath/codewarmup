@@ -129,7 +129,7 @@ class DemoSeeder extends Seeder
         return ['name' => 'Juri', 'slug' => 'juri', 'email' => self::JURY_EMAIL, 'joined' => 7, 'streak' => 3, 'chat' => 2,
             'tester' => true, 'testerUntil' => $until ? CarbonImmutable::parse($until)->endOfDay() : $realNow->addDays(30),
             'password' => $this->juryPassword(self::JURY_EMAIL, config('demo.jury_password')),
-            'sessions' => [[6, 'pass'], [4, 'gaveup'], [2, 'pass'], [1, 'struggle'], [0, 'pass'], [0, 'unsolved'], [0, 'running']]];
+            'sessions' => [[6, 'pass'], [4, 'gaveup'], [2, 'pass'], [1, 'struggle'], [0, 'pass'], [0, 'unsolved']]];
     }
 
     private function seedJuryAdmin(CarbonImmutable $realNow): User
