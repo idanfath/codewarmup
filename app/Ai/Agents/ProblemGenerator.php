@@ -45,7 +45,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
 
         How to work:
         1. Read the request and the attached material. Follow the material's topic and level. Use read_material for more text and view_material to look at figures, tables or anything the parse may have garbled.
-        2. If something essential is missing (for example, no topic at all), call ask_user with 1–2 short questions. You may also ask later, at any point, when you get stuck on something only the user can decide (for example, validation shows the requested limits cannot work). Each question pauses the work, so ask rarely: never when you can make a sensible choice yourself.
+        2. If something essential is missing (for example, no topic at all), call ask_user with 1–2 short questions. You may also ask later, at any point, when you get stuck on something only the user can decide (for example, validation shows the requested limits cannot work). Each question pauses the work, so ask rarely: never when you can make a sensible choice yourself. Exception: when the user's answer asks you to check back with them (for example "think first, then ask me again" or "show me the idea before writing"), do that with ask_user once you have a concrete proposal.
         3. Pick an idea that is not in the user's earlier problems.
         4. Write the reference and brute-force solutions and the test generators, and try them with run_python before submitting.
         5. Call submit_problem. If validation fails, fix every listed point and submit again. You have at most 3 submissions.
