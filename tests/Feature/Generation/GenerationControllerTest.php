@@ -226,7 +226,7 @@ test('the scheduler expires unanswered questions', function () {
         ->and($waiting->fresh()->status)->toBe(GenerationStatus::AwaitingAnswer)
         ->and(Notification::query()->sole())
         ->title->toBe('Pertanyaan AI kedaluwarsa')
-        ->action_url->toBe(route('app.generations.show', $late))
+        ->action_url->toBe(route('app.generations.show', $late, false))
         ->and(Notification::query()->sole()->recipients()->pluck('user_id')->all())->toBe([$late->user_id]);
 });
 

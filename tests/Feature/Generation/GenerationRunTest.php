@@ -110,7 +110,7 @@ test('a run that passes validation publishes the problem and opens attempt 1', f
         ->and(Notification::query()->sole())
         ->title->toBe('Soalmu sudah siap')
         ->body->toBe('Jumlah Semua')
-        ->action_url->toBe(route('app.generations.show', $job));
+        ->action_url->toBe(route('app.generations.show', $job, false));
 
     ProblemGenerator::assertPrompted(fn ($prompt) => $prompt->contains('Soal penjumlahan array')
         && $prompt->contains('Soal Lama [easy; Array]: Cari maksimum.'));
@@ -215,7 +215,7 @@ test('a question from the AI notifies the user, with a link back to the generati
     expect($notification)
         ->title->toBe('AI punya pertanyaan untukmu')
         ->body->toBe('Topik apa? (+1 pertanyaan lagi)')
-        ->action_url->toBe(route('app.generations.show', $job))
+        ->action_url->toBe(route('app.generations.show', $job, false))
         ->and($notification->recipients()->pluck('user_id')->all())->toBe([$job->user_id]);
 });
 
@@ -283,7 +283,7 @@ test('after the user insists on an unsupported request, the agent declines with 
         ->and(Notification::query()->sole())
         ->title->toBe('AI menolak membuat soalmu')
         ->body->toBe('Soal di CodeWarmup harus satu file.')
-        ->action_url->toBe(route('app.generations.show', $job));
+        ->action_url->toBe(route('app.generations.show', $job, false));
 });
 
 test('declining before asking is refused, so even random text gets a question first', function () {

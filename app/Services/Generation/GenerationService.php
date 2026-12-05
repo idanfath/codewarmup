@@ -99,7 +99,7 @@ class GenerationService
                 self::RUNNER_UNAVAILABLE => 'Sandbox untuk menguji soal sedang tidak bisa dihubungi.',
                 default => 'AI berhenti sebelum soalnya selesai.',
             },
-            route('app.generations.show', $job),
+            route('app.generations.show', $job, false),
             'Lihat',
         );
     }
@@ -114,7 +114,7 @@ class GenerationService
             $job,
             'Pertanyaan AI kedaluwarsa',
             'Pertanyaannya tidak dijawab tepat waktu, jadi pembuatan soal dihentikan.',
-            route('app.generations.show', $job),
+            route('app.generations.show', $job, false),
             'Lihat',
         );
     }
@@ -198,7 +198,7 @@ class GenerationService
 
         // Links to the generation page (its ready card opens the attempt), so
         // a user still watching that page gets no toast.
-        $this->notify($job, 'Soalmu sudah siap', $problem->title, route('app.generations.show', $job), 'Lihat soal');
+        $this->notify($job, 'Soalmu sudah siap', $problem->title, route('app.generations.show', $job, false), 'Lihat soal');
     }
 
     /**
@@ -220,7 +220,7 @@ class GenerationService
             $questions->count() > 1
                 ? $questions->first().' (+'.($questions->count() - 1).' pertanyaan lagi)'
                 : $questions->first(),
-            route('app.generations.show', $job),
+            route('app.generations.show', $job, false),
             'Jawab',
         );
     }
