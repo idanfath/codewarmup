@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Jobs\SendMailJob;
 use App\Models\NotificationRecipient;
 use App\Models\User;
@@ -59,6 +60,7 @@ test('normal signup normalizes mixed-case email, persists terms_accepted_at, reg
 
     $user = User::where('email', 'john.doe@example.com')->first();
     expect($user)->not->toBeNull()
+        ->and($user->role)->toBe(UserRole::User)
         ->and($user->terms_accepted_at)->not->toBeNull()
         ->and($user->hasVerifiedEmail())->toBeFalse()
         ->and(session()->getId())->not->toBe($initialSessionId);
@@ -110,6 +112,7 @@ test('new google signup from register consent creates user, persists terms_accep
 
     $user = User::where('email', 'googleuser@gmail.com')->first();
     expect($user)->not->toBeNull()
+        ->and($user->role)->toBe(UserRole::User)
         ->and($user->google_id)->toBe('google-12345')
         ->and($user->hasVerifiedEmail())->toBeTrue()
         ->and($user->terms_accepted_at)->not->toBeNull();

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Jobs\SendMailJob;
 use App\Models\User;
 use Illuminate\Contracts\Cache\Lock;
@@ -565,7 +566,7 @@ test('consent submit ignores tampered request body fields and creates user stric
     expect($user)->not->toBeNull()
         ->and($user->name)->toBe('Session User')
         ->and($user->google_id)->toBe('google-session-id')
-        ->and($user->role)->toBeNull()
+        ->and($user->role)->toBe(UserRole::User)
         ->and($user->terms_accepted_at)->not->toBeNull()
         ->and($user->email_verified_at)->not->toBeNull()
         ->and($user->avatar)->not->toBeNull()
