@@ -5,8 +5,12 @@ namespace Database\Seeders;
 use App\Models\Problem;
 use App\Models\User;
 use Database\Seeders\Problems\CountVowels;
+use Database\Seeders\Problems\GridShortestPathCount;
 use Database\Seeders\Problems\LargestGap;
+use Database\Seeders\Problems\LongestSubarraySumAtMostS;
 use Database\Seeders\Problems\PairSum;
+use Database\Seeders\Problems\PalindromeCheck;
+use Database\Seeders\Problems\RangeSumQueries;
 use Database\Seeders\Problems\SeedProblem;
 use Database\Seeders\Problems\StairWays;
 use Illuminate\Database\Seeder;
@@ -26,7 +30,16 @@ class ProblemSeeder extends Seeder
      */
     public static function problems(): array
     {
-        return [new LargestGap, new CountVowels, new StairWays, new PairSum];
+        return [
+            new LargestGap,
+            new CountVowels,
+            new StairWays,
+            new PairSum,
+            new PalindromeCheck,
+            new RangeSumQueries,
+            new LongestSubarraySumAtMostS,
+            new GridShortestPathCount,
+        ];
     }
 
     public function run(): void
