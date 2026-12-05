@@ -248,6 +248,18 @@ test('autosave keeps the draft in the problem\'s language', function () {
     expect($attempt->refresh()->drafts)->toBe(['python' => 'print(1)']);
 });
 
+test('autosaves do not use up the submit rate limit', function () {
+    $attempt = startAttempt();
+
+    foreach (range(1, 25) as $i) {
+        $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'python', 'code' => "print({$i})"])->assertNoContent();
+    }
+
+    submitCode($attempt, 'ZERO')->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+    expect($attempt->snapshots()->count())->toBe(1);
+});
+
 test('Jalankan judges only the samples and stores nothing', function () {
     $attempt = startAttempt();
 
