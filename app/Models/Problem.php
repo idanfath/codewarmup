@@ -25,6 +25,9 @@ class Problem extends Model
     /** @use HasFactory<ProblemFactory> */
     use HasFactory;
 
+    /** Matches the column default, so a new model has it before a refresh. */
+    protected $attributes = ['language' => 'python'];
+
     protected function casts(): array
     {
         return [
@@ -32,7 +35,7 @@ class Problem extends Model
             'topics' => 'array',
             'hints' => 'array',
             'embedding' => 'array',
-            'editor_language' => ProgrammingLanguage::class,
+            'language' => ProgrammingLanguage::class,
         ];
     }
 

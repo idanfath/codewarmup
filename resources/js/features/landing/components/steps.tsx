@@ -13,7 +13,7 @@ const steps = [
     },
     {
         title: 'Kerjakan & submit',
-        body: 'Bahasa bebas, runner menilai per test case, hint bertahap.',
+        body: 'Dalam bahasa pilihanmu, runner menilai per test case, hint bertahap.',
     },
     {
         title: 'Review per attempt',

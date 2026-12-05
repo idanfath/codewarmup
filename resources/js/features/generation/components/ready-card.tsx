@@ -29,20 +29,12 @@ export function ReadyCard({
                         {topic}
                     </Badge>
                 ))}
+                <Badge variant="neutral">
+                    {languages[problem.language].label}
+                </Badge>
                 <Badge variant="neutral">{problem.testCount} test</Badge>
             </div>
             <p className="text-sm text-muted-foreground">{problem.summary}</p>
-            {problem.editorLanguage && (
-                <p className="text-sm text-muted-foreground">
-                    Editor dibuka dalam{' '}
-                    <span className="font-medium text-foreground">
-                        {languages[problem.editorLanguage].label}
-                    </span>
-                    {problem.editorLanguageReason &&
-                        ` karena ${problem.editorLanguageReason}`}
-                    . Kamu tetap bisa ganti bahasa.
-                </p>
-            )}
             {problem.attemptUrl && (
                 <div className="flex justify-end">
                     <Button size="lg" className="max-md:w-full" asChild>

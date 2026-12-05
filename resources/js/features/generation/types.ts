@@ -45,6 +45,8 @@ export type Generation = {
     description: string;
     /** Whether the AI may search the web; "Buat ulang" starts from it. */
     webSearch: boolean;
+    /** The problem's language; "Buat ulang" starts from it. */
+    language: LanguageId;
     materials: { name: string; kind: 'pdf' | 'image' }[];
     pageCount: number;
     previousProblemCount: number;
@@ -67,8 +69,7 @@ export type Generation = {
         summary: string;
         testCount: number;
         timeLimitMs: number;
-        editorLanguage: LanguageId | null;
-        editorLanguageReason: string;
+        language: LanguageId;
         attemptUrl: string | null;
     } | null;
 };

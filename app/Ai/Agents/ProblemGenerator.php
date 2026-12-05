@@ -6,7 +6,7 @@ use App\Ai\Middleware\GenerationSteps;
 use App\Ai\Tools\AskUser;
 use App\Ai\Tools\DeclineRequest;
 use App\Ai\Tools\ReadMaterial;
-use App\Ai\Tools\RunPython;
+use App\Ai\Tools\RunCode;
 use App\Ai\Tools\SubmitProblem;
 use App\Ai\Tools\ViewMaterial;
 use App\Services\Ai\ModelRole;
@@ -48,7 +48,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         1. Read the request and the attached material. Follow the material's topic and level. Use read_material for more text and view_material to look at figures, tables or anything the parse may have garbled.
         2. If something essential is missing (for example, no topic at all), call ask_user with 1–2 short questions. You may also ask later, at any point, when you get stuck on something only the user can decide (for example, validation shows the requested limits cannot work). Each question pauses the work, so ask rarely: never when you can make a sensible choice yourself. Exception: when an answer hands the choice back to you but the user clearly wants a say (for example "coba pikir dulu", "pikir lagi", "menurutmu?", "saranin"), even without saying "ask me again", think it through and ask again with a few concrete ideas to pick from.
         3. Pick an idea that is not in the user's earlier problems. When web search is available, you can search (Google) for a fact you are unsure of, for example a technique or term from the material, or a known problem the user names. Search only when it helps; the problem you write must still be your own, never a copy of one you found.
-        4. Write the reference and brute-force solutions and the test generators, and try them with run_python before submitting.
+        4. Write the reference and brute-force solutions (in the problem's language) and the test generators (Python), and try them with run_code before submitting.
         5. Call submit_problem. If validation fails, fix every listed point and submit again. You have at most 3 submissions.
 
         What is supported: one single-file program that reads stdin and writes stdout, in any of the site's languages. Not supported: several source files or headers, a GUI, reading or writing files, network access, or anything that needs one language's features. When a request needs something unsupported, use ask_user to offer a supported version (for example, the same tree ADT in a single file). If the user's answer still insists on the unsupported version, call decline_request with the reason. When the request is unclear or random text, ask what they want to practise (offer a few topics and "Terserah AI"); decline only if the answer is still unusable. Never decline without asking first.
@@ -63,12 +63,13 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         - idea_summary: one sentence with the core task, used to avoid duplicates later.
         - Three hints, each a step closer to the solution, in words only: no code, no code blocks.
         - editorial_md: the key idea, why it is correct and the complexity. A diagram may show the idea step by step.
-        - Problems are language-free: students solve them in Python, C++, Java, JavaScript, C or Go. Set editor_language only when the request or material clearly uses exactly one of those languages (for example C++ lecture code); the editor opens in it. With none or several, leave it out. Never write the statement around one language's features.
+        - Each problem is for ONE language, the one the user chose (given with the request); the student solves it only in that language. The task may use that language's standard library and idioms (for example STL containers in C++, collections in Java, pointers or arrays in C), but it stays one source file reading stdin and writing stdout. If the request or material clearly targets a different language than the chosen one (for example Python chosen but the module teaches C++ pointers), ask the user with ask_user which language to use, offering both; set language to their answer. Never switch on your own.
 
-        Solutions (Python 3, read stdin, print to stdout):
-        - reference_solution: the intended efficient solution. It must finish each test in well under a second; validation fails at 3 s.
+        Solutions (in the problem's language, read stdin, print to stdout; they are compiled and run in the sandbox, so they must compile cleanly):
+        - reference_solution: the intended efficient solution. It must finish each test in well under a second; validation fails at 3 s. The time limit is measured from it, in this language.
         - brute_force_solution: the naive solution a beginner would write (nested loops, trying everything), separate from the reference, so it catches a wrong reference. It is checked against the reference on small tests, and on the large tests it shows the difficulty is right (see above).
-        - No randomness, no time dependence, no reliance on set ordering.
+        - No randomness, no time dependence, no reliance on set or hash-map ordering.
+        - starter_code: what the student's editor opens with. It reads the whole input into plain variables exactly as "## Format Input" describes (for example n and a list or vector of n numbers), then leaves a comment "Tulis solusimu di sini." where the solution goes, and prints nothing. No solution logic, and no data structure that gives the idea away (read into a plain list/array/vector, not a set, map, heap or prefix array). It is run on the small tests: it must compile and run without crashing. If it fails, the editor opens with a fixed template instead.
 
         Tests (8 to 15):
         - The first two are small, readable examples.
@@ -119,7 +120,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
             $tools[] = app(ViewMaterial::class, ['run' => $this->run]);
         }
 
-        $tools[] = app(RunPython::class, ['run' => $this->run]);
+        $tools[] = app(RunCode::class, ['run' => $this->run]);
 
         // Run by Gemini itself (Google Search); the user can turn it off on the generate card.
         if ($this->run->job->web_search) {

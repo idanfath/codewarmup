@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\GenerationStatus;
+use App\Enums\ProgrammingLanguage;
 use App\Http\Requests\AnswerGenerationRequest;
 use App\Http\Requests\RetryGenerationRequest;
 use App\Http\Requests\StoreGenerationRequest;
@@ -42,7 +43,7 @@ class GenerationController extends Controller
         $materials = collect($request->file('materials', []))
             ->map(fn (UploadedFile $file): array => [$this->materials->store($file), $file->getClientOriginalName()]);
 
-        return $this->start($user, (string) $request->input('description', ''), $materials->all(), $request->boolean('web_search', true));
+        return $this->start($user, (string) $request->input('description', ''), $materials->all(), $request->boolean('web_search', true), $request->language());
     }
 
     public function show(GenerationJob $generation, GenerationPresenter $presenter): Response
@@ -84,8 +85,8 @@ class GenerationController extends Controller
     }
 
     /**
-     * "Buat ulang": a new job with the same materials and the description
-     * and web search choice as edited on the ended generation's page.
+     * "Buat ulang": a new job with the same materials and the description,
+     * language and web search choice as edited on the ended generation's page.
      */
     public function retry(RetryGenerationRequest $request, GenerationJob $generation): RedirectResponse
     {
@@ -102,6 +103,7 @@ class GenerationController extends Controller
             $request->description(),
             $generation->materials->map(fn (Material $material): array => [$material, $material->pivot->file_name])->all(),
             $request->webSearch(),
+            $request->language(),
         );
     }
 
@@ -140,12 +142,13 @@ class GenerationController extends Controller
     /**
      * @param  list<array{0: Material, 1: string}>  $materials  material and the file name it was uploaded as
      * @param  bool  $webSearch  whether the agent may search the web
+     * @param  ProgrammingLanguage  $language  the one language the problem is solved in
      */
-    private function start(User $user, string $description, array $materials, bool $webSearch): RedirectResponse
+    private function start(User $user, string $description, array $materials, bool $webSearch, ProgrammingLanguage $language): RedirectResponse
     {
         try {
-            $generation = DB::transaction(function () use ($user, $description, $materials, $webSearch): GenerationJob {
-                $generation = $user->generationJobs()->create(['description' => trim($description), 'web_search' => $webSearch]);
+            $generation = DB::transaction(function () use ($user, $description, $materials, $webSearch, $language): GenerationJob {
+                $generation = $user->generationJobs()->create(['description' => trim($description), 'web_search' => $webSearch, 'language' => $language]);
                 $position = 0;
 
                 // The same file attached twice is kept once.

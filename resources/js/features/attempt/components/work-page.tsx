@@ -1,19 +1,11 @@
 import type { EditorView } from '@codemirror/view';
 import { router } from '@inertiajs/react';
-import {
-    Code2,
-    Flag,
-    Laptop,
-    Lightbulb,
-    MoreVertical,
-    Play,
-    X,
-} from 'lucide-react';
+import { Flag, Laptop, Lightbulb, MoreVertical, Play, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import { LanguageIcon } from '@/components/brand/language-icon';
-import { languageList, languages } from '@/components/brand/languages';
+import { languages } from '@/components/brand/languages';
 import type { LanguageId } from '@/components/brand/languages';
 import { MobilePageBar } from '@/components/layout/mobile-page-bar';
 import { Button } from '@/components/ui/button';
@@ -27,7 +19,6 @@ import {
 } from '@/components/ui/drawer';
 import { Spinner } from '@/components/ui/spinner';
 import { CodeEditor } from '@/features/editor/components/code-editor';
-import { LanguagePicker } from '@/features/editor/components/language-picker';
 import { RunOutput } from '@/features/editor/components/run-output';
 import { StdinField } from '@/features/editor/components/stdin-field';
 import { SymbolBar } from '@/features/editor/components/symbol-bar';
@@ -78,7 +69,13 @@ function readNoticeDismissed(): boolean {
  * hints, Menyerah and Input sendiri.
  */
 export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
-    const code = useAttemptCode(attempt.id, attempt.language, attempt.drafts);
+    const language = problem.language;
+    const code = useAttemptCode(
+        attempt.id,
+        language,
+        problem.starterCode,
+        attempt.drafts,
+    );
     const samples = useSampleRun(attempt.id);
     const ownRun = useRunCode();
     const [stdin, setStdin] = useState(problem.samples[0]?.input ?? '');
@@ -88,7 +85,7 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
     const [mobileTab, setMobileTab] = useState<'statement' | 'code' | 'result'>(
         'statement',
     );
-    const [menu, setMenu] = useState<'closed' | 'main' | 'language'>('closed');
+    const [menu, setMenu] = useState<'closed' | 'main'>('closed');
     const [noticeDismissed, setNoticeDismissed] = useState(readNoticeDismissed);
     const [view, setView] = useState<EditorView | null>(null);
     const [confirm, confirmDialog] = useConfirm();
@@ -103,13 +100,13 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
         setShown('samples');
         setPanel('result');
         setMobileTab('result');
-        void samples.run(code.language, code.code);
+        void samples.run(language, code.code);
     };
 
     const submit = () => {
         router.post(
             attempts.submit.url(attempt.id),
-            { language: code.language, code: code.code },
+            { language, code: code.code },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -131,7 +128,7 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
 
     const runOwnInput = () => {
         setPanel('own');
-        void ownRun.run(code.language, code.code, stdin);
+        void ownRun.run(language, code.code, stdin);
     };
 
     // The hint just opened, until the ring animation has played.
@@ -214,7 +211,7 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
         <CodeEditor
             value={code.code}
             onChange={code.setCode}
-            language={code.language}
+            language={language}
             fontSize={FONT_SIZE}
             onRun={runSamples}
             onReady={setView}
@@ -275,11 +272,7 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
 
                 <div className="flex min-w-0 flex-col gap-4 lg:h-full lg:min-h-0">
                     <div className="flex flex-wrap items-center gap-2">
-                        <LanguagePicker
-                            value={code.language}
-                            onChange={code.setLanguage}
-                            className="w-36"
-                        />
+                        <LockedLanguage language={language} />
                         <Button
                             variant="outline"
                             onClick={askHint}
@@ -475,17 +468,16 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
             {mobileTab === 'code' && (
                 <div className="flex min-h-0 flex-1 flex-col bg-editor">
                     <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
-                        <LanguagePicker
-                            value={code.language}
-                            onChange={code.setLanguage}
-                            className="w-36 border-white/10 bg-white/5 text-[var(--code-text)]"
+                        <LockedLanguage
+                            language={language}
+                            className="border-white/10 bg-white/5 text-[var(--code-text)]"
                         />
                         <span className="text-xs text-[var(--code-text)]/60">
                             {saveLabel(code.saveState)}
                         </span>
                     </div>
                     <div className="relative min-h-0 flex-1">{editor}</div>
-                    <SymbolBar view={view} indent={indentFor(code.language)} />
+                    <SymbolBar view={view} indent={indentFor(language)} />
                 </div>
             )}
 
@@ -530,71 +522,58 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
             >
                 <DrawerContent>
                     <DrawerHeader className="sr-only">
-                        <DrawerTitle>
-                            {menu === 'language' ? 'Ganti bahasa' : 'Menu soal'}
-                        </DrawerTitle>
+                        <DrawerTitle>Menu soal</DrawerTitle>
                         <DrawerDescription>
-                            Hint, bahasa, dan menyerah.
+                            Hint dan menyerah.
                         </DrawerDescription>
                     </DrawerHeader>
-                    {menu === 'language' ? (
-                        <div className="flex flex-col p-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-                            {languageList.map((language) => (
-                                <button
-                                    key={language.id}
-                                    type="button"
-                                    onClick={() => {
-                                        code.setLanguage(language.id);
-                                        setMenu('closed');
-                                        setMobileTab('code');
-                                    }}
-                                    className={cn(
-                                        'flex items-center gap-3 rounded-md px-3 py-3 text-left text-sm font-semibold outline-none hover:bg-muted focus-visible:bg-muted',
-                                        language.id === code.language &&
-                                            'bg-surface-warm',
-                                    )}
-                                >
-                                    <LanguageIcon
-                                        language={language.id}
-                                        size="sm"
-                                    />
-                                    {language.label}
-                                </button>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col gap-1 p-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-                            <MenuRow
-                                icon={<Lightbulb />}
-                                title="Buka hint"
-                                detail={
-                                    nextHint === null
-                                        ? 'Semua hint sudah dibuka'
-                                        : `${hintsOpened} dari ${problem.hintCount} sudah dibuka, berikutnya hint ${nextHint} (−${HINT_COSTS[nextHint - 1]} poin)`
-                                }
-                                disabled={nextHint === null}
-                                onClick={askHint}
-                            />
-                            <MenuRow
-                                icon={<Code2 />}
-                                title="Ganti bahasa"
-                                detail={`Sekarang ${languages[code.language].label}`}
-                                onClick={() => setMenu('language')}
-                            />
-                            <div className="mx-3 my-1 h-px bg-border" />
-                            <MenuRow
-                                icon={<Flag />}
-                                title="Menyerah"
-                                detail="Attempt selesai dan pembahasan dibuka"
-                                destructive
-                                onClick={askGiveUp}
-                            />
-                        </div>
-                    )}
+                    <div className="flex flex-col gap-1 p-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                        <MenuRow
+                            icon={<Lightbulb />}
+                            title="Buka hint"
+                            detail={
+                                nextHint === null
+                                    ? 'Semua hint sudah dibuka'
+                                    : `${hintsOpened} dari ${problem.hintCount} sudah dibuka, berikutnya hint ${nextHint} (−${HINT_COSTS[nextHint - 1]} poin)`
+                            }
+                            disabled={nextHint === null}
+                            onClick={askHint}
+                        />
+                        <div className="mx-3 my-1 h-px bg-border" />
+                        <MenuRow
+                            icon={<Flag />}
+                            title="Menyerah"
+                            detail="Attempt selesai dan pembahasan dibuka"
+                            destructive
+                            onClick={askGiveUp}
+                        />
+                    </div>
                 </DrawerContent>
             </Drawer>
             {confirmDialog}
         </div>
+    );
+}
+
+/** The problem's language: each problem is solved in its own language only. */
+function LockedLanguage({
+    language,
+    className,
+}: {
+    language: LanguageId;
+    className?: string;
+}) {
+    return (
+        <span
+            title={`Soal ini dikerjakan dalam ${languages[language].label}`}
+            className={cn(
+                'inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium',
+                className,
+            )}
+        >
+            <LanguageIcon language={language} size="sm" />
+            {languages[language].label}
+        </span>
     );
 }
 

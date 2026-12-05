@@ -20,6 +20,8 @@ final readonly class DraftValidation
         public ?int $timeLimitMs = null,
         public ?array $embedding = null,
         public array $warnings = [],
+        /** The AI's starter code when it passed its check; null means the fixed template. */
+        public ?string $starterCode = null,
     ) {}
 
     public function passed(): bool

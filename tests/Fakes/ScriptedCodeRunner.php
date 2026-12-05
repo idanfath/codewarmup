@@ -15,7 +15,7 @@ use Closure;
  */
 class ScriptedCodeRunner implements CodeRunner
 {
-    /** @var list<array{code: string, stdin: string, output_limit: int, time_limit_ms: int|null}> */
+    /** @var list<array{language: ProgrammingLanguage, code: string, stdin: string, output_limit: int, time_limit_ms: int|null}> */
     public array $calls = [];
 
     public function __construct(
@@ -31,18 +31,18 @@ class ScriptedCodeRunner implements CodeRunner
 
     public function run(ProgrammingLanguage $language, string $code, string $stdin = ''): RunResult
     {
-        return $this->execute($code, $stdin, null);
+        return $this->execute($language, $code, $stdin, null);
     }
 
     public function runMany(ProgrammingLanguage $language, string $code, array $stdins, int $timeLimitMs): array
     {
-        return array_map(fn (string $stdin): RunResult => $this->execute($code, $stdin, $timeLimitMs), $stdins);
+        return array_map(fn (string $stdin): RunResult => $this->execute($language, $code, $stdin, $timeLimitMs), $stdins);
     }
 
-    private function execute(string $code, string $stdin, ?int $timeLimitMs): RunResult
+    private function execute(ProgrammingLanguage $language, string $code, string $stdin, ?int $timeLimitMs): RunResult
     {
         $recorder = $this->parent ?? $this;
-        $recorder->calls[] = ['code' => $code, 'stdin' => $stdin, 'output_limit' => $this->outputLimit, 'time_limit_ms' => $timeLimitMs];
+        $recorder->calls[] = ['language' => $language, 'code' => $code, 'stdin' => $stdin, 'output_limit' => $this->outputLimit, 'time_limit_ms' => $timeLimitMs];
 
         $result = ($this->script)($code, $stdin, $this->outputLimit);
 

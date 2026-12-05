@@ -2,6 +2,7 @@
 
 use App\Enums\GenerationStatus;
 use App\Enums\MaterialParseStatus;
+use App\Enums\ProgrammingLanguage;
 use App\Jobs\RunGeneration;
 use App\Models\Attempt;
 use App\Models\GenerationJob;
@@ -211,8 +212,21 @@ test('web search can be turned off for a generation', function () {
     expect(GenerationJob::sole()->web_search)->toBeFalse();
 });
 
-test('trying again starts a new generation with the same description, materials and web search choice', function () {
-    $failed = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['description' => 'Soal graf', 'web_search' => false]);
+test('a generation is for the chosen language, or the user\'s default from settings', function () {
+    $this->user->update(['default_language' => ProgrammingLanguage::Java]);
+
+    $this->actingAs($this->user)->post(route('app.generations.store'), ['description' => 'Soal stack']);
+    GenerationJob::sole()->update(['status' => GenerationStatus::Cancelled]);
+    $this->actingAs($this->user)->post(route('app.generations.store'), ['description' => 'Soal stack', 'language' => 'cpp']);
+
+    expect(GenerationJob::orderBy('id')->pluck('language')->all())->toBe([ProgrammingLanguage::Java, ProgrammingLanguage::Cpp]);
+
+    $this->actingAs($this->user)->post(route('app.generations.store'), ['description' => 'Soal stack', 'language' => 'cobol'])
+        ->assertSessionHasErrors('language');
+});
+
+test('trying again starts a new generation with the same description, materials, language and web search choice', function () {
+    $failed = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['description' => 'Soal graf', 'web_search' => false, 'language' => ProgrammingLanguage::Go]);
     $failed->materials()->attach(Material::factory()->create(), ['file_name' => 'graf.pdf', 'position' => 1]);
 
     $this->actingAs($this->user)->post(route('app.generations.retry', $failed))->assertRedirect();
@@ -221,7 +235,8 @@ test('trying again starts a new generation with the same description, materials 
     expect($retry->isNot($failed))->toBeTrue()
         ->and($retry->description)->toBe('Soal graf')
         ->and($retry->materials->sole()->pivot->file_name)->toBe('graf.pdf')
-        ->and($retry->web_search)->toBeFalse();
+        ->and($retry->web_search)->toBeFalse()
+        ->and($retry->language)->toBe(ProgrammingLanguage::Go);
     Queue::assertPushed(RunGeneration::class);
 });
 
@@ -325,19 +340,20 @@ test('admin accounts cannot generate; they use a user account for that', functio
     Queue::assertNothingPushed();
 });
 
-test('buat ulang can change the description and web search; the materials stay', function () {
+test('buat ulang can change the description, language and web search; the materials stay', function () {
     $declined = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)
         ->create(['description' => 'Soal GUI kalkulator', 'failure_reason' => 'declined', 'web_search' => true]);
     $declined->materials()->attach(Material::factory()->create(), ['file_name' => 'modul.pdf', 'position' => 1]);
 
     $this->actingAs($this->user)
-        ->post(route('app.generations.retry', $declined), ['description' => '  Soal kalkulator lewat stdin  ', 'web_search' => '0'])
+        ->post(route('app.generations.retry', $declined), ['description' => '  Soal kalkulator lewat stdin  ', 'web_search' => '0', 'language' => 'c'])
         ->assertRedirect();
 
     $retry = GenerationJob::latest('id')->first();
     expect($retry->isNot($declined))->toBeTrue()
         ->and($retry->description)->toBe('Soal kalkulator lewat stdin')
         ->and($retry->web_search)->toBeFalse()
+        ->and($retry->language)->toBe(ProgrammingLanguage::C)
         ->and($retry->materials->sole()->pivot->file_name)->toBe('modul.pdf');
 });
 

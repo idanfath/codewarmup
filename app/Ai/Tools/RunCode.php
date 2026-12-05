@@ -15,10 +15,11 @@ use Laravel\Ai\Tools\Request;
 use Stringable;
 
 /**
- * Runs Python in the same sandbox the judge uses, so the agent can try its
- * solutions and generators before submitting.
+ * Runs code in the same sandbox the judge uses, so the agent can try its
+ * solutions (in the problem's language) and generators (Python) before
+ * submitting.
  */
-class RunPython implements Tool
+class RunCode implements Tool
 {
     private const STDOUT_CLIP = 4000;
 
@@ -31,22 +32,23 @@ class RunPython implements Tool
 
     public function name(): string
     {
-        return 'run_python';
+        return 'run_code';
     }
 
     public function description(): Stringable|string
     {
-        return 'Run a Python 3 program in the judge sandbox (no network, 3 s) and get its status, time, stdout and stderr. '
+        return 'Run a single-file program in the judge sandbox (no network, 3 s) and get its status, time, stdout and stderr. '
             .'Use it to check solutions, generators and edge cases before submitting.';
     }
 
     public function handle(Request $request): Stringable|string
     {
         $this->run->progress(GenerationStep::TestingCode);
-        $line = $this->run->note('run', 'Menjalankan kode Python');
+        $language = ProgrammingLanguage::tryFrom((string) $request->string('language')) ?? ProgrammingLanguage::Python;
+        $line = $this->run->note('run', "Menjalankan kode {$language->label()}");
 
         try {
-            $result = $this->runner->run(ProgrammingLanguage::Python, (string) $request->string('code'), (string) $request->string('stdin'));
+            $result = $this->runner->run($language, (string) $request->string('code'), (string) $request->string('stdin'));
         } catch (RunnerUnavailable) {
             $this->run->runnerUnavailable = true;
             $this->run->finish($line, 'run', 'Sandbox tidak bisa dihubungi', 'fail');
@@ -54,7 +56,7 @@ class RunPython implements Tool
             return 'The sandbox is unavailable; the generation stops here.';
         }
 
-        $this->run->finish($line, 'run', ...$this->outcome($result));
+        $this->run->finish($line, 'run', ...$this->outcome($language, $result));
 
         return implode("\n", array_filter([
             "status: {$result->status->value}",
@@ -67,7 +69,8 @@ class RunPython implements Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'code' => $schema->string()->description('Python 3 source.')->required(),
+            'language' => $schema->string()->enum(ProgrammingLanguage::values())->description('Defaults to python (generators are always Python).'),
+            'code' => $schema->string()->description('The full source file.')->required(),
             'stdin' => $schema->string()->description('Standard input for the program.'),
         ];
     }
@@ -84,14 +87,17 @@ class RunPython implements Tool
      *
      * @return array{0: string, 1: string}
      */
-    private function outcome(RunResult $result): array
+    private function outcome(ProgrammingLanguage $language, RunResult $result): array
     {
+        $name = "Kode {$language->label()}";
+
         return match ($result->status) {
-            RunStatus::Ok => ['Kode Python selesai'.($result->timeMs !== null ? ' ('.$result->timeMs.' ms)' : ''), 'ok'],
-            RunStatus::Timeout => ['Kode Python melewati batas waktu', 'fail'],
-            RunStatus::CompileError, RunStatus::RuntimeError => ['Kode Python error', 'fail'],
-            RunStatus::MemoryLimit => ['Kode Python kehabisan memori', 'fail'],
-            RunStatus::OutputLimit => ['Output kode Python terlalu besar', 'fail'],
+            RunStatus::Ok => ["{$name} selesai".($result->timeMs !== null ? ' ('.$result->timeMs.' ms)' : ''), 'ok'],
+            RunStatus::Timeout => ["{$name} melewati batas waktu", 'fail'],
+            RunStatus::CompileError => ["{$name} gagal dikompilasi", 'fail'],
+            RunStatus::RuntimeError => ["{$name} error", 'fail'],
+            RunStatus::MemoryLimit => ["{$name} kehabisan memori", 'fail'],
+            RunStatus::OutputLimit => ["Output {$name} terlalu besar", 'fail'],
         };
     }
 }

@@ -2,14 +2,16 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProgrammingLanguage;
 use App\Models\GenerationJob;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 /**
  * "Buat ulang" on an ended generation: a new job with the same materials,
- * and the description and web search choice as edited on the page. Without
+ * and the description, language and web search choice as edited on the page. Without
  * fields it repeats the old request as it was.
  */
 class RetryGenerationRequest extends FormRequest
@@ -29,6 +31,7 @@ class RetryGenerationRequest extends FormRequest
         return [
             'description' => ['sometimes', 'nullable', 'string', 'max:'.StoreGenerationRequest::MAX_DESCRIPTION],
             'web_search' => ['sometimes', 'boolean'],
+            'language' => ['sometimes', Rule::enum(ProgrammingLanguage::class)],
         ];
     }
 
@@ -62,6 +65,11 @@ class RetryGenerationRequest extends FormRequest
     public function webSearch(): bool
     {
         return $this->has('web_search') ? $this->boolean('web_search') : $this->generation()->web_search;
+    }
+
+    public function language(): ProgrammingLanguage
+    {
+        return $this->enum('language', ProgrammingLanguage::class) ?? $this->generation()->language;
     }
 
     public function generation(): GenerationJob

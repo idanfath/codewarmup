@@ -52,11 +52,11 @@ class ReviewContext
         $sections = [
             "# Problem: {$problem->title}\nDifficulty: {$problem->difficulty->value}. Topics: ".implode(', ', $problem->topics).".\n\n{$problem->statement_md}",
             "# Editorial\n{$problem->editorial_md}",
-            "# Reference solution (Python)\n```python\n{$problem->reference_solution}\n```",
+            "# Reference solution ({$problem->language->label()})\n```{$problem->language->value}\n{$problem->reference_solution}\n```",
         ];
 
         if (filled($problem->brute_force_solution)) {
-            $sections[] = "# Brute-force solution (Python, slow but obviously correct)\n```python\n{$problem->brute_force_solution}\n```";
+            $sections[] = "# Brute-force solution ({$problem->language->label()}, slow but obviously correct)\n```{$problem->language->value}\n{$problem->brute_force_solution}\n```";
         }
 
         $sections[] = $this->outcome($snapshots->count());

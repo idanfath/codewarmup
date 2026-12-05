@@ -1,6 +1,7 @@
 import { Clock, Code2, Lightbulb } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+import { languages } from '@/components/brand/languages';
 import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -96,7 +97,7 @@ export function StatementPanel({
                     ))}
                     <Badge variant="neutral">
                         <Code2 aria-hidden="true" />
-                        Bahasa bebas, stdin/stdout
+                        {languages[problem.language].label}, stdin/stdout
                     </Badge>
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <Clock className="size-3.5" aria-hidden="true" />

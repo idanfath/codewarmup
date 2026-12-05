@@ -39,6 +39,10 @@ export type WorkPageProps = {
     problem: ProblemHeader & {
         statementMd: string;
         timeLimitMs: number;
+        /** The one language this problem is solved in. */
+        language: LanguageId;
+        /** Input-reading code written for this problem; null uses the language template. */
+        starterCode: string | null;
         hintCount: number;
         samples: { position: number; input: string; output: string }[];
     };

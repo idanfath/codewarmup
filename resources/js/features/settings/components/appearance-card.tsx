@@ -33,9 +33,12 @@ export function AppearanceCard() {
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={languageId} className="font-medium">
-          Bahasa default di editor
+          Bahasa default
         </Label>
         <LanguageSelect id={languageId} />
+        <p className="text-xs text-muted-foreground">
+          Terpilih otomatis saat membuat soal baru dan di editor bebas.
+        </p>
       </div>
     </Card>
   );

@@ -11,22 +11,25 @@ const SAVE_DELAY_MS = 1000;
 export type SaveState = 'saved' | 'pending' | 'error';
 
 /**
- * The code of a running attempt, one draft per language. Changes are saved
+ * The code of a running attempt, in the problem's one language. It opens
+ * with the problem's own starter (input reading written for this problem)
+ * or the language's template. Changes are saved
  * to the server a second after typing stops, and flushed when the tab is
  * hidden or closed, so another device picks up where this one left off.
  */
 export function useAttemptCode(
     attemptId: number,
-    initialLanguage: LanguageId,
+    language: LanguageId,
+    problemStarter: string | null,
     initialDrafts: Partial<Record<LanguageId, string>>,
 ) {
-    const [language, setLanguageState] = useState(initialLanguage);
     const [drafts, setDrafts] = useState(initialDrafts);
     const [saveState, setSaveState] = useState<SaveState>('saved');
     const pending = useRef<{ language: LanguageId; code: string } | null>(null);
     const timer = useRef<number | null>(null);
 
-    const code = drafts[language] ?? problemStarters[language];
+    const starter = problemStarter || problemStarters[language];
+    const code = drafts[language] ?? starter;
 
     const flush = useCallback(
         (keepalive = false) => {
@@ -106,21 +109,7 @@ export function useAttemptCode(
         [language, schedule],
     );
 
-    const setLanguage = useCallback(
-        (next: LanguageId) => {
-            setLanguageState(next);
-            schedule({
-                language: next,
-                code: drafts[next] ?? problemStarters[next],
-            });
-        },
-        [drafts, schedule],
-    );
+    const resetCode = useCallback(() => setCode(starter), [starter, setCode]);
 
-    const resetCode = useCallback(
-        () => setCode(problemStarters[language]),
-        [language, setCode],
-    );
-
-    return { language, code, setCode, setLanguage, resetCode, saveState };
+    return { code, setCode, resetCode, saveState };
 }

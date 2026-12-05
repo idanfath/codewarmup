@@ -13,6 +13,8 @@ use App\Models\Problem;
 use App\Services\Ai\Embedder;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\RunnerUnavailable;
+use App\Services\CodeRunner\RunResult;
+use App\Services\CodeRunner\RunStatus;
 use App\Services\Generation\GenerationPresenter;
 use App\Services\Generation\GenerationRun;
 use App\Services\Generation\GenerationService;
@@ -71,9 +73,12 @@ function runGeneration(GenerationJob $job): GenerationJob
 }
 
 beforeEach(function () {
-    $this->runner = new ScriptedCodeRunner(fn (string $code, string $stdin): string => $code === 'WRONG'
-        ? "0\n"
-        : array_sum(array_map('intval', preg_split('/\s+/', trim($stdin)))).PHP_EOL);
+    $this->runner = new ScriptedCodeRunner(fn (string $code, string $stdin): RunResult|string => match ($code) {
+        'WRONG' => "0\n",
+        'STARTER' => '',
+        'CRASH' => new RunResult(RunStatus::RuntimeError, '', 'IndexError', 1, 10, 3000),
+        default => array_sum(array_map('intval', preg_split('/\s+/', trim($stdin)))).PHP_EOL,
+    });
     $this->app->instance(CodeRunner::class, $this->runner);
 
     $this->app->instance(Embedder::class, new class extends Embedder
@@ -89,7 +94,7 @@ test('a run that passes validation publishes the problem and opens attempt 1', f
     $job = GenerationJob::factory()->create(['description' => 'Soal penjumlahan array']);
     Problem::factory()->for($job->user)->create(['title' => 'Soal Lama', 'idea_summary' => 'Cari maksimum.', 'topics' => ['Array']]);
     ProblemGenerator::fake([
-        toolCall('run_python', ['code' => 'print(1)']),
+        toolCall('run_code', ['code' => 'print(1)']),
         toolCall('submit_problem', submission()),
     ])->preventStrayPrompts();
 
@@ -118,38 +123,73 @@ test('a run that passes validation publishes the problem and opens attempt 1', f
         && $prompt->contains('Soal Lama [easy; Array]: Cari maksimum.'));
 });
 
-test('a language the agent picks is kept on the problem and opens attempt 1 in it', function () {
-    $job = GenerationJob::factory()->create();
+test('the problem is written, checked and opened in the language the user chose', function () {
+    $job = GenerationJob::factory()->create(['language' => ProgrammingLanguage::Cpp]);
     $job->user->update(['default_language' => ProgrammingLanguage::Java]);
+    ProblemGenerator::fake([toolCall('submit_problem', submission(['language' => 'cpp']))])->preventStrayPrompts();
+
+    $problem = runGeneration($job)->problem;
+
+    expect($problem->language)->toBe(ProgrammingLanguage::Cpp)
+        ->and($problem->attempts()->sole()->language)->toBe(ProgrammingLanguage::Cpp)
+        ->and(collect($this->runner->calls)->whereIn('code', ['REF', 'BRUTE'])->pluck('language')->unique()->all())->toBe([ProgrammingLanguage::Cpp])
+        ->and(app(GenerationPresenter::class)->show($job->fresh()))
+        ->language->toBe('cpp')
+        ->problem->language->toBe('cpp');
+
+    ProblemGenerator::assertPrompted(fn ($prompt) => $prompt->contains('The user chose C++ (language: cpp).'));
+});
+
+test('another language than the chosen one is refused until the user was asked', function () {
+    $job = GenerationJob::factory()->create();
     ProblemGenerator::fake([
-        toolCall('submit_problem', submission(['editor_language' => 'cpp', 'editor_language_reason' => 'materimu memakai C++'])),
+        toolCall('submit_problem', submission(['language' => 'cpp'])),
+        toolCall('submit_problem', submission(['language' => 'python'])),
     ])->preventStrayPrompts();
 
-    $problem = runGeneration($job)->problem;
+    $job = runGeneration($job);
 
-    expect($problem->editor_language)->toBe(ProgrammingLanguage::Cpp)
-        ->and($problem->attempts()->sole()->language)->toBe(ProgrammingLanguage::Cpp)
-        ->and(app(GenerationPresenter::class)->show($job->fresh())['problem'])
-        ->toMatchArray(['editorLanguage' => 'cpp', 'editorLanguageReason' => 'materimu memakai C++']);
+    expect($job->submissions)->toBe(1)
+        ->and($job->problem->language)->toBe(ProgrammingLanguage::Python);
 });
 
-test('without a picked language attempt 1 opens in the user\'s default', function () {
-    $job = GenerationJob::factory()->create();
-    $job->user->update(['default_language' => ProgrammingLanguage::Java]);
-    ProblemGenerator::fake([toolCall('submit_problem', submission())])->preventStrayPrompts();
+test('after asking, the agent may switch to the language the user answered', function () {
+    $job = GenerationJob::factory()->create([
+        'question_rounds' => [['questions' => [['question' => 'Python atau C++?', 'options' => []]], 'answers' => ['C++']]],
+    ]);
+    ProblemGenerator::fake([toolCall('submit_problem', submission(['language' => 'cpp']))])->preventStrayPrompts();
 
-    $problem = runGeneration($job)->problem;
+    $job = runGeneration($job);
 
-    expect($problem->editor_language)->toBeNull()
-        ->and($problem->attempts()->sole()->language)->toBe(ProgrammingLanguage::Java);
+    expect($job->problem->language)->toBe(ProgrammingLanguage::Cpp)
+        ->and(collect($job->activity)->firstWhere('kind', 'language')['text'])->toBe('Bahasa soal diganti ke C++ sesuai jawabanmu');
 });
+
+test('a starter that only reads the input is kept for the editor', function () {
+    ProblemGenerator::fake([toolCall('submit_problem', submission(['starter_code' => 'STARTER']))])->preventStrayPrompts();
+
+    $problem = runGeneration(GenerationJob::factory()->create())->problem;
+
+    expect($problem->starter_code)->toBe('STARTER')
+        ->and(collect($this->runner->calls)->where('code', 'STARTER')->count())->toBe(6);
+});
+
+test('a starter that crashes or already solves the tests is dropped for the fixed template', function (string $starter) {
+    ProblemGenerator::fake([toolCall('submit_problem', submission(['starter_code' => $starter]))])->preventStrayPrompts();
+
+    $job = runGeneration(GenerationJob::factory()->create());
+
+    expect($job->status)->toBe(GenerationStatus::Succeeded)
+        ->and($job->problem->starter_code)->toBeNull()
+        ->and(collect($job->activity)->pluck('text'))->toContain('Starter code dari AI tidak lolos cek, editor memakai template bawaan');
+})->with(['crashes' => 'CRASH', 'solves' => 'REF']);
 
 test('the activity feed lists what the agent did, each action replaced by its outcome', function () {
     $job = GenerationJob::factory()->create();
     ProblemGenerator::fake([
-        toolCall('run_python', ['code' => 'print(1)']),
+        toolCall('run_code', ['code' => 'print(1)']),
         toolCall('submit_problem', submission(['reference_solution' => 'WRONG'])),
-        toolCall('submit_problem', submission(['editor_language' => 'cpp', 'editor_language_reason' => 'materimu memakai C++'])),
+        toolCall('submit_problem', submission()),
     ])->preventStrayPrompts();
 
     $activity = runGeneration($job)->activity;
@@ -158,7 +198,6 @@ test('the activity feed lists what the agent did, each action replaced by its ou
         ['run', 'Kode Python selesai (100 ms)', 'ok'],
         ['validate', 'Percobaan 1 belum lolos: 6 hal perlu diperbaiki', 'fail'],
         ['validate', 'Percobaan 2 lolos validasi', 'ok'],
-        ['language', 'Editor diatur ke C++: materimu memakai C++', null],
     ]);
 });
 
@@ -172,7 +211,7 @@ test('only the title of each streamed thought is kept, and writing the problem g
         new ReasoningEnd('e4', 'r1', time()),
         new ToolInputStart('e5', 't1', 'submit_problem', time()),
         new ReasoningDelta('e6', 'r2', 'Tanpa judul.', time()),
-        new ToolInputStart('e7', 't2', 'run_python', time()),
+        new ToolInputStart('e7', 't2', 'run_code', time()),
     ] as $event) {
         $run->record($event);
     }
@@ -386,7 +425,7 @@ test('the run stops at the step limit', function () {
     config(['ai.generation.max_steps' => 3]);
     $calls = 0;
     ProblemGenerator::fake(function () use (&$calls) {
-        return ++$calls < 3 ? toolCall('run_python', ['code' => 'print(1)']) : toolCall('submit_problem', submission(['hints' => []]));
+        return ++$calls < 3 ? toolCall('run_code', ['code' => 'print(1)']) : toolCall('submit_problem', submission(['hints' => []]));
     });
 
     $job = runGeneration(GenerationJob::factory()->create());
@@ -428,7 +467,7 @@ test('read_material returns the requested pages and view_material shows images i
     $responses = [
         toolCall('read_material', ['files' => [['file' => 1, 'pages' => [2]]]]),
         toolCall('view_material', ['files' => [['file' => 2]]]),
-        toolCall('run_python', ['code' => 'print(1)']),
+        toolCall('run_code', ['code' => 'print(1)']),
         toolCall('submit_problem', submission()),
     ];
     ProblemGenerator::fake(function (string $prompt, Collection $attachments) use (&$seen, $responses) {

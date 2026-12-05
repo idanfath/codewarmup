@@ -59,13 +59,21 @@ class DraftValidator
         $failures = [...$this->hints($draft), ...$this->diagrams($draft)];
         [$tests, $timeLimitMs, $codeFailures] = $this->runTests($draft);
         [$embedding, $similarityFailures, $warnings] = $this->similarity($draft, $user);
+        $failures = [...$failures, ...$codeFailures, ...$similarityFailures];
+        $starterCode = null;
+
+        if ($failures === []) {
+            [$starterCode, $starterWarning] = $this->starter($draft, $tests, (int) $timeLimitMs);
+            $warnings = array_values(array_filter([...$warnings, $starterWarning]));
+        }
 
         return new DraftValidation(
-            failures: [...$failures, ...$codeFailures, ...$similarityFailures],
+            failures: $failures,
             tests: $tests,
             timeLimitMs: $timeLimitMs,
             embedding: $embedding,
             warnings: $warnings,
+            starterCode: $starterCode,
         );
     }
 
@@ -213,7 +221,7 @@ class DraftValidator
         }
 
         $limit = (int) config('ai.generation.reference_time_limit_ms');
-        $first = $this->runner->runMany(ProgrammingLanguage::Python, $draft->referenceSolution, $inputs, $limit);
+        $first = $this->runner->runMany($draft->language, $draft->referenceSolution, $inputs, $limit);
 
         foreach ($first as $i => $result) {
             if ($failure = $this->referenceFailure($result, $i, $inputs[$i], $limit)) {
@@ -225,7 +233,7 @@ class DraftValidator
             return [[], null, $failures];
         }
 
-        $second = $this->runner->runMany(ProgrammingLanguage::Python, $draft->referenceSolution, $inputs, $limit);
+        $second = $this->runner->runMany($draft->language, $draft->referenceSolution, $inputs, $limit);
 
         foreach ($second as $i => $result) {
             if ($result->status !== RunStatus::Ok || OutputMatcher::normalize($result->stdout) !== OutputMatcher::normalize($first[$i]->stdout)) {
@@ -332,7 +340,7 @@ class DraftValidator
     {
         $small = array_keys(array_filter($draft->tests, fn (DraftTest $test): bool => $test->small));
         $results = $this->runner->runMany(
-            ProgrammingLanguage::Python,
+            $draft->language,
             $draft->bruteForceSolution,
             array_map(fn (int $i): string => $inputs[$i], $small),
             (int) config('services.piston.max_run_timeout_ms', 10000),
@@ -371,7 +379,7 @@ class DraftValidator
     {
         $large = array_keys(array_filter($draft->tests, fn (DraftTest $test): bool => ! $test->small));
         $results = $large === [] ? [] : $this->runner->runMany(
-            ProgrammingLanguage::Python,
+            $draft->language,
             $draft->bruteForceSolution,
             array_map(fn (int $i): string => $inputs[$i], $large),
             $timeLimitMs,
@@ -404,6 +412,40 @@ class DraftValidator
             .'Raise the limits and add large tests where it times out, or make the problem easy.',
             $timeLimitMs, $draft->difficulty?->value,
         )]];
+    }
+
+    /**
+     * Step 10: the AI's starter code, checked on the small tests. It must
+     * run (compile, no crash, in time) and must not already solve them. A
+     * starter that fails is dropped, not the problem: the editor then opens
+     * with the fixed template.
+     *
+     * @param  list<array{input: string, expected_output: string, is_sample: bool, is_small: bool}>  $tests
+     * @return array{0: string|null, 1: string|null} the starter to keep, and why it was dropped
+     */
+    private function starter(ProblemDraft $draft, array $tests, int $timeLimitMs): array
+    {
+        if (trim($draft->starterCode) === '') {
+            return [null, null];
+        }
+
+        $small = array_values(array_filter($tests, fn (array $test): bool => $test['is_small']));
+        $results = $this->runner->runMany($draft->language, $draft->starterCode, array_column($small, 'input'), $timeLimitMs);
+        $solved = true;
+
+        foreach ($results as $k => $result) {
+            if ($result->status !== RunStatus::Ok) {
+                return [null, "starter_code ended with {$result->status->value} on a small test, so the fixed template is used. ".$this->clip($result->stderr)];
+            }
+
+            $solved = $solved && OutputMatcher::matches($small[$k]['expected_output'], $result->stdout);
+        }
+
+        if ($solved) {
+            return [null, 'starter_code already solves the small tests, so the fixed template is used. A starter only reads the input.'];
+        }
+
+        return [$draft->starterCode, null];
     }
 
     /**

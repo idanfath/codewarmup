@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FileText, Image } from 'lucide-react';
 import { useState } from 'react';
 
+import { LanguageBadge } from '@/components/brand/language-badge';
 import { WebSearchBadge } from '@/components/brand/web-search-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -30,6 +31,7 @@ const failureMessage: Record<FailureReason, string> = {
 export function EndedCard({ generation }: { generation: Generation }) {
     const [description, setDescription] = useState(generation.description);
     const [webSearch, setWebSearch] = useState(generation.webSearch);
+    const [language, setLanguage] = useState(generation.language);
     const [processing, setProcessing] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const declined =
@@ -49,7 +51,11 @@ export function EndedCard({ generation }: { generation: Generation }) {
     const submit = () =>
         router.post(
             app.generations.retry.url(generation.id),
-            { description: description.trim(), web_search: webSearch },
+            {
+                description: description.trim(),
+                web_search: webSearch,
+                language,
+            },
             {
                 onStart: () => {
                     setProcessing(true);
@@ -134,7 +140,8 @@ export function EndedCard({ generation }: { generation: Generation }) {
             )}
 
             <div className="flex flex-wrap items-center gap-3 md:justify-end">
-                <div className="max-md:w-full md:mr-auto">
+                <div className="flex flex-wrap items-center gap-2 max-md:w-full md:mr-auto">
+                    <LanguageBadge value={language} onChange={setLanguage} />
                     <WebSearchBadge on={webSearch} onChange={setWebSearch} />
                 </div>
                 <Button variant="outline" asChild className="max-md:flex-1">

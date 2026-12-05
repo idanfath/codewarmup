@@ -22,6 +22,7 @@ class GenerationPrompt
     {
         return implode("\n\n", array_filter([
             "## Request from the user\n".(trim($job->description) ?: '(No description: base the problem on the attached material.)'),
+            "## Language\nThe user chose {$job->language->label()} (language: {$job->language->value}).",
             $this->materials($job),
             $this->previousProblems($job),
             'Write the problem now. Ask the user only if something essential is missing.',

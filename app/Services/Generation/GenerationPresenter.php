@@ -27,6 +27,7 @@ class GenerationPresenter
             'status' => $generation->status->value,
             'description' => $generation->description,
             'webSearch' => $generation->web_search,
+            'language' => $generation->language->value,
             'materials' => $generation->materials->map(fn (Material $material): array => [
                 'name' => $material->pivot->file_name,
                 'kind' => $material->isPdf() ? 'pdf' : 'image',
@@ -56,8 +57,7 @@ class GenerationPresenter
                 'summary' => $problem->idea_summary,
                 'testCount' => $problem->testCases()->count(),
                 'timeLimitMs' => $problem->time_limit_ms,
-                'editorLanguage' => $problem->editor_language?->value,
-                'editorLanguageReason' => $problem->editor_language ? ($draft['editor_language_reason'] ?? '') : '',
+                'language' => $problem->language->value,
                 'attemptUrl' => ($attempt = $problem->attempts()->oldest('number')->first())
                     ? route('app.attempts.show', $attempt)
                     : null,

@@ -2,7 +2,6 @@
 
 namespace App\Services\Attempts;
 
-use App\Enums\ProgrammingLanguage;
 use App\Models\Attempt;
 use App\Models\HintEvent;
 use App\Models\Material;
@@ -37,6 +36,9 @@ class AttemptPresenter
                 ...$this->problemHeader($problem),
                 'statementMd' => $problem->statement_md,
                 'timeLimitMs' => $problem->time_limit_ms,
+                // The editor is locked to this language; the starter is the AI's input-reading code, if it passed.
+                'language' => $problem->language->value,
+                'starterCode' => $problem->starter_code,
                 'hintCount' => count($hints),
                 'samples' => $problem->testCases()
                     ->where('is_sample', true)
@@ -81,12 +83,12 @@ class AttemptPresenter
                 // Part of the editorial (SRS: Pembahasan = explanation + reference solution).
                 // Only sent once the attempt is over; the problem page never gets it.
                 'referenceSolution' => [
-                    'language' => ProgrammingLanguage::Python->value,
+                    'language' => $problem->language->value,
                     'code' => $problem->reference_solution,
                 ],
                 // The slow, obviously correct version: shows the step from brute force to the idea.
                 'bruteForceSolution' => filled($problem->brute_force_solution) ? [
-                    'language' => ProgrammingLanguage::Python->value,
+                    'language' => $problem->language->value,
                     'code' => $problem->brute_force_solution,
                 ] : null,
             ],

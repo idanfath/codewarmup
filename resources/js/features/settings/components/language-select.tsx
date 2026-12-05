@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/select';
 import preferences from '@/routes/app/preferences';
 
-/** Saves the default editor language as soon as it changes. */
+/** Saves the default language (new problems, free editor) as soon as it changes. */
 export function LanguageSelect({ id }: { id: string }) {
   const saved = usePage<{ default_language?: LanguageId }>().props.default_language ?? 'python';
   const [pending, setPending] = useState<{ base: LanguageId; value: LanguageId } | null>(null);
@@ -37,7 +37,7 @@ export function LanguageSelect({ id }: { id: string }) {
 
   return (
     <Select value={value} onValueChange={change}>
-      <SelectTrigger id={id} className="w-full" aria-label="Bahasa default di editor">
+      <SelectTrigger id={id} className="w-full" aria-label="Bahasa default">
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">

@@ -27,14 +27,17 @@ final readonly class ProblemDraft
         public string $referenceSolution,
         public string $bruteForceSolution,
         public array $tests,
-        public ?ProgrammingLanguage $editorLanguage = null,
-        public string $editorLanguageReason = '',
+        /** The problem's one language: solutions, judging and the student's editor. */
+        public ProgrammingLanguage $language = ProgrammingLanguage::Python,
+        /** The AI's starter for the student: input reading only. Empty when none. */
+        public string $starterCode = '',
     ) {}
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  ProgrammingLanguage  $language  used when the arguments name none (the job's language)
      */
-    public static function fromArray(array $data): self
+    public static function fromArray(array $data, ProgrammingLanguage $language = ProgrammingLanguage::Python): self
     {
         $strings = fn (mixed $list): array => is_array($list)
             ? array_values(array_map('strval', array_filter($list, 'is_scalar')))
@@ -54,8 +57,8 @@ final readonly class ProblemDraft
                 fn (array $test): DraftTest => DraftTest::fromArray($test),
                 array_filter(is_array($data['tests'] ?? null) ? $data['tests'] : [], 'is_array'),
             )),
-            editorLanguage: is_string($data['editor_language'] ?? null) ? ProgrammingLanguage::tryFrom($data['editor_language']) : null,
-            editorLanguageReason: trim((string) ($data['editor_language_reason'] ?? '')),
+            language: (is_string($data['language'] ?? null) ? ProgrammingLanguage::tryFrom($data['language']) : null) ?? $language,
+            starterCode: (string) ($data['starter_code'] ?? ''),
         );
     }
 
@@ -83,8 +86,8 @@ final readonly class ProblemDraft
             'reference_solution' => $this->referenceSolution,
             'brute_force_solution' => $this->bruteForceSolution,
             'tests' => array_map(fn (DraftTest $test): array => $test->toArray(), $this->tests),
-            'editor_language' => $this->editorLanguage?->value,
-            'editor_language_reason' => $this->editorLanguageReason,
+            'language' => $this->language->value,
+            'starter_code' => $this->starterCode,
         ];
     }
 }

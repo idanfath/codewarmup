@@ -2,6 +2,7 @@
 
 use App\Enums\AttemptStatus;
 use App\Enums\GenerationStatus;
+use App\Enums\ProgrammingLanguage;
 use App\Models\Attempt;
 use App\Models\GenerationJob;
 use App\Models\Problem;
@@ -173,28 +174,28 @@ test('the same code twice is neither judged nor stored again', function () {
         ->and($this->runner->calls)->toHaveCount(1);
 });
 
-test('the same code in another language is judged again', function () {
+test('a problem is solved in its own language only, under its own time limit', function () {
+    $this->problem->update(['language' => ProgrammingLanguage::Java, 'time_limit_ms' => 1500]);
     $attempt = startAttempt();
-    submitCode($attempt, 'ZERO');
 
-    submitCode($attempt, 'ZERO', 'cpp');
+    submitCode($attempt, 'ZERO')->assertSessionHasErrors(['language' => 'Soal ini dikerjakan dalam Java.']);
+    $this->postJson(route('app.attempts.run', $attempt), ['language' => 'cpp', 'code' => 'ZERO'])->assertUnprocessable();
+    submitCode($attempt, 'ZERO', 'java')->assertSessionHasNoErrors();
 
-    expect($attempt->snapshots()->count())->toBe(2);
+    expect($attempt->language)->toBe(ProgrammingLanguage::Java)
+        ->and($this->runner->calls)->toHaveCount(1)
+        ->and($this->runner->calls[0]['time_limit_ms'])->toBe(1500);
 });
 
-test('the time limit includes the language start-up allowance', function (string $language, int $limit) {
-    $attempt = startAttempt();
+test('the editor opens with the problem\'s language and its own starter', function () {
+    $this->problem->update(['language' => ProgrammingLanguage::Cpp, 'starter_code' => "int n; std::cin >> n;\n"]);
 
-    submitCode($attempt, 'ZERO', $language);
-
-    expect($this->runner->calls[0]['time_limit_ms'])->toBe($limit);
-})->with([
-    ['python', 1000],
-    ['cpp', 1000],
-    ['javascript', 1100],
-    ['go', 1300],
-    ['java', 2000],
-]);
+    $this->get(route('app.attempts.show', startAttempt()))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('problem.language', 'cpp')
+            ->where('problem.starterCode', "int n; std::cin >> n;\n")
+            ->where('attempt.language', 'cpp'));
+});
 
 test('a runner outage stores nothing and leaves the attempt running', function () {
     $attempt = startAttempt();
@@ -238,15 +239,13 @@ test('hints open in order and stop after the last one', function () {
         ->assertInertia(fn (Assert $page) => $page->where('attempt.hints.1', ['level' => 2, 'text' => 'Jumlahkan.']));
 });
 
-test('autosave keeps one draft per language and the last language used', function () {
+test('autosave keeps the draft in the problem\'s language', function () {
     $attempt = startAttempt();
 
     $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'python', 'code' => 'print(1)'])->assertNoContent();
-    $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'go', 'code' => ''])->assertNoContent();
+    $this->putJson(route('app.attempts.draft', $attempt), ['language' => 'go', 'code' => ''])->assertUnprocessable();
 
-    $attempt->refresh();
-    expect($attempt->drafts)->toBe(['python' => 'print(1)', 'go' => ''])
-        ->and($attempt->language->value)->toBe('go');
+    expect($attempt->refresh()->drafts)->toBe(['python' => 'print(1)']);
 });
 
 test('Jalankan judges only the samples and stores nothing', function () {

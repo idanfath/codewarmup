@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GenerationStatus;
+use App\Enums\ProgrammingLanguage;
 use Database\Factories\GenerationJobFactory;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -24,6 +25,9 @@ class GenerationJob extends Model
     /** @use HasFactory<GenerationJobFactory> */
     use HasFactory;
 
+    /** Matches the column default, so a new model has it before a refresh. */
+    protected $attributes = ['language' => 'python'];
+
     protected function casts(): array
     {
         return [
@@ -32,6 +36,7 @@ class GenerationJob extends Model
             'answers' => 'array',
             'question_rounds' => 'array',
             'web_search' => 'boolean',
+            'language' => ProgrammingLanguage::class,
             'answer_deadline' => 'datetime',
             'progress' => 'array',
             'activity' => 'array',

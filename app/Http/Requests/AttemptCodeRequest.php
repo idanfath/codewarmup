@@ -8,7 +8,10 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-/** Language + code sent by the problem page (autosave, Jalankan, Submit). */
+/**
+ * Language + code sent by the problem page (autosave, Jalankan, Submit).
+ * A problem is solved in its own language only.
+ */
 class AttemptCodeRequest extends FormRequest
 {
     public function authorize(): bool
@@ -25,7 +28,7 @@ class AttemptCodeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'language' => ['required', Rule::enum(ProgrammingLanguage::class)],
+            'language' => ['required', Rule::enum(ProgrammingLanguage::class), Rule::in([$this->route('attempt')->problem->language->value])],
             'code' => [$this->routeIs('app.attempts.draft') ? 'present' : 'required', 'nullable', 'string', 'max:65536'],
         ];
     }
@@ -46,6 +49,7 @@ class AttemptCodeRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'language.in' => 'Soal ini dikerjakan dalam '.$this->route('attempt')->problem->language->label().'.',
             'code.required' => 'Kodenya masih kosong.',
             'code.max' => 'Kodenya terlalu panjang (maksimal 64 KB).',
         ];

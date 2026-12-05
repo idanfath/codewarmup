@@ -54,7 +54,7 @@ class AttemptService
                 'user_id' => $user->id,
                 'number' => ((int) $problem->attempts()->max('number')) + 1,
                 'status' => AttemptStatus::Running,
-                'language' => $problem->editor_language ?? $user->default_language ?? ProgrammingLanguage::defaultValue(),
+                'language' => $problem->language,
                 'started_at' => now(),
             ]));
         } catch (UniqueConstraintViolationException $e) {

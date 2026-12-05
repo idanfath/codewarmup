@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProgrammingLanguage;
 use App\Services\Materials\MaterialPages;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreGenerationRequest extends FormRequest
@@ -39,6 +41,7 @@ class StoreGenerationRequest extends FormRequest
             'materials' => ['nullable', 'array', 'max:'.self::MAX_FILES],
             'materials.*' => ['file', 'mimetypes:'.implode(',', self::MIME_TYPES), 'max:'.self::MAX_PDF_KB],
             'web_search' => ['sometimes', 'boolean'],
+            'language' => ['sometimes', Rule::enum(ProgrammingLanguage::class)],
         ];
     }
 
@@ -97,6 +100,14 @@ class StoreGenerationRequest extends FormRequest
             'materials.*.max' => self::sizeMessage(),
             'materials.*.file' => 'File materi gagal diunggah. Coba lagi.',
         ];
+    }
+
+    /** The chosen language, else the user's default from settings. */
+    public function language(): ProgrammingLanguage
+    {
+        return $this->enum('language', ProgrammingLanguage::class)
+            ?? $this->user()->default_language
+            ?? ProgrammingLanguage::from(ProgrammingLanguage::defaultValue());
     }
 
     private static function sizeMessage(): string

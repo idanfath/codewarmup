@@ -5,7 +5,7 @@ import { contactHref, sections } from '../config';
 const faqs = [
     {
         q: 'Bahasa pemrograman apa saja yang didukung?',
-        a: 'Python, C++, Java, JavaScript, C, dan Go. Bahasa bisa dipilih per attempt, dan bahasa default editor bisa diatur di Pengaturan.',
+        a: 'Python, C++, Java, JavaScript, C, dan Go. Kamu pilih bahasanya saat membuat soal, dan soal itu dikerjakan dalam bahasa tersebut. Bahasa default-nya bisa diatur di Pengaturan.',
     },
     {
         q: 'Apakah AI yang menilai kodeku?',

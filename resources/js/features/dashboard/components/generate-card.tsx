@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import { FileCard } from '@/components/brand/file-card';
+import { LanguageBadge } from '@/components/brand/language-badge';
+import type { LanguageId } from '@/components/brand/languages';
 import { PromptBox } from '@/components/brand/prompt-box';
 import { UploadZone } from '@/components/brand/upload-zone';
 import { WebSearchBadge } from '@/components/brand/web-search-badge';
@@ -53,7 +55,11 @@ export function GenerateCard({
     const [processing, setProcessing] = useState(false);
     const [webSearch, setWebSearch] = useState(true);
     const pickerRef = useRef<HTMLInputElement>(null);
-    const { voiceInput } = usePage<{ voiceInput?: boolean }>().props;
+    const { voiceInput, default_language: defaultLanguage } = usePage<{
+        voiceInput?: boolean;
+        default_language: LanguageId;
+    }>().props;
+    const [language, setLanguage] = useState(defaultLanguage);
 
     // A second take adds to what is already there instead of replacing it.
     const voice = useVoiceRecorder((text) => {
@@ -129,6 +135,7 @@ export function GenerateCard({
                 description: prompt.trim(),
                 materials: materials.map(({ file }) => file),
                 web_search: webSearch,
+                language,
             },
             {
                 forceFormData: true,
@@ -223,7 +230,8 @@ export function GenerateCard({
                 </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-3 md:justify-end">
-                <div className="max-md:w-full md:mr-auto">
+                <div className="flex flex-wrap items-center gap-2 max-md:w-full md:mr-auto">
+                    <LanguageBadge value={language} onChange={setLanguage} />
                     <WebSearchBadge on={webSearch} onChange={setWebSearch} />
                 </div>
                 <Button

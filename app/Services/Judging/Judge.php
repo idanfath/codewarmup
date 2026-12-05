@@ -22,15 +22,6 @@ final class Judge
     public function __construct(private readonly CodeRunner $runner) {}
 
     /**
-     * The limit a run gets: the problem's limit plus the language's start-up
-     * allowance (docs/design/attempt-spec.md, "Time limit per language").
-     */
-    public static function timeLimitFor(int $problemLimitMs, ProgrammingLanguage $language): int
-    {
-        return $problemLimitMs + $language->startupAllowanceMs();
-    }
-
-    /**
      * @param  iterable<TestCase>  $tests
      *
      * @throws RunnerUnavailable
@@ -43,7 +34,8 @@ final class Judge
             $language,
             $code,
             array_map(fn (TestCase $test): string => $test->input, $tests),
-            self::timeLimitFor($problemLimitMs, $language),
+            // Measured from the reference in the problem's own language, start-up included.
+            $problemLimitMs,
         );
 
         $results = [];
