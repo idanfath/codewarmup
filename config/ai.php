@@ -123,6 +123,10 @@ return [
         'previous_problems' => 30,
         // Slowest the reference may be on one test, so 3x of it stays under Piston's run cap.
         'reference_time_limit_ms' => 3000,
+        // Node runs the Mermaid syntax check on generated diagrams.
+        'node_binary' => env('NODE_BINARY', 'node'),
+        // Most Mermaid diagrams in the statement, and in the editorial.
+        'max_diagrams' => 2,
         // Largest test input, literal or printed by a generator script.
         'max_input_bytes' => 2 * 1024 * 1024,
     ],

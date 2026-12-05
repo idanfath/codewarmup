@@ -279,3 +279,26 @@ test('on a medium or hard problem the naive brute force must time out on a large
 
     expect(validateDraft(draft(['difficulty' => $difficulty]))->passed())->toBeTrue();
 })->with(['medium', 'hard']);
+
+test('mermaid diagrams are limited per text and must parse', function () {
+    scriptRunner();
+    $diagram = "```mermaid\ngraph TD\n  A-->B\n```";
+    $broken = "```mermaid\ngraph TD\n  A-->\n```";
+
+    expect(validateDraft(draft(['statement_md' => "Soal.\n\n{$diagram}", 'editorial_md' => "Ide.\n\n{$diagram}\n\n{$diagram}"]))->passed())->toBeTrue();
+
+    $feedback = validateDraft(draft([
+        'statement_md' => "Soal.\n\n{$diagram}\n\n{$diagram}\n\n{$diagram}",
+        'editorial_md' => "Ide.\n\n{$broken}",
+    ]))->feedback();
+
+    expect($feedback)->toContain('[diagrams] statement_md has 3 Mermaid diagrams; use at most 2')
+        ->and($feedback)->toContain('[diagrams] editorial_md diagram 1 does not parse as Mermaid: Parse error on line');
+});
+
+test('diagrams pass when the mermaid check cannot run', function () {
+    scriptRunner();
+    config(['ai.generation.node_binary' => 'no-such-node-binary']);
+
+    expect(validateDraft(draft(['statement_md' => "Soal.\n\n```mermaid\ngraph TD\n  A-->\n```"]))->passed())->toBeTrue();
+});

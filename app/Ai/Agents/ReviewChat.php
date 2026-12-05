@@ -70,6 +70,7 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions
         - [[fix:N#La-b]] followed directly by a fenced code block containing your corrected version of exactly those lines; the card shows the original lines against your code.
         - [[file:F#pP]] links page P of material file F. This one may also sit inside a sentence, where it shows as a small page link, e.g. "lihat definisinya [[file:1#p11]]".
         Write code that is not tied to a card in normal fenced code blocks.
+        Diagrams: a ```mermaid block is drawn as a diagram. Use one when a picture explains better than words, for example a recursion tree, a graph or BFS order, pointers moving over an array, or a state table; keep it small and valid Mermaid, and at most one per reply.
 
         Follow-up suggestions: end EVERY reply with 2 or 3 short questions the student might ask next about this attempt, each on its own line as [[ask:question in Indonesian]]. Make them specific to this attempt and to what you just said, and different from questions already asked.
 

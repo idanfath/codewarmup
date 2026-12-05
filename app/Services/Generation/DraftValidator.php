@@ -42,6 +42,7 @@ class DraftValidator
     public function __construct(
         private readonly CodeRunner $runner,
         private readonly Embedder $embedder,
+        private readonly MermaidChecker $mermaid,
     ) {}
 
     /**
@@ -55,7 +56,7 @@ class DraftValidator
             return new DraftValidation($failures);
         }
 
-        $failures = $this->hints($draft);
+        $failures = [...$this->hints($draft), ...$this->diagrams($draft)];
         [$tests, $timeLimitMs, $codeFailures] = $this->runTests($draft);
         [$embedding, $similarityFailures, $warnings] = $this->similarity($draft, $user);
 
@@ -127,6 +128,40 @@ class DraftValidator
         }
 
         return array_map(fn (string $message): array => ['step' => 'structure', 'message' => $message], $problems);
+    }
+
+    /**
+     * Step 7: at most a couple of Mermaid diagrams per text, each one valid.
+     * When the check cannot run (no Node), the diagrams are let through: the
+     * page shows a notice in place of one that fails to render.
+     *
+     * @return list<array{step: string, message: string}>
+     */
+    private function diagrams(ProblemDraft $draft): array
+    {
+        $max = (int) config('ai.generation.max_diagrams');
+        $failures = [];
+        $charts = [];
+
+        foreach (['statement_md' => $draft->statementMd, 'editorial_md' => $draft->editorialMd] as $field => $text) {
+            preg_match_all('/^[ \t]*```mermaid[ \t]*\n(.*?)^[ \t]*```[ \t]*$/ms', $text, $matches);
+
+            if (count($matches[1]) > $max) {
+                $failures[] = ['step' => 'diagrams', 'message' => sprintf('%s has %d Mermaid diagrams; use at most %d, only where they really help.', $field, count($matches[1]), $max)];
+            }
+
+            foreach ($matches[1] as $i => $chart) {
+                $charts[] = ['where' => sprintf('%s diagram %d', $field, $i + 1), 'chart' => $chart];
+            }
+        }
+
+        foreach ($this->mermaid->check(array_column($charts, 'chart')) ?? [] as $i => $error) {
+            if ($error !== null) {
+                $failures[] = ['step' => 'diagrams', 'message' => "{$charts[$i]['where']} does not parse as Mermaid: {$error}"];
+            }
+        }
+
+        return $failures;
     }
 
     /**

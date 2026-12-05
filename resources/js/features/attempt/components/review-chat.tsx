@@ -82,6 +82,20 @@ function useSmoothText(target: string, streaming: boolean): string {
     return streaming ? target.slice(0, shown) : target;
 }
 
+/**
+ * While a reply streams, a Mermaid block that is not closed yet would render
+ * as a parse error; it is held back until its closing fence arrives.
+ */
+function withoutOpenDiagram(text: string): { text: string; drawing: boolean } {
+    const start = text.search(
+        /^[ \t]*```mermaid[^\n]*$(?![\s\S]*^[ \t]*```[ \t]*$)/m,
+    );
+
+    return start === -1
+        ? { text, drawing: false }
+        : { text: text.slice(0, start), drawing: true };
+}
+
 function AssistantMessage({
     message,
     submits,
@@ -98,7 +112,14 @@ function AssistantMessage({
     onOpenFile: (file: number, page: number) => void;
 }) {
     const streaming = message.status === 'streaming';
-    const text = useSmoothText(message.content, streaming);
+    const smooth = useSmoothText(message.content, streaming);
+    const { text, drawing } = useMemo(
+        () =>
+            streaming
+                ? withoutOpenDiagram(smooth)
+                : { text: smooth, drawing: false },
+        [smooth, streaming],
+    );
     const segments = useMemo(() => parseReview(text, targets), [text, targets]);
 
     if (message.status === 'failed') {
@@ -212,7 +233,13 @@ function AssistantMessage({
                         );
                 }
             })}
-            {streaming && (
+            {drawing && (
+                <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                    <Spinner />
+                    Menggambar diagram…
+                </p>
+            )}
+            {streaming && !drawing && (
                 <span
                     aria-hidden="true"
                     className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-xs bg-primary align-text-bottom"

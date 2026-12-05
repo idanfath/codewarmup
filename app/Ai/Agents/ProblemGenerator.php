@@ -53,7 +53,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         What is supported: one single-file program that reads stdin and writes stdout, in any of the site's languages. Not supported: several source files or headers, a GUI, reading or writing files, network access, or anything that needs one language's features. When a request needs something unsupported, use ask_user to offer a supported version (for example, the same tree ADT in a single file). If the user's answer still insists on the unsupported version, call decline_request with the reason. When the request is unclear or random text, ask what they want to practise (offer a few topics and "Terserah AI"); decline only if the answer is still unusable. Never decline without asking first.
 
         The problem:
-        - Statement in markdown: the task, then "## Format Input", "## Format Output", "## Batasan" with exact limits. A Mermaid block is allowed when a diagram really helps. Do not write sample input/output in the statement; the first two tests are shown as examples automatically.
+        - Statement in markdown: the task, then "## Format Input", "## Format Output", "## Batasan" with exact limits. Mermaid diagrams (```mermaid blocks) are welcome where a picture really helps, such as a graph, tree, grid or array state: at most two in the statement and two in the editorial. They are syntax-checked, so keep them simple and valid. Do not write sample input/output in the statement; the first two tests are shown as examples automatically.
         - Input from stdin, output to stdout. The answer must be unique: no floating-point output unless the statement fixes the rounding, and no "print any valid answer".
         - difficulty is easy, medium or hard; match the request. Each level is checked by running the brute force on the large tests under the time limit:
           - easy: for beginners. The only challenge is seeing the general idea and applying it (loops, counting, simple frequency or sums); no tricks, no hidden edge cases, no optimisation. Keep the story short and the task obvious from it. The naive solution a beginner writes must pass every test, so keep limits small (for example N up to 1000, or up to 10^4 when the naive way is linear).
@@ -61,7 +61,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
           - hard: a non-obvious insight or DP, graphs or data structures. The naive solution must time out on the largest tests; limits up to 2*10^5 to 10^6, values up to 10^9 or 10^18 where overflow matters, and deliberate edge cases.
         - idea_summary: one sentence with the core task, used to avoid duplicates later.
         - Three hints, each a step closer to the solution, in words only: no code, no code blocks.
-        - editorial_md: the key idea, why it is correct and the complexity.
+        - editorial_md: the key idea, why it is correct and the complexity. A diagram may show the idea step by step.
         - Problems are language-free: students solve them in Python, C++, Java, JavaScript, C or Go. Set editor_language only when the request or material clearly uses exactly one of those languages (for example C++ lecture code); the editor opens in it. With none or several, leave it out. Never write the statement around one language's features.
 
         Solutions (Python 3, read stdin, print to stdout):
