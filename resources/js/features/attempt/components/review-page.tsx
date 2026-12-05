@@ -405,7 +405,7 @@ function RetryButton({
     if (runningAttemptUrl) {
         // Only one attempt may run at a time (F-17).
         return (
-            <Button asChild className="max-sm:flex-1">
+            <Button asChild className="max-sm:grow">
                 <Link href={runningAttemptUrl}>Lanjutkan attempt berjalan</Link>
             </Button>
         );
@@ -413,7 +413,7 @@ function RetryButton({
 
     return (
         <Button
-            className="max-sm:flex-1"
+            className="max-sm:grow"
             disabled={starting}
             onClick={() =>
                 router.post(
@@ -464,8 +464,9 @@ export function ReviewPage(props: ReviewPageProps) {
                         )}
                     </p>
                 </div>
-                <div className="flex gap-2">
-                    <Button asChild variant="outline" className="max-sm:flex-1">
+                {/* Wraps below sm so a long label never pushes the page sideways. */}
+                <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline" className="max-sm:grow">
                         <Link href={app.problems.index()}>
                             Kembali ke Soal Saya
                         </Link>

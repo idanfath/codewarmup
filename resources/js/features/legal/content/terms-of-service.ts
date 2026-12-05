@@ -47,7 +47,7 @@ export const termsOfService: LegalDocumentContent = {
             id: 'konten-kamu',
             title: 'Materi dan kode milikmu',
             content: [
-                'Materi yang kamu unggah dan kode yang kamu tulis tetap milikmu. Kamu memberi kami izin untuk menyimpan dan memprosesnya, termasuk mengirimnya ke penyedia AI, sebatas yang dibutuhkan untuk menjalankan fitur latihan.',
+                'Materi yang kamu unggah dan kode yang kamu tulis tetap milikmu. Kamu memberi kami izin untuk menyimpan dan memprosesnya, termasuk mengirimnya ke penyedia AI dan layanan lain yang disebut di Kebijakan Privasi, sebatas yang dibutuhkan untuk menjalankan fitur latihan.',
             ],
         },
         {

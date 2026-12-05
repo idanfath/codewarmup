@@ -57,13 +57,32 @@ export const privacyPolicy: LegalDocumentContent = {
                 `${appName} memakai beberapa layanan luar. Masing-masing hanya menerima data yang dibutuhkan untuk tugasnya:`,
                 {
                     list: [
-                        'Penyedia model AI: menerima deskripsi soal, isi materi, kodemu, riwayat submit, dan pesan chat untuk menyusun soal, hint, review, dan jawaban chat.',
+                        'Google Cloud Vertex AI (model Gemini): menerima deskripsi soal, isi materi, kodemu, riwayat submit, dan pesan chat untuk menyusun soal, hint, review, dan jawaban chat. Saat menyusun soal, Gemini bisa mencari di Google Search; kata kunci pencariannya dibuat dari deskripsi soalmu.',
+                        'LlamaIndex LlamaParse: menerima file PDF atau foto materi untuk diubah menjadi teks. Kami meminta hasilnya tidak disimpan di cache mereka.',
                         'Groq (speech-to-text Whisper): menerima rekaman suara saat kamu memakai tombol mic.',
-                        'Google: hanya bila kamu memilih masuk dengan Google.',
-                        'Layanan hosting, penyimpanan file, dan pengiriman email untuk menjalankan aplikasi.',
+                        'Resend: menerima alamat email dan isi email verifikasi, reset password, atau notifikasi yang dikirim lewat email.',
+                        'Pusher: meneruskan notifikasi ke browser-mu secara langsung (judul, isi, dan link notifikasi).',
+                        'Cloudflare R2: menyimpan foto profil. File materi disimpan di server kami sendiri.',
+                        'Google Sign-In: hanya bila kamu memilih masuk dengan Google. Untuk proses masuk itu, Google bertindak sebagai pengendali data sendiri.',
                     ],
                 },
+                'Menurut ketentuan layanan masing-masing, tidak ada satu pun dari penyedia di atas yang memakai data yang kami kirim untuk melatih model AI mereka.',
                 'Kode yang kamu kirim dijalankan di sandbox milik kami sendiri, bukan di layanan pihak ketiga.',
+            ],
+        },
+        {
+            id: 'transfer-luar-negeri',
+            title: 'Pengiriman data ke luar Indonesia',
+            content: [
+                'Layanan di atas memproses data di server luar Indonesia, sebagian besar di Amerika Serikat atau di lokasi global milik penyedianya. Sesuai Pasal 56 UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi, berikut yang perlu kamu ketahui:',
+                {
+                    list: [
+                        'Tujuan: data dikirim hanya untuk menjalankan fitur yang kamu pakai (AI, membaca materi, input suara, email, notifikasi, foto profil).',
+                        'Perlindungan: semua pengiriman memakai koneksi terenkripsi (HTTPS/TLS). Setiap penyedia terikat perjanjian pemrosesan data dan ketentuan layanan yang melarang pemakaian data untuk melatih model mereka.',
+                        'Risiko: data di luar negeri tunduk pada hukum negara tempat server berada, dan pengawasannya tidak sepenuhnya di tangan kami. Untuk mengurangi risiko itu, kami hanya mengirim data yang benar-benar dibutuhkan dan tidak pernah mengirim password-mu.',
+                        'Hakmu tetap berlaku: kamu bisa menghapus data atau akunmu kapan saja, dan bertanya soal pengiriman ini lewat email di bawah.',
+                    ],
+                },
             ],
         },
         {
@@ -75,6 +94,15 @@ export const privacyPolicy: LegalDocumentContent = {
                     list: [
                         'Menghapus soal juga menghapus semua attempt, kode submit, review, dan chat-nya. File materi ikut terhapus permanen bila tidak dipakai soal lain milikmu.',
                         'Menghapus akun di Pengaturan menghapus semua soal, attempt, review, dan file materimu, termasuk salinan moderasi.',
+                    ],
+                },
+                'Penyedia layanan menyimpan salinan sementara di sistem mereka, terpisah dari kami:',
+                {
+                    list: [
+                        'Google Vertex AI: cache otomatis paling lama 24 jam. Kata kunci pencarian Google Search disimpan paling lama 3 hari. Pesan yang terdeteksi melanggar kebijakan Google bisa disimpan sampai 90 hari untuk pemeriksaan penyalahgunaan.',
+                        'Groq: tidak disimpan secara default; catatan untuk keandalan dan pencegahan penyalahgunaan paling lama 30 hari.',
+                        'LlamaParse: file yang diunggah disimpan sementara untuk diproses; cache hasil dimatikan.',
+                        'Resend: data email disimpan sekitar 30 hari, ditambah cadangan 7 hari.',
                     ],
                 },
             ],

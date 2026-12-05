@@ -42,6 +42,7 @@ test('uploads, starts a job and returns the pages in order once it completes', f
     Http::assertSent(fn (Request $request) => $request->url() === 'https://llama.test/api/v2/parse'
         && $request['file_id'] === 'file-1'
         && $request['tier'] === 'cost_effective'
+        && $request['disable_cache'] === true
         && filled($request['agentic_options']['custom_prompt']));
     Sleep::assertSleptTimes(1);
 });

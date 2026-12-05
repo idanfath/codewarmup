@@ -44,6 +44,8 @@ class LlamaParseParser implements MaterialParser
                 'file_id' => $fileId,
                 'tier' => $this->tier,
                 'version' => 'latest',
+                // Students' files are not kept in LlamaParse's 48-hour result cache.
+                'disable_cache' => true,
                 'agentic_options' => $this->tier === 'fast' ? null : ['custom_prompt' => self::PROMPT],
             ]))->throw()->json('id');
 
