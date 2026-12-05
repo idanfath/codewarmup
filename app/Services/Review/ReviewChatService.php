@@ -29,9 +29,6 @@ use Throwable;
  */
 class ReviewChatService
 {
-    /** Questions a user may ask about one attempt. */
-    public const MAX_QUESTIONS = 30;
-
     public const MAX_QUESTION_CHARS = 2000;
 
     /** Newest messages left out of the summary, sent to the model as they are. */
@@ -99,10 +96,6 @@ class ReviewChatService
 
             if ($this->isBusy($attempt)) {
                 throw new ReviewBusy('AI masih menulis jawaban. Tunggu sebentar.');
-            }
-
-            if ($attempt->reviewMessages()->where('role', ReviewMessageRole::User)->count() >= self::MAX_QUESTIONS) {
-                throw new ReviewBusy('Batas pertanyaan untuk attempt ini sudah tercapai.');
             }
 
             $attempt->reviewMessages()->create([

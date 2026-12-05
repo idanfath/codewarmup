@@ -13,7 +13,6 @@ use App\Models\Problem;
 use App\Models\ReviewMessage;
 use App\Models\User;
 use App\Services\CodeRunner\CodeRunner;
-use App\Services\Review\ReviewChatService;
 use App\Services\Review\ReviewTurn;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -172,14 +171,6 @@ test('a question needs text', function () {
     $this->actingAs($this->user)
         ->post(route('app.attempts.review.store', $this->attempt), ['question' => ''])
         ->assertSessionHasErrors(['question' => 'Tulis pertanyaanmu dulu.']);
-});
-
-test('questions stop at the limit for one attempt', function () {
-    ReviewMessage::factory()->for($this->attempt)->fromUser()->count(ReviewChatService::MAX_QUESTIONS)->create();
-
-    $this->actingAs($this->user)
-        ->post(route('app.attempts.review.store', $this->attempt), ['question' => 'Satu lagi?'])
-        ->assertSessionHasErrors(['question' => 'Batas pertanyaan untuk attempt ini sudah tercapai.']);
 });
 
 test('questions across all review chats stop at 40 per 5 hours and free up as old ones leave the window', function () {
