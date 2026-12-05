@@ -1,4 +1,5 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
+import katex from 'katex';
 import {
     ArrowUp,
     Brain,
@@ -136,7 +137,7 @@ function AssistantMessage({
     if (streaming && text.trim() === '') {
         return (
             <div className="flex min-w-0 flex-col gap-2">
-                <WaitingStatus />
+                <WaitingStatus thinking={message.thinking} />
                 {message.thinking && (
                     <ThinkingTrace text={message.thinking} live />
                 )}
@@ -221,37 +222,22 @@ function AssistantMessage({
     );
 }
 
-const WAITING_LINES = [
-    'AI sedang membaca attempt-mu…',
-    'AI sedang membandingkan submit-mu…',
-    'AI sedang mengecek pembahasan…',
-    'AI sedang menyusun jawaban…',
-];
-
-/** Rotating status while the reply has no text yet; the line shimmers. */
-function WaitingStatus() {
-    const [index, setIndex] = useState(0);
-
-    useEffect(() => {
-        const timer = window.setInterval(
-            () => setIndex((i) => (i + 1) % WAITING_LINES.length),
-            2800,
-        );
-
-        return () => window.clearInterval(timer);
-    }, []);
+/**
+ * Status while the reply has no text yet: the title of the model's newest
+ * thought summary (they open with a bold heading), shimmering.
+ */
+function WaitingStatus({ thinking }: { thinking: string | null }) {
+    const titles = [...(thinking ?? '').matchAll(/\*\*(.+?)\*\*/g)];
+    const line = titles.at(-1)?.[1] ?? 'AI sedang membaca attempt-mu…';
 
     return (
         <p
             className="flex items-center gap-2 text-sm text-muted-foreground"
             aria-live="polite"
         >
-            <Sparkles
-                className="size-4 shrink-0 text-ember"
-                aria-hidden="true"
-            />
-            <span key={index} className="shimmer animate-in fade-in">
-                {WAITING_LINES[index]}
+            <Sparkles className="size-4 shrink-0 shimmer" aria-hidden="true" />
+            <span key={line} className="shimmer animate-in fade-in">
+                {line}
             </span>
         </p>
     );
@@ -316,17 +302,32 @@ function ThinkingToggle({ text }: { text: string }) {
     );
 }
 
-/** Text with `inline code`, for the suggestion chips. */
-function InlineCode({ text }: { text: string }) {
-    return text.split('`').map((part, index) =>
-        index % 2 === 1 ? (
-            <code key={index} className="font-mono text-[0.95em]">
-                {part}
-            </code>
-        ) : (
-            part
-        ),
-    );
+/** Plain text with `inline code` and $math$, for chips and the user's bubbles. */
+function InlineText({ text }: { text: string }) {
+    return text.split(/(`[^`\n]+`|\$[^$\n]+\$)/).map((part, index) => {
+        if (index % 2 === 0) {
+            return part;
+        }
+
+        if (part.startsWith('`')) {
+            return (
+                <code key={index} className="font-mono text-[0.95em]">
+                    {part.slice(1, -1)}
+                </code>
+            );
+        }
+
+        return (
+            <span
+                key={index}
+                dangerouslySetInnerHTML={{
+                    __html: katex.renderToString(part.slice(1, -1), {
+                        throwOnError: false,
+                    }),
+                }}
+            />
+        );
+    });
 }
 
 /** AI review chat of a finished attempt (F-13, F-14, F-19; Figma 05 / M7). */
@@ -458,7 +459,7 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                             key={message.id}
                             className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground"
                         >
-                            <InlineCode text={message.content} />
+                            <InlineText text={message.content} />
                         </p>
                     ) : (
                         <AssistantMessage
@@ -491,7 +492,7 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                                     onClick={() => send(suggestion)}
                                     className="rounded-full border px-3 py-1.5 text-left text-xs transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
                                 >
-                                    <InlineCode text={suggestion} />
+                                    <InlineText text={suggestion} />
                                 </button>
                             ))}
                         </div>

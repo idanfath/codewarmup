@@ -58,7 +58,8 @@ return [
         // Review opening, chat, suggested questions, chat history summaries.
         'chat' => [
             'model' => env('AI_CHAT_MODEL', 'gemini-3.8-flash'),
-            'thinking' => env('AI_CHAT_THINKING', 'low'),
+            // At low, Gemini skips thinking on review replies, so there is no trace to show.
+            'thinking' => env('AI_CHAT_THINKING', 'medium'),
         ],
 
         // Duplicate check between a draft and the user's earlier problems.
