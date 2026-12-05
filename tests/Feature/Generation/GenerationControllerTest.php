@@ -46,6 +46,7 @@ test('generating stores each file once, attaches them in order and queues the ru
     $response->assertRedirect(route('app.generations.show', $generation));
 
     expect($generation->description)->toBe('Soal linked list')
+        ->and($generation->web_search)->toBeTrue()
         ->and($generation->status)->toBe(GenerationStatus::Queued)
         ->and($generation->materials->pluck('pivot.file_name')->all())->toBe(['modul.pdf', 'modul-lagi.pdf'])
         ->and($generation->materials[1]->id)->toBe($existing->id)
@@ -204,8 +205,14 @@ test('cancelling ends an active generation', function () {
     expect($generation->fresh())->status->toBe(GenerationStatus::Cancelled)->finished_at->not->toBeNull();
 });
 
-test('trying again starts a new generation with the same description and materials', function () {
-    $failed = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['description' => 'Soal graf']);
+test('web search can be turned off for a generation', function () {
+    $this->actingAs($this->user)->post(route('app.generations.store'), ['description' => 'Soal stack', 'web_search' => '0']);
+
+    expect(GenerationJob::sole()->web_search)->toBeFalse();
+});
+
+test('trying again starts a new generation with the same description, materials and web search choice', function () {
+    $failed = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['description' => 'Soal graf', 'web_search' => false]);
     $failed->materials()->attach(Material::factory()->create(), ['file_name' => 'graf.pdf', 'position' => 1]);
 
     $this->actingAs($this->user)->post(route('app.generations.retry', $failed))->assertRedirect();
@@ -213,7 +220,8 @@ test('trying again starts a new generation with the same description and materia
     $retry = GenerationJob::latest('id')->first();
     expect($retry->isNot($failed))->toBeTrue()
         ->and($retry->description)->toBe('Soal graf')
-        ->and($retry->materials->sole()->pivot->file_name)->toBe('graf.pdf');
+        ->and($retry->materials->sole()->pivot->file_name)->toBe('graf.pdf')
+        ->and($retry->web_search)->toBeFalse();
     Queue::assertPushed(RunGeneration::class);
 });
 

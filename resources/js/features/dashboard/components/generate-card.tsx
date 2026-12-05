@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Globe, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -9,6 +9,7 @@ import { UploadZone } from '@/components/brand/upload-zone';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import app from '@/routes/app';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { formatFileSize } from '../lib/format';
@@ -50,6 +51,7 @@ export function GenerateCard({
     const [prompt, setPrompt] = useState('');
     const [materials, setMaterials] = useState<Material[]>([]);
     const [processing, setProcessing] = useState(false);
+    const [webSearch, setWebSearch] = useState(true);
     const pickerRef = useRef<HTMLInputElement>(null);
     const { voiceInput } = usePage<{ voiceInput?: boolean }>().props;
 
@@ -126,6 +128,7 @@ export function GenerateCard({
             {
                 description: prompt.trim(),
                 materials: materials.map(({ file }) => file),
+                web_search: webSearch,
             },
             {
                 forceFormData: true,
@@ -220,6 +223,15 @@ export function GenerateCard({
                 </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground max-md:w-full">
+                    <Switch
+                        size="sm"
+                        checked={webSearch}
+                        onCheckedChange={setWebSearch}
+                    />
+                    <Globe aria-hidden="true" className="size-4" />
+                    Cari di web
+                </label>
                 {quota && !outOfQuota && (
                     <p className="text-xs text-muted-foreground max-md:order-last max-md:w-full max-md:text-center md:mr-auto">
                         Sisa {quota.left} dari {quota.limit} soal hari ini

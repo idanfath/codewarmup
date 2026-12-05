@@ -38,6 +38,7 @@ class StoreGenerationRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:'.self::MAX_DESCRIPTION, 'required_without:materials'],
             'materials' => ['nullable', 'array', 'max:'.self::MAX_FILES],
             'materials.*' => ['file', 'mimetypes:'.implode(',', self::MIME_TYPES), 'max:'.self::MAX_PDF_KB],
+            'web_search' => ['sometimes', 'boolean'],
         ];
     }
 

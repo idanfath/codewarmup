@@ -42,7 +42,7 @@ class GenerationController extends Controller
         $materials = collect($request->file('materials', []))
             ->map(fn (UploadedFile $file): array => [$this->materials->store($file), $file->getClientOriginalName()]);
 
-        return $this->start($user, (string) $request->input('description', ''), $materials->all());
+        return $this->start($user, (string) $request->input('description', ''), $materials->all(), $request->boolean('web_search', true));
     }
 
     public function show(GenerationJob $generation, GenerationPresenter $presenter): Response
@@ -102,6 +102,7 @@ class GenerationController extends Controller
             $request->user(),
             $generation->description,
             $generation->materials->map(fn (Material $material): array => [$material, $material->pivot->file_name])->all(),
+            $generation->web_search,
         );
     }
 
@@ -139,12 +140,13 @@ class GenerationController extends Controller
 
     /**
      * @param  list<array{0: Material, 1: string}>  $materials  material and the file name it was uploaded as
+     * @param  bool  $webSearch  whether the agent may search the web
      */
-    private function start(User $user, string $description, array $materials): RedirectResponse
+    private function start(User $user, string $description, array $materials, bool $webSearch): RedirectResponse
     {
         try {
-            $generation = DB::transaction(function () use ($user, $description, $materials): GenerationJob {
-                $generation = $user->generationJobs()->create(['description' => trim($description)]);
+            $generation = DB::transaction(function () use ($user, $description, $materials, $webSearch): GenerationJob {
+                $generation = $user->generationJobs()->create(['description' => trim($description), 'web_search' => $webSearch]);
                 $position = 0;
 
                 // The same file attached twice is kept once.

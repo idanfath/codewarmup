@@ -188,6 +188,13 @@ test('only the title of each streamed thought is kept, and writing the problem g
     ])->and(json_encode($activity))->not->toContain('prefix sum');
 });
 
+test('the agent gets Google search only when the generation allows it', function (bool $allowed) {
+    $job = GenerationJob::factory()->create(['web_search' => $allowed]);
+    $names = collect((new ProblemGenerator(new GenerationRun($job)))->tools())->map(fn ($tool) => ToolNameResolver::resolve($tool));
+
+    expect($names->contains(fn (string $name): bool => str_contains(strtolower($name), 'search')))->toBe($allowed);
+})->with([true, false]);
+
 test('each web search the model runs gets a line, without its queries or results', function () {
     $run = new GenerationRun(GenerationJob::factory()->create());
     $search = fn (string $status, array $data): ProviderToolEvent => new ProviderToolEvent('e', 's1', 'google_search', $data, $status, time(), 'gemini');
