@@ -12,6 +12,7 @@ use App\Models\ReviewMessage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Streaming\Events\Error;
+use Laravel\Ai\Streaming\Events\ReasoningDelta;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use RuntimeException;
 use Throwable;
@@ -127,6 +128,7 @@ class ReviewChatService
         $prompt = $question?->role === ReviewMessageRole::User ? $question->content : ReviewChat::OPENING_PROMPT;
         $this->summarizeOlder($attempt, $question);
         $text = '';
+        $thinking = '';
         $savedAt = microtime(true);
 
         try {
@@ -135,14 +137,16 @@ class ReviewChatService
                     throw new RuntimeException($event->message);
                 }
 
-                if (! $event instanceof TextDelta) {
+                if ($event instanceof ReasoningDelta) {
+                    $thinking .= $event->delta;
+                } elseif ($event instanceof TextDelta) {
+                    $text .= $event->delta;
+                } else {
                     continue;
                 }
 
-                $text .= $event->delta;
-
                 if (microtime(true) - $savedAt >= self::SAVE_EVERY) {
-                    $reply->update(['content' => $text]);
+                    $reply->update(['content' => $text, 'thinking' => $thinking === '' ? null : $thinking]);
                     $savedAt = microtime(true);
                 }
             }
@@ -163,6 +167,7 @@ class ReviewChatService
 
         $reply->update([
             'content' => $cleaned['content'],
+            'thinking' => trim($thinking) === '' ? null : trim($thinking),
             'suggestions' => $cleaned['suggestions'],
             'status' => ReviewMessageStatus::Done,
         ]);

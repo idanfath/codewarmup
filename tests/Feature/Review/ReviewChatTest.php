@@ -13,6 +13,7 @@ use App\Services\Review\ReviewChatService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Ai\Responses\AgentResponse;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -112,6 +113,15 @@ test('a question gets an answer that sees the earlier messages', function () {
 
     $history = iterator_to_array((new ReviewChat($this->attempt, $messages[1]))->messages());
     expect(array_map(fn ($message) => $message->content, $history))->toBe([ReviewChat::OPENING_PROMPT, 'Pembuka.']);
+});
+
+test('the reply keeps the model\'s thinking trace', function () {
+    ReviewChat::fake([AgentResponse::fakeWithReasoning('**Membaca submit 2** Barisnya salah.', 'Pembuka.')]);
+    reviewPage();
+
+    $reply = $this->attempt->reviewMessages()->sole();
+    expect($reply->content)->toBe('Pembuka.')
+        ->and($reply->thinking)->toBe('**Membaca submit 2** Barisnya salah.');
 });
 
 test('a long chat folds its older messages into a summary the agent reads', function () {

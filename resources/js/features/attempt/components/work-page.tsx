@@ -9,7 +9,7 @@ import {
     Play,
     X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import { LanguageIcon } from '@/components/brand/language-icon';
@@ -134,12 +134,27 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
         void ownRun.run(code.language, code.code, stdin);
     };
 
+    // The hint just opened, until the ring animation has played.
+    const [openedHint, setOpenedHint] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (openedHint === null) {
+            return;
+        }
+
+        const timer = window.setTimeout(() => setOpenedHint(null), 2600);
+
+        return () => window.clearTimeout(timer);
+    }, [openedHint]);
+
     const askHint = () => {
         setMenu('closed');
 
         if (nextHint === null) {
             return;
         }
+
+        const level = nextHint;
 
         confirm({
             title: `Buka hint ${nextHint}?`,
@@ -154,7 +169,10 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
                         {
                             preserveScroll: true,
                             preserveState: true,
-                            onSuccess: () => setMobileTab('statement'),
+                            onSuccess: () => {
+                                setMobileTab('statement');
+                                setOpenedHint(level);
+                            },
                             onFinish: () => resolve(),
                         },
                     );
@@ -248,7 +266,11 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
             // only the statement and the result panel scroll, not the page.
             <div className="grid gap-6 lg:h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <div className="min-w-0 scrollbar-subtle lg:h-full lg:overflow-y-auto lg:pr-3">
-                    <StatementPanel problem={problem} hints={attempt.hints} />
+                    <StatementPanel
+                        problem={problem}
+                        hints={attempt.hints}
+                        highlightHint={openedHint}
+                    />
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-4 lg:h-full lg:min-h-0">
@@ -442,7 +464,11 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
                             </button>
                         </div>
                     )}
-                    <StatementPanel problem={problem} hints={attempt.hints} />
+                    <StatementPanel
+                        problem={problem}
+                        hints={attempt.hints}
+                        highlightHint={openedHint}
+                    />
                 </div>
             )}
 

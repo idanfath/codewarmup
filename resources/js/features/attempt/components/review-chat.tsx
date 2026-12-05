@@ -1,6 +1,16 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
-import { ArrowUp, Mic, RotateCcw, Sparkles, Square } from 'lucide-react';
+import {
+    ArrowUp,
+    Brain,
+    ChevronDown,
+    FileText,
+    Mic,
+    RotateCcw,
+    Sparkles,
+    Square,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { Markdown } from '@/components/markdown';
 import { Button } from '@/components/ui/button';
@@ -10,7 +20,7 @@ import { useVoiceRecorder } from '@/features/dashboard/hooks/use-voice-recorder'
 import { cn } from '@/lib/utils';
 import app from '@/routes/app';
 
-import { parseReview } from '../lib/review-references';
+import { fileLinkTarget, parseReview } from '../lib/review-references';
 import type { ReferenceTargets } from '../lib/review-references';
 import type { ReviewMessage, ReviewPageProps } from '../types';
 import { MaterialViewer } from './material-viewer';
@@ -104,17 +114,39 @@ function AssistantMessage({
         );
     }
 
+    const renderFileLink = (href: string | undefined, label: ReactNode) => {
+        const target = fileLinkTarget(href);
+
+        if (!target) {
+            return null;
+        }
+
+        return (
+            <button
+                type="button"
+                onClick={() => onOpenFile(target.file, target.page)}
+                className="inline-flex items-center gap-1 rounded-sm bg-surface-warm px-1.5 align-baseline text-[0.9em] font-semibold text-ember-text hover:underline"
+            >
+                <FileText className="size-3.5" aria-hidden="true" />
+                {label}
+            </button>
+        );
+    };
+
     if (streaming && text.trim() === '') {
         return (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Spinner />
-                AI sedang membaca attempt-mu…
-            </p>
+            <div className="flex min-w-0 flex-col gap-2">
+                <WaitingStatus />
+                {message.thinking && (
+                    <ThinkingTrace text={message.thinking} live />
+                )}
+            </div>
         );
     }
 
     return (
         <div className="min-w-0 text-sm">
+            {message.thinking && <ThinkingToggle text={message.thinking} />}
             {segments.map((segment, index) => {
                 const submit = (number: number) =>
                     submits.find((s) => s.number === number)!;
@@ -122,7 +154,11 @@ function AssistantMessage({
                 switch (segment.type) {
                     case 'text':
                         return (
-                            <Markdown key={index} className="mt-3 first:mt-0">
+                            <Markdown
+                                key={index}
+                                className="mt-3 first:mt-0"
+                                renderLink={renderFileLink}
+                            >
                                 {segment.text}
                             </Markdown>
                         );
@@ -181,6 +217,101 @@ function AssistantMessage({
                     className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-xs bg-primary align-text-bottom"
                 />
             )}
+        </div>
+    );
+}
+
+const WAITING_LINES = [
+    'AI sedang membaca attempt-mu…',
+    'AI sedang membandingkan submit-mu…',
+    'AI sedang mengecek pembahasan…',
+    'AI sedang menyusun jawaban…',
+];
+
+/** Rotating status while the reply has no text yet; the line shimmers. */
+function WaitingStatus() {
+    const [index, setIndex] = useState(0);
+
+    useEffect(() => {
+        const timer = window.setInterval(
+            () => setIndex((i) => (i + 1) % WAITING_LINES.length),
+            2800,
+        );
+
+        return () => window.clearInterval(timer);
+    }, []);
+
+    return (
+        <p
+            className="flex items-center gap-2 text-sm text-muted-foreground"
+            aria-live="polite"
+        >
+            <Sparkles
+                className="size-4 shrink-0 text-ember"
+                aria-hidden="true"
+            />
+            <span key={index} className="shimmer animate-in fade-in">
+                {WAITING_LINES[index]}
+            </span>
+        </p>
+    );
+}
+
+/**
+ * The model's thought summaries. Live while it thinks: a short window that
+ * follows the newest line; afterwards the full text behind a toggle.
+ */
+function ThinkingTrace({
+    text,
+    live = false,
+}: {
+    text: string;
+    live?: boolean;
+}) {
+    const box = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (live && box.current) {
+            box.current.scrollTop = box.current.scrollHeight;
+        }
+    }, [text, live]);
+
+    return (
+        <div
+            ref={box}
+            className={cn(
+                'mt-2 border-l-2 pl-3 text-xs text-muted-foreground [&_strong]:text-foreground/80',
+                live && 'max-h-40 scrollbar-subtle overflow-y-auto',
+            )}
+        >
+            <Markdown className="text-xs [&_p]:mt-1.5">{text}</Markdown>
+        </div>
+    );
+}
+
+/** The finished reply's thinking, folded above the answer. */
+function ThinkingToggle({ text }: { text: string }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <div className="mb-3">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+                <Brain className="size-3.5" aria-hidden="true" />
+                Proses berpikir
+                <ChevronDown
+                    className={cn(
+                        'size-3.5 transition-transform',
+                        open && 'rotate-180',
+                    )}
+                    aria-hidden="true"
+                />
+            </button>
+            {open && <ThinkingTrace text={text} />}
         </div>
     );
 }

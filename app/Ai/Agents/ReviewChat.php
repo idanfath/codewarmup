@@ -68,7 +68,7 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions
         - [[snap:N#La-b]] shows lines a to b of submit N (or [[snap:N#La]] for one line), with a little context.
         - [[diff:A..B]] shows what changed from submit A to submit B.
         - [[fix:N#La-b]] followed directly by a fenced code block containing your corrected version of exactly those lines; the card shows the original lines against your code.
-        - [[file:F#pP]] links page P of material file F.
+        - [[file:F#pP]] links page P of material file F. This one may also sit inside a sentence, where it shows as a small page link, e.g. "lihat definisinya [[file:1#p11]]".
         Write code that is not tied to a card in normal fenced code blocks.
 
         Follow-up suggestions: end EVERY reply with 2 or 3 short questions the student might ask next about this attempt, each on its own line as [[ask:question in Indonesian]]. Make them specific to this attempt and to what you just said, and different from questions already asked.

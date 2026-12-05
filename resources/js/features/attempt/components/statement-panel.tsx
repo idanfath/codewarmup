@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Clock, Code2, Lightbulb, Sparkles } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
@@ -56,12 +57,27 @@ export function StatementPanel({
     hints,
     showTitle = true,
     className,
+    highlightHint = null,
 }: {
     problem: WorkPageProps['problem'];
     hints: WorkPageProps['attempt']['hints'];
     showTitle?: boolean;
     className?: string;
+    /** A hint just opened: scrolled into view and briefly ringed. */
+    highlightHint?: number | null;
 }) {
+    const highlighted = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        highlighted.current?.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+                .matches
+                ? 'auto'
+                : 'smooth',
+            block: 'center',
+        });
+    }, [highlightHint]);
+
     return (
         <article className={cn('flex flex-col gap-5', className)}>
             <header className="flex flex-col gap-3">
@@ -122,7 +138,16 @@ export function StatementPanel({
                     {hints.map((hint) => (
                         <div
                             key={hint.level}
-                            className="flex gap-3 rounded-2xl bg-surface-warm p-4"
+                            ref={
+                                hint.level === highlightHint
+                                    ? highlighted
+                                    : undefined
+                            }
+                            className={cn(
+                                'flex scroll-m-4 gap-3 rounded-2xl bg-surface-warm p-4',
+                                hint.level === highlightHint &&
+                                    'animate-hint-flash motion-reduce:animate-none motion-reduce:ring-2 motion-reduce:ring-primary',
+                            )}
                         >
                             <Lightbulb
                                 className="mt-0.5 size-4 shrink-0 text-ember-text"

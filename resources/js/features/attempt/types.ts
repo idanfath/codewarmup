@@ -75,6 +75,8 @@ export type ReviewMessage = {
     id: number;
     role: 'user' | 'assistant';
     content: string;
+    /** The AI's thought summaries (Markdown), growing while it streams. */
+    thinking: string | null;
     /** 'streaming' while the AI writes; the content grows on each poll. */
     status: 'streaming' | 'done' | 'failed';
     suggestions: string[];

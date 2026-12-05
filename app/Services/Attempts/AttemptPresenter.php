@@ -131,6 +131,7 @@ class AttemptPresenter
             'id' => $message->id,
             'role' => $message->role->value,
             'content' => $message->content,
+            'thinking' => $message->thinking,
             'status' => $this->chat->hasFailed($message) ? 'failed' : $message->status->value,
             'suggestions' => $message->suggestions ?? [],
         ])->values()->all();

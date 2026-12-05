@@ -81,9 +81,9 @@
     /* Brand type: Inter for reading, Space Grotesk for display
        (titles, scores), JetBrains Mono for code and small labels. */
     --font-sans:
-        'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, ui-sans-serif, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto,
+        ui-sans-serif, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
     --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
     --font-mono:
         'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo,
@@ -102,6 +102,19 @@
         100% {
             transform: scale(1);
             opacity: 1;
+        }
+    }
+
+    /* A hint the user just opened: an ember ring that fades out. */
+    --animate-hint-flash: hint-flash 2.4s ease-out both;
+
+    @keyframes hint-flash {
+        0%,
+        45% {
+            box-shadow: 0 0 0 2px var(--color-primary);
+        }
+        100% {
+            box-shadow: 0 0 0 2px transparent;
         }
     }
 }
@@ -225,7 +238,12 @@
 
     &:hover,
     &:focus-within {
-        scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+        scrollbar-color: color-mix(
+                in oklab,
+                var(--muted-foreground) 35%,
+                transparent
+            )
+            transparent;
     }
 }
 

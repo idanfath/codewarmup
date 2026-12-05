@@ -1,13 +1,27 @@
-import { lazy, Suspense } from 'react';
-import type { ComponentProps } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import 'katex/dist/katex.min.css';
 import ReactMarkdown from 'react-markdown';
-import type { Components } from 'react-markdown';
+import type { Components, ExtraProps } from 'react-markdown';
 import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 
 import { cn } from '@/lib/utils';
+
+function DefaultLink(props: ComponentProps<'a'> & ExtraProps) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { node, ...rest } = props;
+
+    return (
+        <a
+            className="font-semibold text-ember-text underline-offset-2 hover:underline"
+            target="_blank"
+            rel="noreferrer"
+            {...rest}
+        />
+    );
+}
 
 // Mermaid is large, so it only loads on pages whose text has a diagram.
 const MermaidDiagram = lazy(() => import('./mermaid-diagram'));
@@ -25,14 +39,7 @@ const components: Components = {
     ol: (props) => (
         <ol className="mt-2 list-decimal space-y-1 pl-5" {...props} />
     ),
-    a: (props) => (
-        <a
-            className="font-semibold text-ember-text underline-offset-2 hover:underline"
-            target="_blank"
-            rel="noreferrer"
-            {...props}
-        />
-    ),
+    a: (props) => <DefaultLink {...props} />,
     blockquote: (props) => (
         <blockquote
             className="mt-3 border-l-2 border-primary pl-3 text-muted-foreground"
@@ -92,16 +99,33 @@ const components: Components = {
 export function Markdown({
     children,
     className,
+    renderLink,
 }: {
     children: string;
     className?: string;
+    /** Renders a link itself instead of the default; null keeps the default. */
+    renderLink?: (href: string | undefined, label: ReactNode) => ReactNode;
 } & Omit<ComponentProps<'div'>, 'children'>) {
+    const merged = useMemo<Components>(
+        () =>
+            renderLink
+                ? {
+                      ...components,
+                      a: (props) =>
+                          renderLink(props.href, props.children) ?? (
+                              <DefaultLink {...props} />
+                          ),
+                  }
+                : components,
+        [renderLink],
+    );
+
     return (
         <div className={cn('text-sm [&>*:first-child]:mt-0', className)}>
             <ReactMarkdown
                 remarkPlugins={[remarkGfm, remarkMath]}
                 rehypePlugins={[rehypeKatex]}
-                components={components}
+                components={merged}
             >
                 {children}
             </ReactMarkdown>

@@ -26,6 +26,19 @@ export type ReferenceTargets = {
 
 const TOKEN = /^\s*\[\[([a-z]+):([^\]\n]+)\]\]\s*$/;
 
+const INLINE_TOKEN = /\[\[([a-z]+):([^\]\n]+)\]\]/g;
+
+/** Markdown link a file token inside a sentence becomes; see fileLinkTarget. */
+const FILE_LINK = /^#cw-file-(\d+)-(\d+)$/;
+
+export function fileLinkTarget(
+    href: string | undefined,
+): { file: number; page: number } | null {
+    const match = FILE_LINK.exec(href ?? '');
+
+    return match ? { file: Number(match[1]), page: Number(match[2]) } : null;
+}
+
 function linesValid(
     targets: ReferenceTargets,
     submit: number,
@@ -112,6 +125,9 @@ export function parseReview(
     const lines = text.split('\n');
     const segments: ReviewSegment[] = [];
     let buffer: string[] = [];
+    // Cards from tokens written inside a sentence wait for the end of their
+    // paragraph or list, so the text around them stays in one piece.
+    let pending: ReviewSegment[] = [];
     let inFence = false;
 
     const flush = () => {
@@ -122,7 +138,28 @@ export function parseReview(
         }
 
         buffer = [];
+        segments.push(...pending);
+        pending = [];
     };
+
+    /**
+     * Tokens inside a sentence: a file page becomes an inline link, a
+     * snippet or diff becomes a card after the block, anything else goes.
+     */
+    const inline = (line: string): string =>
+        line.replace(INLINE_TOKEN, (_, kind: string, body: string) => {
+            const segment = parseToken(kind, body.trim(), targets);
+
+            if (segment?.type === 'file') {
+                return `[hal. ${segment.page}](#cw-file-${segment.file}-${segment.page})`;
+            }
+
+            if (segment?.type === 'snap' || segment?.type === 'diff') {
+                pending.push(segment);
+            }
+
+            return '';
+        });
 
     for (let index = 0; index < lines.length; index++) {
         const line = lines[index];
@@ -134,7 +171,11 @@ export function parseReview(
         const match = inFence ? null : TOKEN.exec(line);
 
         if (!match) {
-            buffer.push(line);
+            if (!inFence && line.trim() === '' && pending.length > 0) {
+                flush();
+            }
+
+            buffer.push(inFence ? line : inline(line));
 
             continue;
         }
