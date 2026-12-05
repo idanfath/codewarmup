@@ -105,16 +105,25 @@ export function ActivityFeed({
 
     return (
         <div className="mt-2 flex flex-col gap-2 border-l pl-3">
-            {hidden > 0 && (
+            {(hidden > 0 || expanded) && (
                 <button
                     type="button"
-                    onClick={() => setExpanded(true)}
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
                     className="flex items-center gap-1 self-start text-xs text-muted-foreground hover:text-foreground"
                 >
-                    <ChevronDown className="size-3.5" aria-hidden="true" />
-                    {shown.length > 0
-                        ? `${hidden} aktivitas sebelumnya`
-                        : `Lihat aktivitas AI (${activity.length})`}
+                    <ChevronDown
+                        className={cn(
+                            'size-3.5 transition-transform',
+                            expanded && 'rotate-180',
+                        )}
+                        aria-hidden="true"
+                    />
+                    {expanded
+                        ? 'Sembunyikan aktivitas'
+                        : shown.length > 0
+                          ? `${hidden} aktivitas sebelumnya`
+                          : `Lihat aktivitas AI (${activity.length})`}
                 </button>
             )}
             {shown.length > 0 && (

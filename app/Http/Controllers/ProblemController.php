@@ -28,7 +28,7 @@ class ProblemController extends Controller
             ->select(['id', 'user_id', 'title', 'difficulty', 'topics', 'created_at'])
             ->with(['attempts' => fn ($query) => $query
                 ->select(['id', 'problem_id', 'number', 'status', 'score', 'started_at', 'finished_at'])
-                ->orderBy('number')])
+                ->orderBy('number'), 'generationJob:id,problem_id'])
             ->latest()
             ->latest('id')
             ->get()
@@ -37,6 +37,8 @@ class ProblemController extends Controller
                 'title' => $problem->title,
                 'difficulty' => $problem->difficulty->value,
                 'topic' => $problem->topics[0] ?? null,
+                // Seeded problems have no generation to show.
+                'generationUrl' => $problem->generationJob ? route('app.generations.show', $problem->generationJob) : null,
                 'firstAttemptScore' => $problem->attempts->firstWhere('number', 1)?->score,
                 'attempts' => $problem->attempts->map(fn (Attempt $attempt) => [
                     'number' => $attempt->number,

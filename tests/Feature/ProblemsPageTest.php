@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\GenerationStatus;
 use App\Models\Attempt;
+use App\Models\GenerationJob;
 use App\Models\Problem;
 use App\Models\TestCase;
 use App\Models\User;
@@ -36,6 +38,7 @@ test('the list shows only own problems, newest first, with their attempts', func
 
     Attempt::factory()->for($older)->passed(78)->create(['number' => 1]);
     Attempt::factory()->for($older)->create(['number' => 2]);
+    $generation = GenerationJob::factory()->for($user)->create(['problem_id' => $newer->id, 'status' => GenerationStatus::Succeeded]);
 
     $this->actingAs($user)
         ->get(route('app.problems.index'))
@@ -44,6 +47,8 @@ test('the list shows only own problems, newest first, with their attempts', func
             ->where('problems.0.title', 'Baru')
             ->where('problems.0.attempts', [])
             ->where('problems.0.firstAttemptScore', null)
+            ->where('problems.0.generationUrl', route('app.generations.show', $generation))
+            ->where('problems.1.generationUrl', null)
             ->where('problems.1.title', 'Lama')
             ->where('problems.1.topic', 'graph')
             ->where('problems.1.difficulty', 'easy')
