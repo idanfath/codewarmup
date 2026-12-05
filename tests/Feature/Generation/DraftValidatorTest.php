@@ -72,7 +72,7 @@ function embedderReturns(array|Throwable $vector): void
     {
         public function __construct(private array|Throwable $vector) {}
 
-        public function embed(array $texts): array
+        public function embed(array $texts, ?User $user = null): array
         {
             if ($this->vector instanceof Throwable) {
                 throw $this->vector;

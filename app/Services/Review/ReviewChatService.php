@@ -4,6 +4,7 @@ namespace App\Services\Review;
 
 use App\Ai\Agents\ReviewChat;
 use App\Ai\Agents\ReviewSummarizer;
+use App\Enums\ModerationCaseType;
 use App\Enums\NotificationTargetType;
 use App\Enums\ReviewMessageRole;
 use App\Enums\ReviewMessageStatus;
@@ -133,6 +134,7 @@ class ReviewChatService
             // A warning from the failed reply is taken back; the new reply decides again.
             if (($last->notice['type'] ?? null) === 'warning' && $locked->review_warnings > 0) {
                 $locked->decrement('review_warnings');
+                app(ReviewModeration::class)->forgetWarning($locked, $last);
             }
 
             $last->update(['status' => ReviewMessageStatus::Streaming, 'content' => '', 'suggestions' => null, 'activity' => null, 'notice' => null]);
@@ -220,6 +222,7 @@ class ReviewChatService
         $attempt = $turn->attempt;
 
         $attempt->update(['review_closed_at' => now(), 'review_closed_reason' => $reason]);
+        app(ReviewModeration::class)->record($turn, ModerationCaseType::Closed, $reason);
         ReviewMessage::query()->whereKey($turn->reply->id)->update(['notice' => json_encode(['type' => 'closed', 'reason' => $reason])]);
 
         $this->notifications->send(
@@ -259,7 +262,7 @@ class ReviewChatService
             ."Chat to summarise:\n{$transcript}";
 
         try {
-            $summary = trim((string) ReviewSummarizer::make()->prompt($prompt)->text);
+            $summary = trim((string) (new ReviewSummarizer($attempt))->prompt($prompt)->text);
         } catch (Throwable $exception) {
             Log::warning('Review summary failed', ['attempt' => $attempt->id, 'error' => $exception->getMessage()]);
 
@@ -276,11 +279,18 @@ class ReviewChatService
      * rolling window. Only the user's own questions count: the opening
      * review and retried replies are free.
      *
-     * @return array{limit: int, left: int, nextAt: string|null} nextAt is when the next question frees up, set once none are left
+     * Testers have no limit.
+     *
+     * @return array{limit: int, left: int, nextAt: string|null, unlimited: bool} nextAt is when the next question frees up, set once none are left
      */
     public function quota(User $user): array
     {
         $limit = (int) config('ai.review.window_limit');
+
+        if ($user->isTester()) {
+            return ['limit' => $limit, 'left' => $limit, 'nextAt' => null, 'unlimited' => true];
+        }
+
         $sent = ReviewMessage::query()
             ->where('role', ReviewMessageRole::User)
             ->where('created_at', '>=', now()->subHours((int) config('ai.review.window_hours')))
@@ -298,6 +308,7 @@ class ReviewChatService
             'nextAt' => $left === 0 && $freesFirst !== null
                 ? $freesFirst->copy()->addHours((int) config('ai.review.window_hours'))->toIso8601String()
                 : null,
+            'unlimited' => false,
         ];
     }
 

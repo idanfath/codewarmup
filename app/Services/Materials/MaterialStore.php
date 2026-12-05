@@ -5,6 +5,7 @@ namespace App\Services\Materials;
 use App\Enums\MaterialParseStatus;
 use App\Models\GenerationJob;
 use App\Models\Material;
+use App\Services\Ai\AiUsageRecorder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -14,7 +15,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class MaterialStore
 {
-    public function __construct(private readonly MaterialParser $parser) {}
+    public function __construct(
+        private readonly MaterialParser $parser,
+        private readonly AiUsageRecorder $usage,
+    ) {}
 
     /**
      * The material for these bytes: the existing one, or a new pending one.
@@ -60,6 +64,10 @@ class MaterialStore
                         $material->pivot->file_name,
                     );
                     $material->update(['parse_status' => MaterialParseStatus::Parsed, 'pages' => $pages, 'parse_error' => null]);
+
+                    if (config('ai.parser.driver') === 'llamaparse') {
+                        $this->usage->materialParse((string) config('ai.parser.llamaparse.tier'), count($pages), $job->user, $job);
+                    }
                 } catch (MaterialParseFailed $e) {
                     report($e);
                     $material->update(['parse_status' => MaterialParseStatus::Failed, 'parse_error' => mb_substr($e->getMessage(), 0, 500)]);

@@ -125,7 +125,7 @@ class AttemptPresenter
      * The AI review chat. A reply whose job died shows as failed, so the user
      * can ask for it again.
      *
-     * @return array{messages: list<array<string, mixed>>, busy: bool, closed: array{reason: string}|null, quota: array{limit: int, left: int, nextAt: string|null, warnFrom: int, windowHours: int}}
+     * @return array{messages: list<array<string, mixed>>, busy: bool, closed: array{reason: string}|null, quota: array{limit: int, left: int, nextAt: string|null, unlimited: bool, warnFrom: int, windowHours: int}}
      */
     public function chat(Attempt $attempt): array
     {

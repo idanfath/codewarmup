@@ -105,6 +105,19 @@
         }
     }
 
+    /* The tester badge: a light band sweeping across now and then. */
+    --animate-tester-shine: tester-shine 3.2s ease-in-out infinite;
+
+    @keyframes tester-shine {
+        0%,
+        55% {
+            background-position: 160% 0;
+        }
+        100% {
+            background-position: -60% 0;
+        }
+    }
+
     /* A hint the user just opened: an ember ring that fades out. */
     --animate-hint-flash: hint-flash 2.4s ease-out both;
 

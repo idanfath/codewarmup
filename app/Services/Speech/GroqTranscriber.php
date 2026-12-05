@@ -2,6 +2,8 @@
 
 namespace App\Services\Speech;
 
+use App\Models\User;
+use App\Services\Ai\AiUsageRecorder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;
@@ -40,6 +42,8 @@ class GroqTranscriber
         'audio/x-wav' => 'wav',
     ];
 
+    public function __construct(private readonly AiUsageRecorder $usage) {}
+
     public static function isConfigured(): bool
     {
         return filled(config('ai.roles.transcribe.key'));
@@ -48,7 +52,7 @@ class GroqTranscriber
     /**
      * @throws TranscriptionFailed
      */
-    public function transcribe(UploadedFile $audio): string
+    public function transcribe(UploadedFile $audio, ?User $user = null): string
     {
         if (! self::isConfigured()) {
             throw new TranscriptionFailed('Groq API key is not set.');
@@ -64,13 +68,16 @@ class GroqTranscriber
                     'model' => config('ai.roles.transcribe.model'),
                     'language' => self::LANGUAGE,
                     'prompt' => self::VOCABULARY_HINT,
-                    'response_format' => 'json',
+                    // verbose_json adds the audio duration, which Groq bills by.
+                    'response_format' => 'verbose_json',
                     'temperature' => 0,
                 ])
                 ->throw();
         } catch (ConnectionException|RequestException $e) {
             throw new TranscriptionFailed('Groq transcription request failed.', previous: $e);
         }
+
+        $this->usage->transcription((string) config('ai.roles.transcribe.model'), (float) $response->json('duration', 0), $user);
 
         return trim((string) $response->json('text'));
     }

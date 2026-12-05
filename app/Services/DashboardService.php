@@ -65,7 +65,7 @@ class DashboardService
             'recentProblems' => $this->recentProblems($user),
             'activeGeneration' => $this->generations->active($user),
             'generationQuota' => $user->canGenerate()
-                ? ['left' => $user->generationsLeftToday(), 'limit' => (int) config('ai.generation.daily_limit')]
+                ? ['left' => $user->generationsLeftToday(), 'limit' => (int) config('ai.generation.daily_limit'), 'unlimited' => $user->isTester()]
                 : null,
         ];
     }

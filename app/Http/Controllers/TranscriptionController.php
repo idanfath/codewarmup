@@ -16,7 +16,7 @@ class TranscriptionController extends Controller
         }
 
         try {
-            $text = $transcriber->transcribe($request->file('audio'));
+            $text = $transcriber->transcribe($request->file('audio'), $request->user());
         } catch (TranscriptionFailed $e) {
             report($e);
 

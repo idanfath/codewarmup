@@ -2,7 +2,12 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Contracts\ReportsUsage;
+use App\Enums\AiFeature;
+use App\Models\Attempt;
+use App\Models\User;
 use App\Services\Ai\ModelRole;
+use Illuminate\Database\Eloquent\Model;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Enums\Lab;
@@ -13,9 +18,26 @@ use Stringable;
  * Condenses the older part of a long review chat, so the chat keeps what
  * was discussed without sending every old message again (SRS 6.6).
  */
-class ReviewSummarizer implements Agent, HasProviderOptions
+class ReviewSummarizer implements Agent, HasProviderOptions, ReportsUsage
 {
     use Promptable;
+
+    public function __construct(public readonly ?Attempt $attempt = null) {}
+
+    public function usageFeature(): AiFeature
+    {
+        return AiFeature::ReviewSummary;
+    }
+
+    public function usageUser(): ?User
+    {
+        return $this->attempt?->user;
+    }
+
+    public function usageSubject(): ?Model
+    {
+        return $this->attempt;
+    }
 
     public function instructions(): Stringable|string
     {

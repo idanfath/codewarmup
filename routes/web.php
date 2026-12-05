@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\AttemptController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CodeRunController;
@@ -48,54 +49,58 @@ Route::middleware(['auth', 'auth.session', 'verified'])
     ->prefix('app')
     ->name('app.')
     ->group(function () {
-        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-        Route::get('/soal', [ProblemController::class, 'index'])->name('problems.index');
-        Route::delete('/soal/{problem}', [ProblemController::class, 'destroy'])->name('problems.destroy');
-        Route::post('/soal/{problem}/attempts', [AttemptController::class, 'store'])->name('attempts.store');
+        // Practice pages: user accounts only; admins are sent to the admin area.
+        Route::middleware('user.area')->group(function () {
+            Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+            Route::get('/soal', [ProblemController::class, 'index'])->name('problems.index');
+            Route::delete('/soal/{problem}', [ProblemController::class, 'destroy'])->name('problems.destroy');
+            Route::post('/soal/{problem}/attempts', [AttemptController::class, 'store'])->name('attempts.store');
 
-        Route::post('/generate', [GenerationController::class, 'store'])
-            ->middleware('throttle:5,1,generations.store')
-            ->name('generations.store');
-        Route::get('/generate/{generation}', [GenerationController::class, 'show'])->name('generations.show');
-        Route::post('/generate/{generation}/answers', [GenerationController::class, 'answer'])->name('generations.answer');
-        Route::post('/generate/{generation}/cancel', [GenerationController::class, 'cancel'])->name('generations.cancel');
-        Route::post('/generate/{generation}/retry', [GenerationController::class, 'retry'])
-            ->middleware('throttle:5,1,generations.retry')
-            ->name('generations.retry');
+            Route::post('/generate', [GenerationController::class, 'store'])
+                ->middleware('throttle:5,1,generations.store')
+                ->name('generations.store');
+            Route::get('/generate/{generation}', [GenerationController::class, 'show'])->name('generations.show');
+            Route::post('/generate/{generation}/answers', [GenerationController::class, 'answer'])->name('generations.answer');
+            Route::post('/generate/{generation}/cancel', [GenerationController::class, 'cancel'])->name('generations.cancel');
+            Route::post('/generate/{generation}/retry', [GenerationController::class, 'retry'])
+                ->middleware('throttle:5,1,generations.retry')
+                ->name('generations.retry');
 
-        Route::get('/attempt/{attempt}', [AttemptController::class, 'show'])->name('attempts.show');
-        Route::put('/attempt/{attempt}/draft', [AttemptController::class, 'draft'])
-            ->middleware('throttle:120,1,attempts.draft')
-            ->name('attempts.draft');
-        Route::post('/attempt/{attempt}/run', [AttemptController::class, 'run'])
-            ->middleware('throttle:30,1,attempts.run')
-            ->name('attempts.run');
-        Route::post('/attempt/{attempt}/submit', [AttemptController::class, 'submit'])
-            ->middleware('throttle:20,1,attempts.submit')
-            ->name('attempts.submit');
-        Route::post('/attempt/{attempt}/hints', [AttemptController::class, 'openHint'])->name('attempts.hints.store');
-        Route::post('/attempt/{attempt}/give-up', [AttemptController::class, 'giveUp'])->name('attempts.give-up');
-        Route::post('/attempt/{attempt}/review', [ReviewChatController::class, 'store'])
-            ->middleware('throttle:10,1,attempts.review.store')
-            ->name('attempts.review.store');
-        Route::post('/attempt/{attempt}/review/retry', [ReviewChatController::class, 'retry'])
-            ->middleware('throttle:10,1,attempts.review.retry')
-            ->name('attempts.review.retry');
-        Route::get('/attempt/{attempt}/materials/{file}', [ReviewChatController::class, 'material'])
-            ->whereNumber('file')
-            ->name('attempts.materials.show');
+            Route::get('/attempt/{attempt}', [AttemptController::class, 'show'])->name('attempts.show');
+            Route::put('/attempt/{attempt}/draft', [AttemptController::class, 'draft'])
+                ->middleware('throttle:120,1,attempts.draft')
+                ->name('attempts.draft');
+            Route::post('/attempt/{attempt}/run', [AttemptController::class, 'run'])
+                ->middleware('throttle:30,1,attempts.run')
+                ->name('attempts.run');
+            Route::post('/attempt/{attempt}/submit', [AttemptController::class, 'submit'])
+                ->middleware('throttle:20,1,attempts.submit')
+                ->name('attempts.submit');
+            Route::post('/attempt/{attempt}/hints', [AttemptController::class, 'openHint'])->name('attempts.hints.store');
+            Route::post('/attempt/{attempt}/give-up', [AttemptController::class, 'giveUp'])->name('attempts.give-up');
+            Route::post('/attempt/{attempt}/review', [ReviewChatController::class, 'store'])
+                ->middleware('throttle:10,1,attempts.review.store')
+                ->name('attempts.review.store');
+            Route::post('/attempt/{attempt}/review/retry', [ReviewChatController::class, 'retry'])
+                ->middleware('throttle:10,1,attempts.review.retry')
+                ->name('attempts.review.retry');
+            Route::get('/attempt/{attempt}/materials/{file}', [ReviewChatController::class, 'material'])
+                ->whereNumber('file')
+                ->name('attempts.materials.show');
+
+            Route::get('/editor', [CodeRunController::class, 'editor'])->name('editor');
+            Route::post('/run', [CodeRunController::class, 'store'])
+                ->middleware('throttle:30,1,run')
+                ->name('run');
+
+            Route::post('/transcriptions', [TranscriptionController::class, 'store'])
+                ->middleware('throttle:10,1,transcriptions.store')
+                ->name('transcriptions.store');
+        });
+
         Route::patch('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::delete('/settings/account', [SettingsController::class, 'destroy'])->name('settings.destroy');
-
-        Route::get('/editor', [CodeRunController::class, 'editor'])->name('editor');
-        Route::post('/run', [CodeRunController::class, 'store'])
-            ->middleware('throttle:30,1,run')
-            ->name('run');
-
-        Route::post('/transcriptions', [TranscriptionController::class, 'store'])
-            ->middleware('throttle:10,1,transcriptions.store')
-            ->name('transcriptions.store');
 
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
@@ -111,6 +116,35 @@ Route::middleware(['auth', 'auth.session', 'verified'])
         if (app()->isLocal()) {
             Route::inertia('/ui', 'app/ui')->name('ui');
         }
+    });
+
+// The admin area: admin accounts only, a 404 for anyone else.
+Route::middleware(['auth', 'auth.session', 'verified', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/usage', [Admin\UsageController::class, 'index'])->name('usage');
+
+        Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [Admin\UserController::class, 'show'])->name('users.show');
+        Route::put('/users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
+        Route::put('/users/{user}/ban', [Admin\UserController::class, 'ban'])->name('users.ban');
+        Route::put('/users/{user}/tester', [Admin\UserController::class, 'tester'])->name('users.tester');
+        Route::delete('/users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
+
+        Route::get('/notifications', [Admin\NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications', [Admin\NotificationController::class, 'store'])
+            ->middleware('throttle:10,1,admin.notifications.store')
+            ->name('notifications.store');
+
+        Route::get('/system', [Admin\SystemController::class, 'index'])->name('system');
+        Route::post('/system/failed-jobs/{uuid}/retry', [Admin\SystemController::class, 'retry'])->name('system.failed-jobs.retry');
+        Route::delete('/system/failed-jobs/{uuid}', [Admin\SystemController::class, 'forget'])->name('system.failed-jobs.forget');
+
+        Route::get('/moderation', [Admin\ModerationController::class, 'index'])->name('moderation.index');
+        Route::put('/moderation/{case}/review', [Admin\ModerationController::class, 'review'])->name('moderation.review');
+        Route::post('/moderation/{case}/reopen', [Admin\ModerationController::class, 'reopen'])->name('moderation.reopen');
     });
 
 // Unknown URLs still go through the web middleware (session, auth), so the

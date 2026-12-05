@@ -2,6 +2,7 @@
 
 namespace App\Services\Review;
 
+use App\Enums\ModerationCaseType;
 use App\Models\Attempt;
 use App\Models\ReviewMessage;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,7 @@ class ReviewTurn
 
             $attempt->increment('review_warnings');
             $this->freshReply()->update(['notice' => ['type' => 'warning', 'number' => $attempt->review_warnings, 'reason' => $reason]]);
+            app(ReviewModeration::class)->record($this, ModerationCaseType::Warning, $reason);
 
             return $attempt->review_warnings;
         });

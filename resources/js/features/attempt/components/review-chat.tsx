@@ -481,7 +481,7 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
     const last = chat.messages.at(-1);
     const busy = chat.busy || sending || last?.status === 'streaming';
     const { quota } = chat;
-    const outOfQuestions = quota.left === 0;
+    const outOfQuestions = !quota.unlimited && quota.left === 0;
     const suggestions =
         last?.role === 'assistant' &&
         last.status === 'done' &&
@@ -778,7 +778,7 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                             on={webSearch}
                             onChange={setWebSearch}
                         />
-                        {quota.left <= quota.warnFrom && (
+                        {!quota.unlimited && quota.left <= quota.warnFrom && (
                             <p className="text-xs text-warning">
                                 Sisa {quota.left} pertanyaan dalam{' '}
                                 {quota.windowHours} jam ini

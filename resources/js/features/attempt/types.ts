@@ -142,6 +142,8 @@ export type ReviewPageProps = {
             left: number;
             /** When the next question frees up; set once none are left. */
             nextAt: string | null;
+            /** Tester accounts have no limit. */
+            unlimited: boolean;
             warnFrom: number;
             windowHours: number;
         };

@@ -5,7 +5,7 @@ import type { LegalDocumentContent } from '../types';
 export const termsOfService: LegalDocumentContent = {
     title: 'Syarat & Ketentuan',
     summary: `Aturan main memakai ${appName}. Dengan membuat akun, kamu menyetujui ketentuan ini dan Kebijakan Privasi kami.`,
-    updatedAt: '2026-12-04',
+    updatedAt: '2026-12-05',
     sections: [
         {
             id: 'tentang-layanan',
@@ -37,9 +37,10 @@ export const termsOfService: LegalDocumentContent = {
                         'Mengunggah materi yang bukan hakmu untuk dibagikan, atau yang melanggar hukum.',
                         'Membebani layanan dengan sengaja, misalnya lewat skrip otomatis atau permintaan massal.',
                         'Mencoba mengakses akun atau data pengguna lain.',
+                        'Memakai chat review untuk hal di luar latihan, memancing AI keluar dari perannya, atau berkata kasar. AI bisa memberi peringatan lalu menutup chat; salinan pesan saat itu ditinjau admin (lihat Kebijakan Privasi).',
                     ],
                 },
-                'Akun yang melanggar dapat kami nonaktifkan.',
+                'Akun yang melanggar dapat kami blokir atau hapus.',
             ],
         },
         {

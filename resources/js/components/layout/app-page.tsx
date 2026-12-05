@@ -1,8 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-const appPageClassName =
-    'mx-auto flex w-full max-w-5xl flex-col gap-6';
+const appPageClassName = 'mx-auto flex w-full max-w-5xl flex-col gap-6';
 
 const appPageCardClassName = 'rounded-3xl border bg-card p-6';
 

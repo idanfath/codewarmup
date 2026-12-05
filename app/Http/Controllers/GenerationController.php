@@ -130,7 +130,7 @@ class GenerationController extends Controller
                 ->with('error', 'Masih ada soal yang sedang dibuat.');
         }
 
-        if ($user->generationsLeftToday() === 0) {
+        if (! $user->isTester() && $user->generationsLeftToday() === 0) {
             $limit = config('ai.generation.daily_limit');
 
             return back()->with('error', "Jatah generate hari ini sudah habis ({$limit} soal). Coba lagi besok, ya.");

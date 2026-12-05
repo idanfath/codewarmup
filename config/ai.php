@@ -110,6 +110,47 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Prices (USD), for the cost estimate in the admin usage log
+    |--------------------------------------------------------------------------
+    |
+    | Official list prices, checked 2026-12-05 (aistudio.google.com/docs/pricing,
+    | groq.com/pricing, llamaindex.ai/pricing). Token prices are per 1M tokens;
+    | output includes thinking. A model may list dated prices: the newest one
+    | whose `from` has passed applies. Unknown models cost 0 (still logged).
+    | Web search: 5,000 free a month across Gemini 3+, then $14 per 1,000; the
+    | estimate charges every search, so it runs a little high.
+    |
+    */
+
+    'pricing' => [
+        'text' => [
+            'gemini-4-hydrogen' => [
+                ['from' => null, 'input' => 1.50, 'cached' => 0.075, 'output' => 7.50],
+            ],
+            'gemini-3.8-flash' => [
+                ['from' => null, 'input' => 0.75, 'cached' => 0.075, 'output' => 3.75],
+                ['from' => '2027-01-01', 'input' => 1.50, 'cached' => 0.15, 'output' => 7.50],
+            ],
+            'gemini-embedding-2' => [
+                ['from' => null, 'input' => 0.20, 'cached' => 0.20, 'output' => 0],
+            ],
+        ],
+        'web_search' => 0.014,
+        // Per hour of audio; Groq bills at least 10 seconds per request.
+        'transcription' => [
+            'whisper-large-v3' => 0.111,
+            'whisper-large-v3-turbo' => 0.04,
+        ],
+        'transcription_min_seconds' => 10,
+        // LlamaParse: credits per page by tier, $1.50 per 1,000 credits.
+        'material_parse' => [
+            'credits_per_page' => ['fast' => 1, 'cost_effective' => 3, 'agentic' => 10, 'agentic_plus' => 25],
+            'per_credit' => 0.0015,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Review chat
     |--------------------------------------------------------------------------
     */

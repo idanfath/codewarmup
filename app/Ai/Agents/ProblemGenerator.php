@@ -2,6 +2,7 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Contracts\ReportsUsage;
 use App\Ai\Middleware\GenerationSteps;
 use App\Ai\Tools\AskUser;
 use App\Ai\Tools\DeclineRequest;
@@ -9,9 +10,12 @@ use App\Ai\Tools\ReadMaterial;
 use App\Ai\Tools\RunCode;
 use App\Ai\Tools\SubmitProblem;
 use App\Ai\Tools\ViewMaterial;
+use App\Enums\AiFeature;
+use App\Models\User;
 use App\Services\Ai\ModelRole;
 use App\Services\Generation\DraftValidator;
 use App\Services\Generation\GenerationRun;
+use Illuminate\Database\Eloquent\Model;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
@@ -29,11 +33,26 @@ use Stringable;
  * tests its code and submits until validation passes. The conversation is
  * stored so an ask_user pause can be resumed with the answers.
  */
-class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProviderOptions, HasTools
+class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProviderOptions, HasTools, ReportsUsage
 {
     use Promptable, RemembersConversations;
 
     public function __construct(public readonly GenerationRun $run) {}
+
+    public function usageFeature(): AiFeature
+    {
+        return AiFeature::Generate;
+    }
+
+    public function usageUser(): ?User
+    {
+        return $this->run->job->user;
+    }
+
+    public function usageSubject(): ?Model
+    {
+        return $this->run->job;
+    }
 
     public function instructions(): Stringable|string
     {

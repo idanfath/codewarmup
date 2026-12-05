@@ -2,6 +2,7 @@
 
 namespace App\Services\Ai;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -13,9 +14,10 @@ class Embedder
 {
     /**
      * @param  list<string>  $texts
+     * @param  User|null  $user  who the call is for, for the usage log
      * @return list<list<float>>
      */
-    public function embed(array $texts): array
+    public function embed(array $texts, ?User $user = null): array
     {
         if ($texts === []) {
             return [];
@@ -31,6 +33,9 @@ class Embedder
                 'outputDimensionality' => (int) config('ai.roles.embedding.dimensions'),
             ], $texts),
         ])->throw();
+
+        // Vertex does not report embedding tokens; about 4 characters per token.
+        app(AiUsageRecorder::class)->embedding($model, (int) ceil(array_sum(array_map('mb_strlen', $texts)) / 4), $user);
 
         return array_map(
             fn (array $embedding): array => array_map('floatval', $embedding['values']),

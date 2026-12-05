@@ -12,6 +12,9 @@ export type User = {
     is_banned?: boolean;
     /** IANA zone reported by the browser; null until the first app page. */
     timezone?: string | null;
+    /** Tester (demo) mode is on: no daily generate or review chat limit. */
+    tester_active?: boolean;
+    tester_until?: string | null;
     created_at: string;
     updated_at: string;
 };

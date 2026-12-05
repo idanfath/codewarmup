@@ -42,7 +42,7 @@ type GenerateCardProps = {
     activeGeneration: { url: string } | null;
     runningAttemptUrl: string | null;
     /** Null for admin accounts, which cannot generate. */
-    quota: { left: number; limit: number } | null;
+    quota: { left: number; limit: number; unlimited?: boolean } | null;
 };
 
 export function GenerateCard({
@@ -118,7 +118,7 @@ export function GenerateCard({
         setMaterials((current) => current.filter((item) => item.key !== key));
 
     const adminAccount = quota === null;
-    const outOfQuota = quota?.left === 0;
+    const outOfQuota = !quota?.unlimited && quota?.left === 0;
     const blocked =
         Boolean(activeGeneration || runningAttemptUrl) ||
         adminAccount ||
@@ -255,7 +255,9 @@ export function GenerateCard({
             </div>
             {quota && !outOfQuota && (
                 <p className="-mt-2 text-right text-xs text-muted-foreground max-md:-mt-1">
-                    Sisa {quota.left} dari {quota.limit} soal hari ini
+                    {quota.unlimited
+                        ? 'Mode penguji: generate tanpa batas harian'
+                        : `Sisa ${quota.left} dari ${quota.limit} soal hari ini`}
                 </p>
             )}
         </Card>

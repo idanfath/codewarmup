@@ -2,19 +2,23 @@
 
 namespace App\Ai\Agents;
 
+use App\Ai\Contracts\ReportsUsage;
 use App\Ai\Tools\CloseReviewChat;
 use App\Ai\Tools\ReadEarlierAttempt;
 use App\Ai\Tools\RunReviewCode;
 use App\Ai\Tools\WarnStudent;
+use App\Enums\AiFeature;
 use App\Enums\AttemptStatus;
 use App\Enums\ReviewMessageRole;
 use App\Enums\ReviewMessageStatus;
 use App\Models\Attempt;
 use App\Models\ReviewMessage;
+use App\Models\User;
 use App\Services\Ai\ModelRole;
 use App\Services\Review\ReviewChatService;
 use App\Services\Review\ReviewContext;
 use App\Services\Review\ReviewTurn;
+use Illuminate\Database\Eloquent\Model;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
 use Laravel\Ai\Contracts\HasProviderOptions;
@@ -31,7 +35,7 @@ use Stringable;
  * chat (SRS F-13, F-14, F-19). Review mode only: the context holds the
  * reference solution, so this agent must never run on an attempt in progress.
  */
-class ReviewChat implements Agent, Conversational, HasProviderOptions, HasTools
+class ReviewChat implements Agent, Conversational, HasProviderOptions, HasTools, ReportsUsage
 {
     use Promptable;
 
@@ -48,6 +52,21 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions, HasTools
         /** The reply being written; its tools act on it. Without it the agent has no tools. */
         public readonly ?ReviewTurn $turn = null,
     ) {}
+
+    public function usageFeature(): AiFeature
+    {
+        return AiFeature::Review;
+    }
+
+    public function usageUser(): ?User
+    {
+        return $this->attempt->user;
+    }
+
+    public function usageSubject(): ?Model
+    {
+        return $this->attempt;
+    }
 
     public function instructions(): Stringable|string
     {

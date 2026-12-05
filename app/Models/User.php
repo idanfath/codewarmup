@@ -22,7 +22,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
 #[Guarded(['id'])]
-#[Appends(['avatar_url'])]
+#[Appends(['avatar_url', 'tester_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -48,6 +48,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'theme' => Theme::class,
             'default_language' => ProgrammingLanguage::class,
             'is_banned' => 'boolean',
+            'is_tester' => 'boolean',
+            'tester_until' => 'datetime',
             'last_streak_date' => 'date',
         ];
     }
@@ -72,6 +74,25 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Tester (demo) mode set by an admin: no daily generate quota and no
+     * review chat limit, until tester_until (or until switched off).
+     */
+    public function isTester(): bool
+    {
+        return $this->is_tester && ($this->tester_until === null || $this->tester_until->isFuture());
+    }
+
+    protected function testerActive(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->isTester());
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    /**
      * Admin accounts run the admin dashboard; making problems takes a user account.
      */
     public function canGenerate(): bool
@@ -92,6 +113,12 @@ class User extends Authenticatable implements MustVerifyEmail
             ->count();
 
         return max(0, (int) config('ai.generation.daily_limit') - $used);
+    }
+
+    /** @return HasMany<AiUsageLog, $this> */
+    public function aiUsageLogs(): HasMany
+    {
+        return $this->hasMany(AiUsageLog::class);
     }
 
     /** @return HasMany<Problem, $this> */

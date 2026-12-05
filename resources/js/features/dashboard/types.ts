@@ -51,5 +51,9 @@ export type DashboardData = {
     activeGeneration: ActiveGeneration | null;
     /** Generations left today out of the daily limit. */
     /** Null for admin accounts, which cannot generate. */
-    generationQuota: { left: number; limit: number } | null;
+    generationQuota: {
+        left: number;
+        limit: number;
+        unlimited?: boolean;
+    } | null;
 };

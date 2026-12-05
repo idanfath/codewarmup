@@ -474,7 +474,7 @@ class DraftValidator
     private function similarity(ProblemDraft $draft, User $user): array
     {
         try {
-            [$embedding] = $this->embedder->embed([$draft->embeddingText()]);
+            [$embedding] = $this->embedder->embed([$draft->embeddingText()], $user);
         } catch (ConnectionException|RequestException $e) {
             report($e);
 

@@ -10,6 +10,7 @@ use App\Models\GenerationJob;
 use App\Models\Material;
 use App\Models\Notification;
 use App\Models\Problem;
+use App\Models\User;
 use App\Services\Ai\Embedder;
 use App\Services\CodeRunner\CodeRunner;
 use App\Services\CodeRunner\RunnerUnavailable;
@@ -83,7 +84,7 @@ beforeEach(function () {
 
     $this->app->instance(Embedder::class, new class extends Embedder
     {
-        public function embed(array $texts): array
+        public function embed(array $texts, ?User $user = null): array
         {
             return [[1.0, 0.0]];
         }

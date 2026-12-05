@@ -314,7 +314,7 @@ test('a user may start a limited number of generations a day; runs that failed o
     GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['failure_reason' => 'declined']);
 
     $this->actingAs($this->user)->get(route('app.dashboard'))
-        ->assertInertia(fn (Assert $page) => $page->where('dashboard.generationQuota', ['left' => 0, 'limit' => 3]));
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.generationQuota', ['left' => 0, 'limit' => 3, 'unlimited' => false]));
 
     $this->actingAs($this->user)->from(route('app.dashboard'))
         ->post(route('app.generations.store'), ['description' => 'Soal stack'])
@@ -328,13 +328,11 @@ test('a user may start a limited number of generations a day; runs that failed o
 test('admin accounts cannot generate; they use a user account for that', function () {
     $admin = User::factory()->admin()->create();
 
-    $this->actingAs($admin)->get(route('app.dashboard'))
-        ->assertInertia(fn (Assert $page) => $page->where('dashboard.generationQuota', null));
+    $this->actingAs($admin)->get(route('app.dashboard'))->assertRedirect(route('admin.dashboard'));
 
     $this->actingAs($admin)->from(route('app.dashboard'))
         ->post(route('app.generations.store'), ['description' => 'Soal stack'])
-        ->assertRedirect(route('app.dashboard'))
-        ->assertSessionHas('error');
+        ->assertRedirect(route('admin.dashboard'));
 
     expect(GenerationJob::count())->toBe(0);
     Queue::assertNothingPushed();

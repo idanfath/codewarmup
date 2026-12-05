@@ -5,7 +5,7 @@ import type { LegalDocumentContent } from '../types';
 export const privacyPolicy: LegalDocumentContent = {
     title: 'Kebijakan Privasi',
     summary: `Data apa yang disimpan ${appName}, ke mana data itu dikirim, dan cara menghapusnya. Singkatnya: kami hanya menyimpan yang dibutuhkan untuk latihanmu, dan kamu bisa menghapus semuanya kapan saja.`,
-    updatedAt: '2026-12-04',
+    updatedAt: '2026-12-05',
     sections: [
         {
             id: 'data-yang-disimpan',
@@ -38,6 +38,19 @@ export const privacyPolicy: LegalDocumentContent = {
             ],
         },
         {
+            id: 'admin-moderasi',
+            title: 'Yang bisa dilihat admin',
+            content: [
+                {
+                    list: [
+                        'Admin melihat angka pemakaian akunmu: jumlah soal, attempt, pertanyaan chat, token AI, dan perkiraan biayanya. Admin tidak melihat isi soal, kode, materi, atau chat-mu.',
+                        'Pengecualian: bila AI tutor memberi peringatan atau menutup chat review karena penyalahgunaan, pesan pemicunya dan paling banyak 5 pesan sebelumnya disalin agar bisa ditinjau admin. Salinan ini dihapus otomatis setelah 90 hari, dan tetap ada walau soalnya kamu hapus.',
+                        'Admin bisa mengubah nama, email, dan status verifikasi akunmu, memblokir, atau menghapus akun yang melanggar ketentuan.',
+                    ],
+                },
+            ],
+        },
+        {
             id: 'pihak-ketiga',
             title: 'Layanan pihak ketiga',
             content: [
@@ -61,7 +74,7 @@ export const privacyPolicy: LegalDocumentContent = {
                 {
                     list: [
                         'Menghapus soal juga menghapus semua attempt, kode submit, review, dan chat-nya. File materi ikut terhapus permanen bila tidak dipakai soal lain milikmu.',
-                        'Menghapus akun di Pengaturan menghapus semua soal, attempt, review, dan file materimu.',
+                        'Menghapus akun di Pengaturan menghapus semua soal, attempt, review, dan file materimu, termasuk salinan moderasi.',
                     ],
                 },
             ],
