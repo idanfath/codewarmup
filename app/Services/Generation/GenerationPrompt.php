@@ -36,8 +36,14 @@ class GenerationPrompt
             $lines[] = "Q: {$question['question']}\nA: ".trim((string) ($job->answers[$i] ?? ''));
         }
 
+        $next = $job->questionRoundsLeft() > 0
+            ? 'Read the answers closely. If the user hands the choice back while wanting a say, for example "coba pikir dulu", "pikir lagi", "menurutmu gimana?", "saranin dong" or "bingung", '
+                .'think it through and call ask_user again with 2–3 concrete problem ideas (a one-line pitch each) before writing anything. '
+                .'If the answers settle what to write, continue and write the problem.'
+            : 'Continue and write the problem; you cannot ask again, so make any remaining choice yourself.';
+
         return "The user answered your questions:\n\n".implode("\n\n", $lines)
-            ."\n\nContinue and write the problem. You cannot ask again. Images you viewed before are no longer shown; view them again if you need them.";
+            ."\n\n{$next} Images you viewed before are no longer shown; view them again if you need them.";
     }
 
     private function materials(GenerationJob $job): ?string
