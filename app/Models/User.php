@@ -72,10 +72,6 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Generations this user may still start today. A run that failed because
-     * of us (sandbox down, AI error) is given back.
-     */
-    /**
      * Admin accounts run the admin dashboard; making problems takes a user account.
      */
     public function canGenerate(): bool
@@ -83,6 +79,10 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role !== UserRole::Admin;
     }
 
+    /**
+     * Generations this user may still start today. A run that failed because
+     * of us (sandbox down, AI error) is given back.
+     */
     public function generationsLeftToday(): int
     {
         $used = $this->generationJobs()

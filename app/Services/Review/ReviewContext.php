@@ -72,6 +72,21 @@ class ReviewContext
         return implode("\n\n", $sections);
     }
 
+    /**
+     * This attempt's own record (outcome, submits, hints) without the
+     * problem or its solutions: how the tutor reads an earlier attempt.
+     */
+    public function attemptRecord(): string
+    {
+        $snapshots = $this->attempt->snapshots()->get();
+
+        return implode("\n\n", [
+            $this->outcome($snapshots->count()),
+            $this->submits($snapshots, citable: false),
+            $this->hints(),
+        ]);
+    }
+
     private function outcome(int $submitCount): string
     {
         $attempt = $this->attempt;
@@ -99,13 +114,15 @@ class ReviewContext
     /**
      * @param  Collection<int, Snapshot>  $snapshots
      */
-    private function submits(Collection $snapshots): string
+    private function submits(Collection $snapshots, bool $citable = true): string
     {
         if ($snapshots->isEmpty()) {
             return "# Submits\nNone: the user gave up before submitting any code.";
         }
 
-        $blocks = ['# Submits (numbered from 1; the first and last in full, the others as changes; line numbers are what [[snap:N#L..]] and [[fix:N#L..]] cite)'];
+        $blocks = [$citable
+            ? '# Submits (numbered from 1; the first and last in full, the others as changes; line numbers are what [[snap:N#L..]] and [[fix:N#L..]] cite)'
+            : '# Submits of this earlier attempt (numbered from 1; the first and last in full, the others as changes). Cards ([[snap]], [[fix]], [[diff]]) only cite the current attempt, so quote code from here in normal fenced blocks.'];
         $previous = null;
         $last = $snapshots->last();
 

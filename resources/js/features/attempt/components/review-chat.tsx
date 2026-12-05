@@ -5,8 +5,10 @@ import {
     Ban,
     Brain,
     ChevronDown,
+    Clock,
     FileText,
     Globe,
+    History,
     Mic,
     RotateCcw,
     Sparkles,
@@ -265,9 +267,13 @@ function AssistantMessage({
     );
 }
 
-const activityIcons = { search: Globe, run: Terminal } as const;
+const activityIcons = {
+    search: Globe,
+    run: Terminal,
+    read: History,
+} as const;
 
-/** What the AI did while writing: web searches and code runs, one line each. */
+/** What the AI did while writing: web searches, code runs and earlier attempts read, one line each. */
 function ReplyActivity({
     activity,
     live,
@@ -448,6 +454,13 @@ function InlineText({ text }: { text: string }) {
     });
 }
 
+/** "14.30" in the viewer's own clock. */
+const clockTime = (iso: string): string =>
+    new Date(iso).toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
 /** AI review chat of a finished attempt (F-13, F-14, F-19; Figma 05 / M7). */
 export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
     const { voiceInput } = usePage<{ voiceInput?: boolean }>().props;
@@ -467,11 +480,14 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
 
     const last = chat.messages.at(-1);
     const busy = chat.busy || sending || last?.status === 'streaming';
+    const { quota } = chat;
+    const outOfQuestions = quota.left === 0;
     const suggestions =
         last?.role === 'assistant' &&
         last.status === 'done' &&
         last.id !== hiddenSuggestions &&
-        !chat.closed
+        !chat.closed &&
+        !outOfQuestions
             ? last.suggestions
             : [];
 
@@ -503,6 +519,21 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
         return stop;
     }, [chat.busy, start, stop]);
 
+    // Once the oldest question leaves the window, the input opens again by itself.
+    useEffect(() => {
+        if (!quota.nextAt) {
+            return;
+        }
+
+        const wait = new Date(quota.nextAt).getTime() - Date.now() + 1000;
+        const timer = window.setTimeout(
+            () => router.reload({ only: ['chat'] }),
+            Math.max(wait, 1000),
+        );
+
+        return () => window.clearTimeout(timer);
+    }, [quota.nextAt]);
+
     // Follow the newest text, unless the user scrolled up to read.
     const lastLength = last?.content.length ?? 0;
     useEffect(() => {
@@ -523,7 +554,7 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
     const send = (text: string) => {
         const trimmed = text.trim();
 
-        if (trimmed === '' || busy) {
+        if (trimmed === '' || busy || outOfQuestions) {
             return;
         }
 
@@ -650,6 +681,22 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                             {chat.closed.reason}
                         </span>
                     </p>
+                ) : outOfQuestions ? (
+                    <p className="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning-soft px-3 py-2.5 text-sm">
+                        <Clock
+                            className="mt-0.5 size-4 shrink-0 text-warning"
+                            aria-hidden="true"
+                        />
+                        <span>
+                            <span className="font-semibold">
+                                Batas {quota.limit} pertanyaan per{' '}
+                                {quota.windowHours} jam tercapai.{' '}
+                            </span>
+                            {quota.nextAt
+                                ? `Kamu bisa bertanya lagi pukul ${clockTime(quota.nextAt)}.`
+                                : 'Coba lagi nanti.'}
+                        </span>
+                    </p>
                 ) : (
                     <form
                         className="flex items-end gap-2 rounded-lg border bg-background p-2 transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20"
@@ -725,12 +772,19 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                         </Button>
                     </form>
                 )}
-                {!chat.closed && (
-                    <WebSearchBadge
-                        on={webSearch}
-                        onChange={setWebSearch}
-                        className="-mt-1 self-start"
-                    />
+                {!chat.closed && !outOfQuestions && (
+                    <div className="-mt-1 flex flex-wrap items-center justify-between gap-2">
+                        <WebSearchBadge
+                            on={webSearch}
+                            onChange={setWebSearch}
+                        />
+                        {quota.left <= quota.warnFrom && (
+                            <p className="text-xs text-warning">
+                                Sisa {quota.left} pertanyaan dalam{' '}
+                                {quota.windowHours} jam ini
+                            </p>
+                        )}
+                    </div>
                 )}
                 {error && (
                     <p className="text-xs text-destructive" role="alert">

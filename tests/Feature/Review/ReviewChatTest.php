@@ -2,6 +2,7 @@
 
 use App\Ai\Agents\ReviewChat;
 use App\Ai\Agents\ReviewSummarizer;
+use App\Ai\Tools\ReadEarlierAttempt;
 use App\Ai\Tools\WarnStudent;
 use App\Enums\ReviewMessageRole;
 use App\Enums\ReviewMessageStatus;
@@ -181,6 +182,44 @@ test('questions stop at the limit for one attempt', function () {
         ->assertSessionHasErrors(['question' => 'Batas pertanyaan untuk attempt ini sudah tercapai.']);
 });
 
+test('questions across all review chats stop at 40 per 5 hours and free up as old ones leave the window', function () {
+    $this->freezeTime();
+    $other = Attempt::factory()->for(Problem::factory()->for($this->user))->passed()->create();
+    $this->travel(-6)->hours();
+    ReviewMessage::factory()->for($other)->fromUser()->count(5)->create();
+    $this->travelBack();
+    $this->travel(-4)->hours();
+    ReviewMessage::factory()->for($other)->fromUser()->count(20)->create();
+    $this->travelBack();
+    ReviewMessage::factory()->for($this->attempt)->fromUser()->count(20)->create();
+    ReviewMessage::factory()->for(Attempt::factory()->passed())->fromUser()->count(3)->create();
+
+    $freesAt = now()->subHours(4)->addHours(5)->setTimezone($this->user->timezone ?? config('app.timezone'))->format('H.i');
+
+    $this->actingAs($this->user)
+        ->post(route('app.attempts.review.store', $this->attempt), ['question' => 'Satu lagi?'])
+        ->assertSessionHasErrors(['question' => "Batas 40 pertanyaan per 5 jam tercapai. Kamu bisa bertanya lagi pukul {$freesAt}."]);
+
+    reviewPage()->assertInertia(fn (Assert $page) => $page
+        ->where('chat.quota.left', 0)
+        ->where('chat.quota.nextAt', now()->subHours(4)->addHours(5)->toIso8601String()));
+
+    $this->travel(61)->minutes();
+    ReviewChat::fake(['Oke.']);
+
+    $this->actingAs($this->user)
+        ->post(route('app.attempts.review.store', $this->attempt), ['question' => 'Satu lagi?'])
+        ->assertSessionHasNoErrors();
+});
+
+test('the opening review does not use up the question limit', function () {
+    ReviewMessage::factory()->for($this->attempt)->count(3)->create();
+
+    reviewPage()->assertInertia(fn (Assert $page) => $page
+        ->where('chat.quota.left', 40)
+        ->where('chat.quota.nextAt', null));
+});
+
 test('the chat is closed on a running attempt and on another user\'s attempt', function () {
     $running = Attempt::factory()->for($this->problem)->create(['number' => 2]);
 
@@ -350,4 +389,42 @@ test('a reply warns at most once even when the SDK hands its tools copies of the
     expect($this->attempt->fresh()->review_warnings)->toBe(1)
         ->and($reply->fresh()->notice)->toBe(['type' => 'warning', 'number' => 1, 'reason' => 'Jailbreak.'])
         ->and($second)->toContain('already warned');
+});
+
+test('the tutor can read only the student\'s own earlier finished attempts at the same problem', function () {
+    $this->attempt->update(['number' => 3]);
+    $first = Attempt::factory()->for($this->problem)->passed(80)->create(['number' => 1]);
+    $first->snapshots()->create([
+        'number' => 1, 'language' => 'python', 'code' => "print('pertama')\n", 'code_hash' => md5('x'),
+        'passed_tests' => 4, 'total_tests' => 4, 'test_results' => array_fill(0, 4, ['verdict' => 'accepted', 'time_ms' => 5]),
+    ]);
+    Attempt::factory()->for($this->problem)->create(['number' => 2]);
+    Attempt::factory()->for($this->problem)->gaveUp()->create(['number' => 4]);
+    Attempt::factory()->passed()->create(['number' => 1]);
+
+    $reply = ReviewMessage::factory()->for($this->attempt)->streaming()->create();
+    $tool = new ReadEarlierAttempt(new ReviewTurn($this->attempt, $reply));
+    $read = fn (array $arguments): string => (string) $tool->handle(new Request($arguments));
+
+    expect($read([]))->toContain('- Attempt 1: passed, score 80/100, 1 submit(s)')
+        ->not->toContain('Attempt 2')
+        ->not->toContain('Attempt 4');
+
+    expect($read(['number' => 1]))->toContain("print('pertama')")
+        ->toContain('Cards ([[snap]], [[fix]], [[diff]]) only cite the current attempt')
+        ->not->toContain('Reference solution');
+
+    foreach ([2, 3, 4] as $number) {
+        expect($read(['number' => $number]))->toBe("There is no earlier finished attempt {$number}. Call without number to list them.");
+    }
+
+    expect(collect($reply->fresh()->activity)->pluck('text')->all())
+        ->toBe(['Melihat daftar attempt sebelumnya', 'Membaca attempt 1']);
+});
+
+test('a first attempt has no earlier attempts to read', function () {
+    $reply = ReviewMessage::factory()->for($this->attempt)->streaming()->create();
+
+    expect((string) (new ReadEarlierAttempt(new ReviewTurn($this->attempt, $reply)))->handle(new Request([])))
+        ->toBe('This is the student\'s first finished attempt at this problem; there are no earlier ones.');
 });

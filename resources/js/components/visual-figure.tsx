@@ -47,19 +47,51 @@ const toneRing: Record<Tone, string> = {
     muted: 'ring-muted-foreground',
 };
 
+/**
+ * Few cells are drawn large so a small example fills its box; many shrink
+ * so they still fit. Phones always get the small size.
+ */
+type Size = 'lg' | 'md' | 'sm';
+
+const sizeFor = (count: number, large: number, medium: number): Size =>
+    count <= large ? 'lg' : count <= medium ? 'md' : 'sm';
+
+const cellSize: Record<Size, string> = {
+    lg: 'size-12 text-base',
+    md: 'size-10 text-sm',
+    sm: 'size-9 text-sm',
+};
+
+const columnWidth: Record<Size, string> = {
+    lg: 'w-12',
+    md: 'w-10',
+    sm: 'w-9',
+};
+
+const barWidth: Record<Size, string> = {
+    lg: 'w-12 max-sm:w-8',
+    md: 'w-9 max-sm:w-7',
+    sm: 'w-7',
+};
+
+const barUnit: Record<Size, number> = { lg: 28, md: 22, sm: 16 };
+
 function Cell({
     value,
     tone,
+    size,
     className,
 }: {
     value: string;
     tone?: Tone;
+    size: Size;
     className?: string;
 }) {
     return (
         <div
             className={cn(
-                'grid size-9 shrink-0 place-items-center rounded-md border font-mono text-sm tabular-nums max-sm:size-8 max-sm:text-xs',
+                'grid shrink-0 place-items-center rounded-md border font-mono tabular-nums max-sm:size-8 max-sm:text-xs',
+                cellSize[size],
                 tone ? toneCell[tone] : 'bg-card',
                 className,
             )}
@@ -74,6 +106,8 @@ function ArrayView({ visual }: { visual: ArrayVisual }) {
         visual.highlights.find((h) => i >= h.from && i <= h.to)?.tone;
     const indices = visual.values.map((_, k) => visual.start + k);
     const labelled = visual.highlights.filter((h) => h.label);
+    const size = sizeFor(visual.values.length, 8, 16);
+    const column = cn(columnWidth[size], 'max-sm:w-8');
 
     return (
         <div className="flex flex-col gap-1.5">
@@ -82,7 +116,10 @@ function ArrayView({ visual }: { visual: ArrayVisual }) {
                 {indices.map((i) => (
                     <div
                         key={i}
-                        className="w-9 shrink-0 text-center font-mono text-[11px] text-muted-foreground max-sm:w-8"
+                        className={cn(
+                            'shrink-0 text-center font-mono text-[11px] text-muted-foreground',
+                            column,
+                        )}
                     >
                         {i}
                     </div>
@@ -93,7 +130,12 @@ function ArrayView({ visual }: { visual: ArrayVisual }) {
                     a
                 </div>
                 {visual.values.map((value, k) => (
-                    <Cell key={k} value={value} tone={toneAt(indices[k])} />
+                    <Cell
+                        key={k}
+                        value={value}
+                        size={size}
+                        tone={toneAt(indices[k])}
+                    />
                 ))}
             </div>
             {visual.rows.map((row) => (
@@ -102,7 +144,12 @@ function ArrayView({ visual }: { visual: ArrayVisual }) {
                         {row.label}
                     </div>
                     {row.values.map((value, k) => (
-                        <Cell key={k} value={value} className="bg-muted/40" />
+                        <Cell
+                            key={k}
+                            value={value}
+                            size={size}
+                            className="bg-muted/40"
+                        />
                     ))}
                 </div>
             ))}
@@ -115,7 +162,10 @@ function ArrayView({ visual }: { visual: ArrayVisual }) {
                         return (
                             <div
                                 key={i}
-                                className="w-9 shrink-0 text-center font-mono text-xs font-bold text-ember-text max-sm:w-8"
+                                className={cn(
+                                    'shrink-0 text-center font-mono text-xs font-bold text-ember-text',
+                                    column,
+                                )}
                             >
                                 {pointer ? `↑${pointer.label}` : ''}
                             </div>
@@ -150,6 +200,7 @@ function GridView({ visual }: { visual: GridVisual }) {
     const toneAt = (r: number, c: number) =>
         visual.highlights.find((h) => h.row === r && h.col === c)?.tone;
     const labelled = visual.highlights.filter((h) => h.label);
+    const size = sizeFor(visual.cells[0]?.length ?? 0, 6, 10);
 
     return (
         <div className="flex flex-col gap-1">
@@ -158,6 +209,7 @@ function GridView({ visual }: { visual: GridVisual }) {
                     {row.map((value, c) => (
                         <Cell
                             key={c}
+                            size={size}
                             value={
                                 value === '#' ? '' : value === '.' ? '' : value
                             }
@@ -197,7 +249,8 @@ function GridView({ visual }: { visual: GridVisual }) {
 }
 
 function BarsView({ visual }: { visual: BarsVisual }) {
-    const unit = 16;
+    const size = sizeFor(visual.heights.length, 8, 16);
+    const unit = barUnit[size];
     const top = Math.max(
         ...visual.heights.map((h, i) => h + (visual.water[i] ?? 0)),
         1,
@@ -217,7 +270,13 @@ function BarsView({ visual }: { visual: BarsVisual }) {
                     const highlight = toneAt(visual.start + k);
 
                     return (
-                        <div key={k} className="flex w-7 shrink-0 flex-col">
+                        <div
+                            key={k}
+                            className={cn(
+                                'flex shrink-0 flex-col',
+                                barWidth[size],
+                            )}
+                        >
                             {water > 0 && (
                                 <div
                                     className={cn(
@@ -242,7 +301,10 @@ function BarsView({ visual }: { visual: BarsVisual }) {
                 {visual.heights.map((height, k) => (
                     <div
                         key={k}
-                        className="w-7 shrink-0 text-center font-mono text-[11px] text-muted-foreground"
+                        className={cn(
+                            'shrink-0 text-center font-mono text-[11px] text-muted-foreground',
+                            barWidth[size],
+                        )}
                     >
                         {height}
                     </div>

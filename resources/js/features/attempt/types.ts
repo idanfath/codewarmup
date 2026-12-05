@@ -91,7 +91,7 @@ export type ReviewMessage = {
 };
 
 export type ReviewActivity = {
-    kind: 'search' | 'run';
+    kind: 'search' | 'run' | 'read';
     text: string;
     /** Set once a code run finished. */
     tone?: 'ok' | 'fail';
@@ -136,5 +136,14 @@ export type ReviewPageProps = {
         busy: boolean;
         /** Set once the AI closed the chat after two warnings; it stays closed. */
         closed: { reason: string } | null;
+        /** Questions left across all review chats in the rolling window. */
+        quota: {
+            limit: number;
+            left: number;
+            /** When the next question frees up; set once none are left. */
+            nextAt: string | null;
+            warnFrom: number;
+            windowHours: number;
+        };
     };
 };

@@ -108,6 +108,20 @@ return [
         'generate_title' => false,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Review chat
+    |--------------------------------------------------------------------------
+    */
+
+    'review' => [
+        // Questions a user may send across all review chats in a rolling window (abuse guard).
+        'window_limit' => (int) env('AI_REVIEW_WINDOW_LIMIT', 40),
+        'window_hours' => 5,
+        // From this many questions left, the chat shows how many remain.
+        'warn_from' => 5,
+    ],
+
     'generation' => [
         'max_steps' => (int) env('AI_GENERATE_MAX_STEPS', 18),
         'max_submissions' => 3,

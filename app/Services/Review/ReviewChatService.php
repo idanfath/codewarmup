@@ -10,7 +10,9 @@ use App\Enums\ReviewMessageStatus;
 use App\Jobs\RunReviewReply;
 use App\Models\Attempt;
 use App\Models\ReviewMessage;
+use App\Models\User;
 use App\Services\NotificationService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Streaming\Events\Error;
@@ -76,10 +78,23 @@ class ReviewChatService
     public function ask(Attempt $attempt, string $question, bool $webSearch = true): void
     {
         $reply = DB::transaction(function () use ($attempt, $question, $webSearch): ReviewMessage {
+            // The user row is locked too, so chats of two attempts cannot both take the last question.
+            $user = User::query()->lockForUpdate()->findOrFail($attempt->user_id);
             $locked = Attempt::query()->lockForUpdate()->findOrFail($attempt->id);
 
             if ($locked->review_closed_at !== null) {
                 throw new ReviewBusy('Chat ini sudah ditutup.');
+            }
+
+            $quota = $this->quota($user);
+
+            if ($quota['left'] === 0) {
+                throw new ReviewBusy(sprintf(
+                    'Batas %d pertanyaan per %d jam tercapai. Kamu bisa bertanya lagi pukul %s.',
+                    $quota['limit'],
+                    config('ai.review.window_hours'),
+                    CarbonImmutable::parse($quota['nextAt'])->setTimezone($user->timezone ?? config('app.timezone'))->format('H.i'),
+                ));
             }
 
             if ($this->isBusy($attempt)) {
@@ -261,6 +276,36 @@ class ReviewChatService
         if ($summary !== '') {
             $attempt->update(['review_summary' => $summary, 'review_summary_through' => $older->last()->id]);
         }
+    }
+
+    /**
+     * Questions the user may still send across all review chats in the
+     * rolling window. Only the user's own questions count: the opening
+     * review and retried replies are free.
+     *
+     * @return array{limit: int, left: int, nextAt: string|null} nextAt is when the next question frees up, set once none are left
+     */
+    public function quota(User $user): array
+    {
+        $limit = (int) config('ai.review.window_limit');
+        $sent = ReviewMessage::query()
+            ->where('role', ReviewMessageRole::User)
+            ->where('created_at', '>=', now()->subHours((int) config('ai.review.window_hours')))
+            ->whereHas('attempt', fn ($query) => $query->where('user_id', $user->id))
+            ->reorder('created_at')
+            ->pluck('created_at');
+
+        $left = max(0, $limit - $sent->count());
+        // The oldest question that still blocks the limit leaves the window first.
+        $freesFirst = $sent->get($sent->count() - $limit);
+
+        return [
+            'limit' => $limit,
+            'left' => $left,
+            'nextAt' => $left === 0 && $freesFirst !== null
+                ? $freesFirst->copy()->addHours((int) config('ai.review.window_hours'))->toIso8601String()
+                : null,
+        ];
     }
 
     public function fail(ReviewMessage $reply): void
