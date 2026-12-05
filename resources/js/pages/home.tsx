@@ -15,7 +15,8 @@ const title = 'CodeWarmup';
 export default function LandingPage() {
     return (
         <>
-            <Head title={title}>
+            {/* An empty title makes the app.tsx template show just the app name. */}
+            <Head title="">
                 <meta
                     head-key="description"
                     name="description"

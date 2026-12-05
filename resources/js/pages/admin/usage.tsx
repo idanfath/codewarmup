@@ -138,7 +138,10 @@ const AdminUsage: InertiaPageWithLayout<{
             </AppPageCard>
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <AppPageCard title="Per model" className="flex flex-col gap-3">
+                <AppPageCard
+                    title="Per model"
+                    className="flex min-w-0 flex-col gap-3"
+                >
                     {usage.byModel.length === 0 ? (
                         <Empty />
                     ) : (
@@ -175,7 +178,7 @@ const AdminUsage: InertiaPageWithLayout<{
 
                 <AppPageCard
                     title="Pengguna dengan biaya terbesar"
-                    className="flex flex-col gap-3"
+                    className="flex min-w-0 flex-col gap-3"
                 >
                     {usage.topUsers.length === 0 ? (
                         <Empty />

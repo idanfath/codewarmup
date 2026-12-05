@@ -7,42 +7,79 @@ import { cn } from '@/lib/utils';
 import { formatHeroDate, heroSubtitle } from '../lib/format';
 import type { DashboardData, WeekDay } from '../types';
 
+/**
+ * Dates of the done days that belong to the current streak: the unbroken run
+ * ending today, or yesterday while today is still open. Earlier done days
+ * this week are shown greyed out.
+ */
+function currentStreakDates(week: WeekDay[]): Set<string> {
+    const dates = new Set<string>();
+    let index = week.findLastIndex((day) => day.status !== 'upcoming');
+
+    if (week[index]?.status === 'today') {
+        index--;
+    }
+
+    while (index >= 0 && week[index].status === 'done') {
+        dates.add(week[index].date);
+        index--;
+    }
+
+    return dates;
+}
+
 function WeekRow({ week, compact }: { week: WeekDay[]; compact?: boolean }) {
+    const streakDates = currentStreakDates(week);
+
     return (
         <ol className={cn('flex', compact ? 'justify-between gap-2' : 'gap-3')}>
-            {week.map((day) => (
-                <li key={day.date} className="flex flex-col items-center gap-2">
-                    <span
-                        data-status={day.status}
-                        className={cn(
-                            'grid place-items-center rounded-full',
-                            compact ? 'size-8' : 'size-10',
-                            day.status === 'done' && 'bg-ember',
-                            day.status === 'today' &&
-                                'border-2 border-dashed border-ember',
-                            (day.status === 'missed' ||
-                                day.status === 'upcoming') &&
-                                'bg-cream/10',
-                        )}
+            {week.map((day) => {
+                const inStreak = streakDates.has(day.date);
+
+                return (
+                    <li
+                        key={day.date}
+                        className="flex flex-col items-center gap-2"
                     >
-                        {day.status === 'done' && (
-                            <BrandFlame
-                                tone="mono"
-                                className="size-4 text-primary-foreground"
-                            />
-                        )}
-                        {day.status === 'today' && (
-                            <BrandFlame
-                                tone="mono"
-                                className="size-4 text-ember"
-                            />
-                        )}
-                    </span>
-                    <span className="font-mono text-xs text-cream/60">
-                        {day.label}
-                    </span>
-                </li>
-            ))}
+                        <span
+                            data-status={day.status}
+                            data-in-streak={inStreak || undefined}
+                            className={cn(
+                                'grid place-items-center rounded-full',
+                                compact ? 'size-8' : 'size-10',
+                                day.status === 'done' &&
+                                    (inStreak ? 'bg-ember' : 'bg-cream/20'),
+                                day.status === 'today' &&
+                                    'border-2 border-dashed border-ember',
+                                (day.status === 'missed' ||
+                                    day.status === 'upcoming') &&
+                                    'bg-cream/10',
+                            )}
+                        >
+                            {day.status === 'done' && (
+                                <BrandFlame
+                                    tone="mono"
+                                    className={cn(
+                                        'size-4',
+                                        inStreak
+                                            ? 'text-primary-foreground'
+                                            : 'text-cream/50',
+                                    )}
+                                />
+                            )}
+                            {day.status === 'today' && (
+                                <BrandFlame
+                                    tone="mono"
+                                    className="size-4 text-ember"
+                                />
+                            )}
+                        </span>
+                        <span className="font-mono text-xs text-cream/60">
+                            {day.label}
+                        </span>
+                    </li>
+                );
+            })}
         </ol>
     );
 }
