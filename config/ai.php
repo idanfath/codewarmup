@@ -110,6 +110,8 @@ return [
     'generation' => [
         'max_steps' => (int) env('AI_GENERATE_MAX_STEPS', 18),
         'max_submissions' => 3,
+        // Generations a user may start per local day; ones that failed on our side do not count.
+        'daily_limit' => (int) env('AI_GENERATE_DAILY_LIMIT', 10),
         'timeout_seconds' => (int) env('AI_GENERATE_TIMEOUT', 900),
         'question_ttl_minutes' => 30,
         // How often the agent may stop to ask the user, at any point of the run.

@@ -64,6 +64,7 @@ class DashboardService
             'continueAttempt' => $this->continueAttempt($user),
             'recentProblems' => $this->recentProblems($user),
             'activeGeneration' => $this->generations->active($user),
+            'generationQuota' => ['left' => $user->generationsLeftToday(), 'limit' => (int) config('ai.generation.daily_limit')],
         ];
     }
 
@@ -182,6 +183,7 @@ class DashboardService
             ],
             'stats' => ['solved' => 12, 'averageScore' => 74],
             'activeGeneration' => null,
+            'generationQuota' => ['left' => 7, 'limit' => 10],
             'continueAttempt' => [
                 'title' => 'BFS Grid Terpendek',
                 'topic' => 'Graph',

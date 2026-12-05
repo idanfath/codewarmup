@@ -106,7 +106,8 @@ class GenerationController extends Controller
     }
 
     /**
-     * One thing runs at a time (F-17): an attempt or another generation.
+     * One thing runs at a time (F-17): an attempt or another generation. And
+     * there is a daily quota, since every run is a long AI session.
      */
     private function blocked(User $user): ?RedirectResponse
     {
@@ -121,6 +122,12 @@ class GenerationController extends Controller
         if ($active?->status->isActive()) {
             return to_route('app.generations.show', $active)
                 ->with('error', 'Masih ada soal yang sedang dibuat.');
+        }
+
+        if ($user->generationsLeftToday() === 0) {
+            $limit = config('ai.generation.daily_limit');
+
+            return back()->with('error', "Jatah generate hari ini sudah habis ({$limit} soal). Coba lagi besok, ya.");
         }
 
         return null;

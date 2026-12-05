@@ -38,11 +38,13 @@ type Material = { key: string; file: File };
 type GenerateCardProps = {
     activeGeneration: { url: string } | null;
     runningAttemptUrl: string | null;
+    quota: { left: number; limit: number };
 };
 
 export function GenerateCard({
     activeGeneration,
     runningAttemptUrl,
+    quota,
 }: GenerateCardProps) {
     const [prompt, setPrompt] = useState('');
     const [materials, setMaterials] = useState<Material[]>([]);
@@ -106,7 +108,9 @@ export function GenerateCard({
     const removeFile = (key: string) =>
         setMaterials((current) => current.filter((item) => item.key !== key));
 
-    const blocked = Boolean(activeGeneration || runningAttemptUrl);
+    const outOfQuota = quota.left === 0;
+    const blocked =
+        Boolean(activeGeneration || runningAttemptUrl) || outOfQuota;
     const canSubmit =
         !blocked &&
         !processing &&
@@ -201,8 +205,18 @@ export function GenerateCard({
                         Lanjutkan attempt
                     </Link>
                 </p>
+            ) : outOfQuota ? (
+                <p className="text-sm text-muted-foreground">
+                    Jatah generate hari ini sudah habis ({quota.limit} soal).
+                    Besok bisa generate lagi.
+                </p>
             ) : null}
-            <div className="flex items-center gap-3 md:justify-end">
+            <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                {!outOfQuota && (
+                    <p className="text-xs text-muted-foreground max-md:order-last max-md:w-full max-md:text-center md:mr-auto">
+                        Sisa {quota.left} dari {quota.limit} soal hari ini
+                    </p>
+                )}
                 <Button
                     type="button"
                     variant="outline"

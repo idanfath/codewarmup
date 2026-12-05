@@ -49,4 +49,6 @@ export type DashboardData = {
     recentProblems: RecentProblem[];
     /** A generation still in progress; a new one waits for it (F-17). */
     activeGeneration: ActiveGeneration | null;
+    /** Generations left today out of the daily limit. */
+    generationQuota: { left: number; limit: number };
 };

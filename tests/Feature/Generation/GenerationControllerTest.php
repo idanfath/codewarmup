@@ -281,3 +281,23 @@ test('a generation in progress is listed in Soal Saya and on the dashboard until
     $this->actingAs($this->user)->get(route('app.problems.index'))
         ->assertInertia(fn (Assert $page) => $page->where('activeGeneration', null));
 });
+
+test('a user may start a limited number of generations a day; runs that failed on our side are given back', function () {
+    config(['ai.generation.daily_limit' => 3]);
+    $finished = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Succeeded);
+    $finished->count(2)->create();
+    $finished->create(['created_at' => now()->subDays(2)]);
+    GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['failure_reason' => 'runner_unavailable']);
+    GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['failure_reason' => 'declined']);
+
+    $this->actingAs($this->user)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.generationQuota', ['left' => 0, 'limit' => 3]));
+
+    $this->actingAs($this->user)->from(route('app.dashboard'))
+        ->post(route('app.generations.store'), ['description' => 'Soal stack'])
+        ->assertRedirect(route('app.dashboard'))
+        ->assertSessionHas('error');
+
+    expect(GenerationJob::count())->toBe(5);
+    Queue::assertNothingPushed();
+});

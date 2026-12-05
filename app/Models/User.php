@@ -6,6 +6,7 @@ use App\Enums\ProgrammingLanguage;
 use App\Enums\Theme;
 use App\Enums\UserRole;
 use App\Services\AuthMailService;
+use App\Services\Generation\GenerationService;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
@@ -68,6 +69,21 @@ class User extends Authenticatable implements MustVerifyEmail
     public function localToday(): CarbonImmutable
     {
         return CarbonImmutable::now($this->timezone ?? config('app.timezone'))->startOfDay();
+    }
+
+    /**
+     * Generations this user may still start today. A run that failed because
+     * of us (sandbox down, AI error) is given back.
+     */
+    public function generationsLeftToday(): int
+    {
+        $used = $this->generationJobs()
+            ->where('created_at', '>=', $this->localToday()->utc())
+            ->where(fn ($query) => $query->whereNull('failure_reason')
+                ->orWhereNotIn('failure_reason', [GenerationService::RUNNER_UNAVAILABLE, GenerationService::ERROR]))
+            ->count();
+
+        return max(0, (int) config('ai.generation.daily_limit') - $used);
     }
 
     /** @return HasMany<Problem, $this> */

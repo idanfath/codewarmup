@@ -13,6 +13,7 @@ export function DashboardPage({ data }: { data: DashboardData }) {
                 <GenerateCard
                     activeGeneration={data.activeGeneration}
                     runningAttemptUrl={data.continueAttempt?.url ?? null}
+                    quota={data.generationQuota}
                 />
                 <div
                     className={`flex flex-col gap-6 max-md:gap-4 ${data.continueAttempt ? '' : 'max-md:hidden'}`}
