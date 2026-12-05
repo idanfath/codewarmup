@@ -21,7 +21,8 @@ export type ActivityKind =
     | 'write'
     | 'validate'
     | 'ask'
-    | 'language';
+    | 'language'
+    | 'search';
 
 export type ActivityEntry = {
     kind: ActivityKind;

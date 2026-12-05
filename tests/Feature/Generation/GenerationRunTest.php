@@ -22,10 +22,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Ai\PendingStep;
 use Laravel\Ai\Responses\Data\ToolCall;
+use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ReasoningDelta;
 use Laravel\Ai\Streaming\Events\ReasoningEnd;
 use Laravel\Ai\Streaming\Events\ToolInputStart;
 use Laravel\Ai\ToolChoice;
+use Laravel\Ai\Tools\ToolNameResolver;
 use Tests\Fakes\ScriptedCodeRunner;
 
 uses(LazilyRefreshDatabase::class);
@@ -186,6 +188,20 @@ test('only the title of each streamed thought is kept, and writing the problem g
     ])->and(json_encode($activity))->not->toContain('prefix sum');
 });
 
+test('each web search the model runs gets a line with its queries; the results do not', function () {
+    $run = new GenerationRun(GenerationJob::factory()->create());
+    $search = fn (string $status, array $data): ProviderToolEvent => new ProviderToolEvent('e', 's1', 'google_search', $data, $status, time(), 'gemini');
+
+    $run->record($search('completed', ['type' => 'google_search_call', 'arguments' => ['queries' => ['segment tree lazy', 'range update']]]));
+    $run->record($search('result_received', ['type' => 'google_search_result', 'result' => []]));
+    $run->record($search('completed', ['type' => 'google_search_call', 'arguments' => []]));
+
+    expect(array_map(fn (array $entry): array => [$entry['kind'], $entry['text']], $run->job->fresh()->activity))->toBe([
+        ['search', 'Mencari di web: "segment tree lazy", "range update"'],
+        ['search', 'Mencari di web'],
+    ]);
+});
+
 test('a failed submission comes back to the agent, which fixes it', function () {
     $prompts = [];
     ProblemGenerator::fake(function () use (&$prompts) {
@@ -276,7 +292,7 @@ test('the agent may ask again later in the work, up to the round limit', functio
         toolCall('ask_user', ['questions' => [['question' => 'N sampai 10^9 terlalu besar untuk brute force. Boleh diturunkan?']]]),
     ])->preventStrayPrompts();
     $agentTools = fn () => collect((new ProblemGenerator(new GenerationRun($job->fresh())))->tools())
-        ->map(fn ($tool) => $tool->name())->all();
+        ->map(fn ($tool) => ToolNameResolver::resolve($tool))->all();
 
     expect($agentTools())->toContain('ask_user');
 

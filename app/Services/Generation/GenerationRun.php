@@ -6,6 +6,7 @@ use App\Enums\GenerationStatus;
 use App\Enums\GenerationStep;
 use App\Models\GenerationJob;
 use Laravel\Ai\Files\Image;
+use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ReasoningDelta;
 use Laravel\Ai\Streaming\Events\ReasoningEnd;
 use Laravel\Ai\Streaming\Events\StreamEvent;
@@ -35,6 +36,9 @@ class GenerationRun
 
     /** Longest thought title shown. */
     private const TITLE_CHARS = 120;
+
+    /** Longest search query shown in the feed. */
+    private const SEARCH_QUERY_CHARS = 100;
 
     /** Most activity entries kept; the oldest drop out first. */
     public const MAX_ACTIVITY = 200;
@@ -111,7 +115,7 @@ class GenerationRun
     /**
      * Adds a line to the activity feed and returns its position, so a line
      * like "Menjalankan kode Python" can be replaced by its outcome.
-     * kind picks the icon: read, view, run, write, validate, ask, language.
+     * kind picks the icon: read, view, run, write, validate, ask, language, search.
      * tone "ok" or "fail" colours an outcome. extra adds fields, like the
      * question round an "ask" line points at.
      *
@@ -145,8 +149,8 @@ class GenerationRun
 
     /**
      * Feeds one event of the agent's stream into the activity feed: the
-     * titles of its thought summaries, and a line when the model starts
-     * writing the problem (a long tool input).
+     * titles of its thought summaries, a line when the model starts writing
+     * the problem (a long tool input), and a line per web search.
      */
     public function record(StreamEvent $event): void
     {
@@ -157,7 +161,24 @@ class GenerationRun
             $this->saveActivity();
         } elseif ($event instanceof ToolInputStart && $event->toolName === 'submit_problem') {
             $this->note('write', 'Menulis soal: pernyataan, solusi, test, dan hint');
+        } elseif ($event instanceof ProviderToolEvent && $event->type === 'google_search' && $event->status === 'completed') {
+            $this->noteSearch($event->data['arguments']['queries'] ?? []);
         }
+    }
+
+    /**
+     * One line per Google search the model runs (Gemini runs it, not our
+     * code), with the queries it sent.
+     *
+     * @param  array<int, mixed>  $queries
+     */
+    private function noteSearch(array $queries): void
+    {
+        $quoted = collect($queries)
+            ->filter(fn (mixed $query): bool => is_string($query) && trim($query) !== '')
+            ->map(fn (string $query): string => '"'.mb_substr(trim($query), 0, self::SEARCH_QUERY_CHARS).'"');
+
+        $this->note('search', $quoted->isEmpty() ? 'Mencari di web' : 'Mencari di web: '.$quoted->implode(', '));
     }
 
     /**

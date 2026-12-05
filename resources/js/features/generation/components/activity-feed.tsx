@@ -7,6 +7,7 @@ import {
     FlaskConical,
     Image,
     PenLine,
+    Search,
     Terminal,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -28,6 +29,7 @@ const icons: Record<ActivityKind, LucideIcon> = {
     validate: FlaskConical,
     ask: CircleHelp,
     language: Code,
+    search: Search,
 };
 
 function useSecondsSince(iso: string): number {

@@ -21,6 +21,7 @@ use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
+use Laravel\Ai\Providers\Tools\WebSearch;
 use Stringable;
 
 /**
@@ -46,7 +47,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         How to work:
         1. Read the request and the attached material. Follow the material's topic and level. Use read_material for more text and view_material to look at figures, tables or anything the parse may have garbled.
         2. If something essential is missing (for example, no topic at all), call ask_user with 1–2 short questions. You may also ask later, at any point, when you get stuck on something only the user can decide (for example, validation shows the requested limits cannot work). Each question pauses the work, so ask rarely: never when you can make a sensible choice yourself. Exception: when an answer hands the choice back to you but the user clearly wants a say (for example "coba pikir dulu", "pikir lagi", "menurutmu?", "saranin"), even without saying "ask me again", think it through and ask again with a few concrete ideas to pick from.
-        3. Pick an idea that is not in the user's earlier problems.
+        3. Pick an idea that is not in the user's earlier problems. You can search the web (Google) when you need a fact you are unsure of, for example a technique or term from the material, or a known problem the user names. Search only when it helps; the problem you write must still be your own, never a copy of one you found.
         4. Write the reference and brute-force solutions and the test generators, and try them with run_python before submitting.
         5. Call submit_problem. If validation fails, fix every listed point and submit again. You have at most 3 submissions.
 
@@ -119,6 +120,9 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         }
 
         $tools[] = app(RunPython::class, ['run' => $this->run]);
+
+        // Run by Gemini itself (Google Search); each search shows in the activity feed.
+        $tools[] = new WebSearch;
 
         // A few rounds per generation, at any point of the work.
         if ($this->run->job->questionRoundsLeft() > 0) {
