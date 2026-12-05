@@ -10,8 +10,9 @@ use Laravel\Ai\Tools\Request;
 use Stringable;
 
 /**
- * Asks the user one or two questions (SRS F-03). The run stops after this
- * step; the answers start a follow-up run from the saved conversation.
+ * Asks the user one or two questions (SRS F-03), at any point of the work
+ * and up to a few rounds per generation. The run stops after this step; the
+ * answers start a follow-up run from the saved conversation.
  */
 class AskUser implements Tool
 {
@@ -24,8 +25,10 @@ class AskUser implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Ask the user 1–2 short questions, in Indonesian, when the description leaves something essential open. '
-            .'Only once per generation, and not when the description is enough. Offer 2–4 answer options, each a short label with a one-line description, '
+        return 'Ask the user 1–2 short questions, in Indonesian, when you are stuck on something only they can decide: '
+            .'the request is unclear, it needs a choice between quite different problems, or validation showed it cannot work as asked. '
+            .'Usable at any point of the work, at most '.config('ai.generation.max_question_rounds').' times per generation; '
+            .'do not ask when you can make a sensible choice yourself. Offer 2–4 answer options, each a short label with a one-line description, '
             .'and end with a "Terserah AI" option when a default is reasonable. The user can always type their own answer instead. '
             .'This ends your turn; you continue with the answers.';
     }
@@ -54,8 +57,16 @@ class AskUser implements Tool
             return 'No question given. Ask at least one question, or continue without asking.';
         }
 
-        $this->run->job->update(['questions' => $questions]);
-        $this->run->note('ask', 'Mengirim pertanyaan ke kamu');
+        $job = $this->run->job;
+
+        if ($job->questionRoundsLeft() === 0) {
+            return 'You already asked as often as allowed. Make a sensible choice yourself and continue.';
+        }
+
+        $rounds = $job->question_rounds ?? [];
+        $rounds[] = ['questions' => $questions, 'answers' => null];
+        $job->update(['questions' => $questions, 'answers' => null, 'question_rounds' => $rounds]);
+        $this->run->note('ask', $questions[0]['question'], extra: ['round' => array_key_last($rounds)]);
         $this->run->progress(GenerationStep::Asking);
 
         return 'Questions sent to the user. Stop here; you will continue with the answers.';

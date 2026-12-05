@@ -26,7 +26,6 @@ import app from '@/routes/app';
 import { generationHeading, generationSteps } from '../lib/steps';
 import type { Generation } from '../types';
 import { ActivityFeed } from './activity-feed';
-import { AnsweredQuestions } from './answered-questions';
 import { EndedCard } from './ended-card';
 import { QuestionCard } from './question-card';
 import { ReadyCard } from './ready-card';
@@ -110,19 +109,15 @@ export function GenerationPage({ generation }: { generation: Generation }) {
                                 status={step.status}
                                 badge={step.badge}
                             >
-                                {step.key === 'question' &&
-                                    generation.answers && (
-                                        <AnsweredQuestions
-                                            questions={
-                                                generation.questions ?? []
-                                            }
-                                            answers={generation.answers}
-                                        />
-                                    )}
                                 {step.key === 'draft' && (
                                     <ActivityFeed
                                         activity={generation.activity}
                                         working={working}
+                                        rounds={generation.questionRounds}
+                                        waiting={
+                                            generation.status ===
+                                            'awaiting_answer'
+                                        }
                                     />
                                 )}
                             </StepRow>

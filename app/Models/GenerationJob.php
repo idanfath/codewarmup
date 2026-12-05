@@ -30,6 +30,7 @@ class GenerationJob extends Model
             'status' => GenerationStatus::class,
             'questions' => 'array',
             'answers' => 'array',
+            'question_rounds' => 'array',
             'answer_deadline' => 'datetime',
             'progress' => 'array',
             'activity' => 'array',
@@ -57,6 +58,33 @@ class GenerationJob extends Model
         if ($this->status === GenerationStatus::AwaitingAnswer && $this->answer_deadline?->isPast()) {
             $this->update(['status' => GenerationStatus::Expired, 'finished_at' => now()]);
         }
+    }
+
+    /** How many more times the agent may stop to ask the user. */
+    public function questionRoundsLeft(): int
+    {
+        return max(0, (int) config('ai.generation.max_question_rounds') - count($this->question_rounds ?? []));
+    }
+
+    /**
+     * Records the user's answers to the latest round and queues the agent
+     * again.
+     *
+     * @param  list<string>  $answers
+     */
+    public function answer(array $answers): void
+    {
+        $rounds = $this->question_rounds ?? [];
+
+        if ($rounds !== []) {
+            $rounds[array_key_last($rounds)]['answers'] = $answers;
+        }
+
+        $this->update([
+            'answers' => $answers,
+            'question_rounds' => $rounds,
+            'status' => GenerationStatus::Queued,
+        ]);
     }
 
     /** @return BelongsTo<User, $this> */

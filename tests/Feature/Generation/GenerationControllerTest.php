@@ -175,7 +175,8 @@ test('answering the questions queues the follow-up run', function () {
     $this->actingAs($this->user)->post(route('app.generations.answer', $generation), ['answers' => [' Python ']])
         ->assertRedirect(route('app.generations.show', $generation));
 
-    expect($generation->fresh())->status->toBe(GenerationStatus::Queued)->answers->toBe(['Python']);
+    expect($generation->fresh())->status->toBe(GenerationStatus::Queued)->answers->toBe(['Python'])
+        ->and($generation->fresh()->question_rounds[0]['answers'])->toBe(['Python']);
     Queue::assertPushed(RunGeneration::class);
 });
 

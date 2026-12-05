@@ -66,10 +66,7 @@ class GenerationController extends Controller
             return back()->with('error', 'Pertanyaan ini sudah tidak bisa dijawab.');
         }
 
-        $generation->update([
-            'answers' => array_map('trim', $request->validated('answers')),
-            'status' => GenerationStatus::Queued,
-        ]);
+        $generation->answer(array_values(array_map('trim', $request->validated('answers'))));
         RunGeneration::dispatch($generation);
 
         return to_route('app.generations.show', $generation);

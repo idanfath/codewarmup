@@ -68,9 +68,14 @@ export function QuestionCard({
                     alt=""
                     className="hidden h-3 dark:block"
                 />
-                {questions.length > 1
-                    ? 'Dua pertanyaan sebelum mulai'
-                    : 'Satu pertanyaan sebelum mulai'}
+                {generation.questionRounds.length > 1 ||
+                generation.submissions > 0
+                    ? questions.length > 1
+                        ? 'Dua pertanyaan sebelum lanjut'
+                        : 'Satu pertanyaan sebelum lanjut'
+                    : questions.length > 1
+                      ? 'Dua pertanyaan sebelum mulai'
+                      : 'Satu pertanyaan sebelum mulai'}
             </p>
             {questions.map((question, index) => (
                 <QuestionField

@@ -233,34 +233,61 @@ test('three failed submissions fail the generation and keep the draft', function
         ->and($job->finished_at)->not->toBeNull();
 });
 
-test('ask_user pauses the job, and the answers resume the same conversation without asking again', function () {
+test('ask_user pauses the job, and the answers resume the same conversation', function () {
     ProblemGenerator::fake([
         toolCall('ask_user', ['questions' => [['question' => 'Topik apa?', 'options' => [['label' => 'Array', 'description' => 'Satu dimensi.'], ['label' => 'Graf']]]]]),
     ])->preventStrayPrompts();
 
     $job = runGeneration(GenerationJob::factory()->create());
 
+    $questions = [['question' => 'Topik apa?', 'options' => [
+        ['label' => 'Array', 'description' => 'Satu dimensi.'],
+        ['label' => 'Graf', 'description' => null],
+    ]]];
     expect($job->status)->toBe(GenerationStatus::AwaitingAnswer)
-        ->and($job->questions)->toBe([['question' => 'Topik apa?', 'options' => [
-            ['label' => 'Array', 'description' => 'Satu dimensi.'],
-            ['label' => 'Graf', 'description' => null],
-        ]]])
+        ->and($job->questions)->toBe($questions)
+        ->and($job->question_rounds)->toBe([['questions' => $questions, 'answers' => null]])
+        ->and(collect($job->activity)->firstWhere('kind', 'ask'))->toMatchArray(['text' => 'Topik apa?', 'round' => 0])
         ->and($job->answer_deadline->diffInMinutes(now()->addMinutes(30)))->toBeLessThan(1);
 
     $conversation = $job->conversation_id;
-    $job->update(['answers' => ['Graf'], 'status' => GenerationStatus::Queued]);
+    $job->answer(['Graf']);
 
     ProblemGenerator::fake([toolCall('submit_problem', submission())])->preventStrayPrompts();
-    $agentTools = fn () => collect((new ProblemGenerator(new GenerationRun($job->fresh())))->tools())
-        ->map(fn ($tool) => $tool->name())->all();
-
     $job = runGeneration($job->fresh());
 
     expect($job->status)->toBe(GenerationStatus::Succeeded)
         ->and($job->conversation_id)->toBe($conversation)
-        ->and($agentTools())->not->toContain('ask_user');
+        ->and($job->question_rounds[0]['answers'])->toBe(['Graf']);
 
     ProblemGenerator::assertPrompted(fn ($prompt) => $prompt->contains("Q: Topik apa?\nA: Graf"));
+});
+
+test('the agent may ask again later in the work, up to the round limit', function () {
+    $round = fn (string $answer) => ['questions' => [['question' => 'Topik?', 'options' => []]], 'answers' => [$answer]];
+    $job = GenerationJob::factory()->create([
+        'conversation_id' => (string) Str::uuid(),
+        'questions' => $round('Graf')['questions'],
+        'answers' => ['Graf'],
+        'question_rounds' => [$round('Array'), $round('Graf')],
+    ]);
+    ProblemGenerator::fake([
+        toolCall('submit_problem', submission(['reference_solution' => 'WRONG'])),
+        toolCall('ask_user', ['questions' => [['question' => 'N sampai 10^9 terlalu besar untuk brute force. Boleh diturunkan?']]]),
+    ])->preventStrayPrompts();
+    $agentTools = fn () => collect((new ProblemGenerator(new GenerationRun($job->fresh())))->tools())
+        ->map(fn ($tool) => $tool->name())->all();
+
+    expect($agentTools())->toContain('ask_user');
+
+    $job = runGeneration($job);
+
+    expect($job->status)->toBe(GenerationStatus::AwaitingAnswer)
+        ->and($job->submissions)->toBe(1)
+        ->and($job->question_rounds)->toHaveCount(3)
+        ->and($job->question_rounds[2]['answers'])->toBeNull()
+        ->and(collect($job->activity)->last(fn ($entry) => $entry['kind'] === 'ask')['round'])->toBe(2)
+        ->and($agentTools())->not->toContain('ask_user');
 });
 
 test('after the user insists on an unsupported request, the agent declines with a reason', function () {

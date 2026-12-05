@@ -28,6 +28,14 @@ export type ActivityEntry = {
     text: string;
     at: string;
     tone?: 'ok' | 'fail';
+    /** On an "ask" line: the question round it shows. */
+    round?: number;
+};
+
+export type QuestionRound = {
+    questions: Question[];
+    /** null while the AI waits, or when the round was never answered. */
+    answers: string[] | null;
 };
 
 export type Generation = {
@@ -41,6 +49,7 @@ export type Generation = {
     activity: ActivityEntry[];
     questions: Question[] | null;
     answers: string[] | null;
+    questionRounds: QuestionRound[];
     answerDeadline: string | null;
     submissions: number;
     maxSubmissions: number;

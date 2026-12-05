@@ -112,6 +112,8 @@ return [
         'max_submissions' => 3,
         'timeout_seconds' => (int) env('AI_GENERATE_TIMEOUT', 900),
         'question_ttl_minutes' => 30,
+        // How often the agent may stop to ask the user, at any point of the run.
+        'max_question_rounds' => 3,
         // Cosine on title + topics + statement (gemini-embedding-2, 768 dims). Calibrated 2026-12-05:
         // reworded duplicates scored 0.946-0.948, different tasks sharing a topic up to 0.93.
         'similarity_threshold' => 0.94,

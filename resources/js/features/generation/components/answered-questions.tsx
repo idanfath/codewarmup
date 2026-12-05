@@ -18,7 +18,7 @@ export function AnsweredQuestions({
     const [open, setOpen] = useState(false);
 
     return (
-        <div className="mt-2 flex flex-col gap-2">
+        <div className="mt-1 flex flex-col gap-2">
             <button
                 type="button"
                 aria-expanded={open}
@@ -32,9 +32,7 @@ export function AnsweredQuestions({
                     )}
                     aria-hidden="true"
                 />
-                {open
-                    ? 'Sembunyikan pertanyaan'
-                    : 'Lihat pertanyaan dan pilihan'}
+                {open ? 'Sembunyikan pilihan' : 'Lihat pertanyaan dan pilihan'}
             </button>
             {open && (
                 <div className="flex flex-col gap-4 border-l pl-3">

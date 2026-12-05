@@ -50,33 +50,13 @@ export function generationSteps(generation: Generation): Step[] {
               : 'pending',
     });
 
-    if (generation.questions) {
-        const waiting = status === 'awaiting_answer';
-        steps.push({
-            key: 'question',
-            title: 'Pertanyaan dari AI',
-            description: generation.answers
-                ? `Kamu pilih: ${generation.answers.join('; ')}`
-                : waiting
-                  ? 'Jawab dulu supaya soalnya pas'
-                  : 'Tidak dijawab',
-            status: generation.answers
-                ? 'done'
-                : waiting
-                  ? 'active'
-                  : 'pending',
-            badge: waiting ? 'Menunggu kamu' : undefined,
-        });
-    }
-
+    // The AI may stop to ask at any point; the question shows in the feed
+    // under "Menyusun soal", which waits with it.
+    const waiting = status === 'awaiting_answer';
     const validating = last === 'validating';
     const publishing = last === 'publishing' || succeeded;
     const drafting =
-        active &&
-        checked &&
-        !validating &&
-        !publishing &&
-        status !== 'awaiting_answer';
+        active && checked && !validating && !publishing && !waiting;
     const draftDone = validating || publishing;
     const draft = generation.draft;
 
@@ -92,10 +72,19 @@ export function generationSteps(generation: Generation): Step[] {
                   ]
                       .filter(Boolean)
                       .join(', ')
-                : submissions > 0 && drafting
-                  ? `Memperbaiki soal setelah percobaan ${submissions} belum lolos`
-                  : 'Pernyataan, solusi, test, dan hint',
-        status: draftDone ? 'done' : drafting ? 'running' : 'pending',
+                : waiting
+                  ? 'Jawab pertanyaan AI di bawah supaya soalnya pas'
+                  : submissions > 0 && drafting
+                    ? `Memperbaiki soal setelah percobaan ${submissions} belum lolos`
+                    : 'Pernyataan, solusi, test, dan hint',
+        status: waiting
+            ? 'active'
+            : draftDone
+              ? 'done'
+              : drafting
+                ? 'running'
+                : 'pending',
+        badge: waiting ? 'Menunggu kamu' : undefined,
     });
 
     steps.push({

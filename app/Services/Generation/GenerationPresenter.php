@@ -39,6 +39,7 @@ class GenerationPresenter
             'activity' => $generation->activity ?? [],
             'questions' => $generation->questions,
             'answers' => $generation->answers,
+            'questionRounds' => $generation->question_rounds ?? [],
             'answerDeadline' => $generation->answer_deadline?->toISOString(),
             'submissions' => $generation->submissions,
             'maxSubmissions' => (int) config('ai.generation.max_submissions'),

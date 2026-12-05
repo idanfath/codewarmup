@@ -13,7 +13,8 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { cn } from '@/lib/utils';
-import type { ActivityEntry, ActivityKind } from '../types';
+import type { ActivityEntry, ActivityKind, QuestionRound } from '../types';
+import { AnsweredQuestions } from './answered-questions';
 
 /** Entries shown while the agent works; older ones fold behind a toggle. */
 const RECENT = 6;
@@ -52,6 +53,61 @@ function Elapsed({ since }: { since: string }) {
     return <span className="tabular-nums"> · {seconds} dtk</span>;
 }
 
+/**
+ * A question round in the feed: the AI's first question, then the answer,
+ * the wait for one, or that it went unanswered. The full questions and the
+ * options offered fold behind a toggle.
+ */
+function QuestionEntry({
+    entry,
+    round,
+    waiting,
+}: {
+    entry: ActivityEntry;
+    round: QuestionRound;
+    waiting: boolean;
+}) {
+    const extra = round.questions.length - 1;
+
+    return (
+        <li className="flex items-start gap-2 text-xs">
+            <CircleHelp
+                className="mt-px size-3.5 shrink-0 text-warning"
+                aria-hidden="true"
+            />
+            <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="font-medium text-foreground">
+                    AI bertanya: {round.questions[0]?.question ?? entry.text}
+                    {extra > 0 && (
+                        <span className="font-normal text-muted-foreground">
+                            {' '}
+                            (+{extra} pertanyaan lagi)
+                        </span>
+                    )}
+                </span>
+                {round.answers ? (
+                    <>
+                        <span className="text-muted-foreground">
+                            Kamu jawab:{' '}
+                            <span className="text-foreground">
+                                {round.answers.join('; ')}
+                            </span>
+                        </span>
+                        <AnsweredQuestions
+                            questions={round.questions}
+                            answers={round.answers}
+                        />
+                    </>
+                ) : waiting ? (
+                    <span className="text-warning">Menunggu jawabanmu</span>
+                ) : (
+                    <span className="text-muted-foreground">Tidak dijawab</span>
+                )}
+            </div>
+        </li>
+    );
+}
+
 function Entry({ entry, current }: { entry: ActivityEntry; current: boolean }) {
     const Icon = icons[entry.kind] ?? Terminal;
     const thought = entry.kind === 'thought';
@@ -76,16 +132,22 @@ function Entry({ entry, current }: { entry: ActivityEntry; current: boolean }) {
 }
 
 /**
- * What the agent is doing under "Menyusun soal": the titles of its thoughts
- * and the actions it takes (reading material, running code, validating).
+ * What the agent is doing under "Menyusun soal": the titles of its thoughts,
+ * the actions it takes (reading material, running code, validating), and
+ * the questions it asked the user, in the order they happened.
  * Only the entry in progress shimmers.
  */
 export function ActivityFeed({
     activity,
     working,
+    rounds,
+    waiting,
 }: {
     activity: ActivityEntry[];
     working: boolean;
+    rounds: QuestionRound[];
+    /** The AI waits for an answer to its latest round. */
+    waiting: boolean;
 }) {
     const [expanded, setExpanded] = useState(false);
     // Watched while it ran: keep the recent entries when it ends. Opened
@@ -96,12 +158,17 @@ export function ActivityFeed({
         return null;
     }
 
-    const shown = expanded
-        ? activity
+    // Questions and answers stay in view even when the rest is folded.
+    const from = expanded
+        ? 0
         : working || watched
-          ? activity.slice(-RECENT)
-          : [];
+          ? Math.max(0, activity.length - RECENT)
+          : activity.length;
+    const shown = activity.filter(
+        (entry, index) => index >= from || entry.round !== undefined,
+    );
     const hidden = activity.length - shown.length;
+    const lastRound = rounds.length - 1;
 
     return (
         <div className="mt-2 flex flex-col gap-2 border-l pl-3">
@@ -122,19 +189,33 @@ export function ActivityFeed({
                     {expanded
                         ? 'Sembunyikan aktivitas'
                         : shown.length > 0
-                          ? `${hidden} aktivitas sebelumnya`
+                          ? `${hidden} aktivitas lainnya`
                           : `Lihat aktivitas AI (${activity.length})`}
                 </button>
             )}
             {shown.length > 0 && (
                 <ol className="flex flex-col gap-1.5" aria-live="off">
-                    {shown.map((entry, index) => (
-                        <Entry
-                            key={`${entry.at}-${index}`}
-                            entry={entry}
-                            current={working && index === shown.length - 1}
-                        />
-                    ))}
+                    {shown.map((entry, index) => {
+                        const round =
+                            entry.round !== undefined
+                                ? rounds[entry.round]
+                                : undefined;
+
+                        return round ? (
+                            <QuestionEntry
+                                key={`${entry.at}-${index}`}
+                                entry={entry}
+                                round={round}
+                                waiting={waiting && entry.round === lastRound}
+                            />
+                        ) : (
+                            <Entry
+                                key={`${entry.at}-${index}`}
+                                entry={entry}
+                                current={working && index === shown.length - 1}
+                            />
+                        );
+                    })}
                 </ol>
             )}
         </div>

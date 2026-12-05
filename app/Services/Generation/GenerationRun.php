@@ -42,7 +42,7 @@ class GenerationRun
     /** Seconds between saves while a thought streams in. */
     private const THOUGHT_SAVE_INTERVAL = 1.0;
 
-    /** @var list<array{kind: string, text: string, at: string, tone?: string}> */
+    /** @var list<array{kind: string, text: string, at: string, tone?: string, round?: int}> */
     private array $activity;
 
     private bool $thinking = false;
@@ -112,12 +112,15 @@ class GenerationRun
      * Adds a line to the activity feed and returns its position, so a line
      * like "Menjalankan kode Python" can be replaced by its outcome.
      * kind picks the icon: read, view, run, write, validate, ask, language.
-     * tone "ok" or "fail" colours an outcome.
+     * tone "ok" or "fail" colours an outcome. extra adds fields, like the
+     * question round an "ask" line points at.
+     *
+     * @param  array<string, mixed>  $extra
      */
-    public function note(string $kind, string $text, ?string $tone = null): int
+    public function note(string $kind, string $text, ?string $tone = null, array $extra = []): int
     {
         $this->thinking = false;
-        $this->append(['kind' => $kind, 'text' => $text] + ($tone !== null ? ['tone' => $tone] : []));
+        $this->append(['kind' => $kind, 'text' => $text] + ($tone !== null ? ['tone' => $tone] : []) + $extra);
         $this->saveActivity();
 
         return array_key_last($this->activity);
@@ -198,7 +201,7 @@ class GenerationRun
     }
 
     /**
-     * @param  array{kind: string, text: string, tone?: string}  $entry
+     * @param  array{kind: string, text: string, tone?: string, round?: int}  $entry
      */
     private function append(array $entry): void
     {
