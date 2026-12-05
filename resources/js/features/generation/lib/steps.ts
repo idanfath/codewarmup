@@ -53,6 +53,7 @@ export function generationSteps(generation: Generation): Step[] {
     // The AI may stop to ask at any point; the question shows in the feed
     // under "Menyusun soal", which waits with it.
     const waiting = status === 'awaiting_answer';
+    const ended = ['failed', 'expired', 'cancelled'].includes(status);
     const validating = last === 'validating';
     const publishing = last === 'publishing' || succeeded;
     const drafting =
@@ -77,13 +78,15 @@ export function generationSteps(generation: Generation): Step[] {
                   : submissions > 0 && drafting
                     ? `Memperbaiki soal setelah percobaan ${submissions} belum lolos`
                     : 'Pernyataan, solusi, test, dan hint',
-        status: waiting
-            ? 'active'
-            : draftDone
-              ? 'done'
-              : drafting
-                ? 'running'
-                : 'pending',
+        // An ended job keeps the step, so its feed (questions included) shows.
+        status:
+            waiting || (ended && generation.activity.length > 0 && !draftDone)
+                ? 'active'
+                : draftDone
+                  ? 'done'
+                  : drafting
+                    ? 'running'
+                    : 'pending',
         badge: waiting ? 'Menunggu kamu' : undefined,
     });
 
