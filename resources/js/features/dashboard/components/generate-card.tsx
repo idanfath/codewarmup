@@ -9,7 +9,7 @@ import { UploadZone } from '@/components/brand/upload-zone';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import app from '@/routes/app';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { formatFileSize } from '../lib/format';
@@ -223,20 +223,27 @@ export function GenerateCard({
                 </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-3 md:justify-end">
-                <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground max-md:w-full">
-                    <Switch
-                        size="sm"
-                        checked={webSearch}
-                        onCheckedChange={setWebSearch}
-                    />
-                    <Globe aria-hidden="true" className="size-4" />
-                    Cari di web
-                </label>
-                {quota && !outOfQuota && (
-                    <p className="text-xs text-muted-foreground max-md:order-last max-md:w-full max-md:text-center md:mr-auto">
-                        Sisa {quota.left} dari {quota.limit} soal hari ini
-                    </p>
-                )}
+                <div className="max-md:w-full md:mr-auto">
+                    <button
+                        type="button"
+                        aria-pressed={webSearch}
+                        title={
+                            webSearch
+                                ? 'AI boleh mencari di web. Klik untuk mematikan.'
+                                : 'AI tidak mencari di web. Klik untuk menyalakan.'
+                        }
+                        onClick={() => setWebSearch((on) => !on)}
+                        className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                            webSearch
+                                ? 'border-primary/40 bg-primary/10 text-ember-text'
+                                : 'border-dashed border-border text-muted-foreground hover:text-foreground',
+                        )}
+                    >
+                        <Globe aria-hidden="true" className="size-3.5" />
+                        Cari di web
+                    </button>
+                </div>
                 <Button
                     type="button"
                     variant="outline"
@@ -256,6 +263,11 @@ export function GenerateCard({
                     Generate soal
                 </Button>
             </div>
+            {quota && !outOfQuota && (
+                <p className="-mt-2 text-right text-xs text-muted-foreground max-md:-mt-1">
+                    Sisa {quota.left} dari {quota.limit} soal hari ini
+                </p>
+            )}
         </Card>
     );
 }
