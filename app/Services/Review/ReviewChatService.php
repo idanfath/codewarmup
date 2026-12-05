@@ -4,14 +4,17 @@ namespace App\Services\Review;
 
 use App\Ai\Agents\ReviewChat;
 use App\Ai\Agents\ReviewSummarizer;
+use App\Enums\NotificationTargetType;
 use App\Enums\ReviewMessageRole;
 use App\Enums\ReviewMessageStatus;
 use App\Jobs\RunReviewReply;
 use App\Models\Attempt;
 use App\Models\ReviewMessage;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Streaming\Events\Error;
+use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ReasoningDelta;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use RuntimeException;
@@ -37,6 +40,11 @@ class ReviewChatService
 
     /** A reply still streaming after this many seconds is treated as lost. */
     public const STALE_SECONDS = 180;
+
+    /** Warnings the tutor must give before it may close the chat. */
+    public const WARNINGS_BEFORE_CLOSE = 2;
+
+    public function __construct(private readonly NotificationService $notifications) {}
 
     /**
      * Starts the opening review the first time the review page is shown.
@@ -65,10 +73,14 @@ class ReviewChatService
     /**
      * @throws ReviewBusy
      */
-    public function ask(Attempt $attempt, string $question): void
+    public function ask(Attempt $attempt, string $question, bool $webSearch = true): void
     {
-        $reply = DB::transaction(function () use ($attempt, $question): ReviewMessage {
-            Attempt::query()->lockForUpdate()->findOrFail($attempt->id);
+        $reply = DB::transaction(function () use ($attempt, $question, $webSearch): ReviewMessage {
+            $locked = Attempt::query()->lockForUpdate()->findOrFail($attempt->id);
+
+            if ($locked->review_closed_at !== null) {
+                throw new ReviewBusy('Chat ini sudah ditutup.');
+            }
 
             if ($this->isBusy($attempt)) {
                 throw new ReviewBusy('AI masih menulis jawaban. Tunggu sebentar.');
@@ -84,7 +96,7 @@ class ReviewChatService
                 'status' => ReviewMessageStatus::Done,
             ]);
 
-            return $this->placeholder($attempt);
+            return $this->placeholder($attempt, $webSearch);
         });
 
         RunReviewReply::dispatch($reply);
@@ -98,7 +110,11 @@ class ReviewChatService
     public function retry(Attempt $attempt): void
     {
         $reply = DB::transaction(function () use ($attempt): ReviewMessage {
-            Attempt::query()->lockForUpdate()->findOrFail($attempt->id);
+            $locked = Attempt::query()->lockForUpdate()->findOrFail($attempt->id);
+
+            if ($locked->review_closed_at !== null) {
+                throw new ReviewBusy('Chat ini sudah ditutup.');
+            }
 
             $last = $attempt->reviewMessages()->reorder('id', 'desc')->first();
 
@@ -106,7 +122,12 @@ class ReviewChatService
                 throw new ReviewBusy('Tidak ada jawaban yang perlu diulang.');
             }
 
-            $last->update(['status' => ReviewMessageStatus::Streaming, 'content' => '', 'suggestions' => null]);
+            // A warning from the failed reply is taken back; the new reply decides again.
+            if (($last->notice['type'] ?? null) === 'warning' && $locked->review_warnings > 0) {
+                $locked->decrement('review_warnings');
+            }
+
+            $last->update(['status' => ReviewMessageStatus::Streaming, 'content' => '', 'suggestions' => null, 'activity' => null, 'notice' => null]);
 
             return $last;
         });
@@ -130,11 +151,20 @@ class ReviewChatService
         $text = '';
         $thinking = '';
         $savedAt = microtime(true);
+        $turn = new ReviewTurn($attempt, $reply);
 
         try {
-            foreach ((new ReviewChat($attempt, $question))->stream($prompt) as $event) {
+            foreach ((new ReviewChat($attempt, $question, $turn))->stream($prompt) as $event) {
                 if ($event instanceof Error) {
                     throw new RuntimeException($event->message);
+                }
+
+                if ($event instanceof ProviderToolEvent) {
+                    if ($event->type === 'google_search' && $event->status === 'completed') {
+                        $turn->note('search', 'Mencari di web');
+                    }
+
+                    continue;
                 }
 
                 if ($event instanceof ReasoningDelta) {
@@ -168,9 +198,31 @@ class ReviewChatService
         $reply->update([
             'content' => $cleaned['content'],
             'thinking' => trim($thinking) === '' ? null : trim($thinking),
-            'suggestions' => $cleaned['suggestions'],
+            'suggestions' => $turn->closed() ? [] : $cleaned['suggestions'],
             'status' => ReviewMessageStatus::Done,
         ]);
+    }
+
+    /**
+     * Closes the attempt's chat for good (close_chat, after two warnings)
+     * and tells the student.
+     */
+    public function close(ReviewTurn $turn, string $reason): void
+    {
+        $attempt = $turn->attempt;
+
+        $attempt->update(['review_closed_at' => now(), 'review_closed_reason' => $reason]);
+        ReviewMessage::query()->whereKey($turn->reply->id)->update(['notice' => json_encode(['type' => 'closed', 'reason' => $reason])]);
+
+        $this->notifications->send(
+            title: 'Chat review ditutup',
+            targetType: NotificationTargetType::User,
+            createdBy: null,
+            body: "Chat review untuk \"{$attempt->problem->title}\" ditutup oleh AI: {$reason}",
+            recipientIds: [$attempt->user_id],
+            action_url: route('app.attempts.show', $attempt, false),
+            action_label: 'Lihat',
+        );
     }
 
     /**
@@ -231,12 +283,13 @@ class ReviewChatService
             || ($message->status === ReviewMessageStatus::Streaming && $message->updated_at->lt(now()->subSeconds(self::STALE_SECONDS)));
     }
 
-    private function placeholder(Attempt $attempt): ReviewMessage
+    private function placeholder(Attempt $attempt, bool $webSearch = true): ReviewMessage
     {
         return $attempt->reviewMessages()->create([
             'role' => ReviewMessageRole::Assistant,
             'content' => '',
             'status' => ReviewMessageStatus::Streaming,
+            'web_search' => $webSearch,
         ]);
     }
 }

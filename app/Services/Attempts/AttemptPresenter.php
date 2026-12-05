@@ -123,7 +123,7 @@ class AttemptPresenter
      * The AI review chat. A reply whose job died shows as failed, so the user
      * can ask for it again.
      *
-     * @return array{messages: list<array<string, mixed>>, busy: bool}
+     * @return array{messages: list<array<string, mixed>>, busy: bool, closed: array{reason: string}|null}
      */
     public function chat(Attempt $attempt): array
     {
@@ -134,9 +134,15 @@ class AttemptPresenter
             'thinking' => $message->thinking,
             'status' => $this->chat->hasFailed($message) ? 'failed' : $message->status->value,
             'suggestions' => $message->suggestions ?? [],
+            'activity' => $message->activity ?? [],
+            'notice' => $message->notice,
         ])->values()->all();
 
-        return ['messages' => $messages, 'busy' => $this->chat->isBusy($attempt)];
+        return [
+            'messages' => $messages,
+            'busy' => $this->chat->isBusy($attempt),
+            'closed' => $attempt->review_closed_at ? ['reason' => (string) $attempt->review_closed_reason] : null,
+        ];
     }
 
     /**

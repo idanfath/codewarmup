@@ -25,6 +25,7 @@ class AskReviewRequest extends FormRequest
     {
         return [
             'question' => ['required', 'string', 'max:'.ReviewChatService::MAX_QUESTION_CHARS],
+            'web_search' => ['sometimes', 'boolean'],
         ];
     }
 

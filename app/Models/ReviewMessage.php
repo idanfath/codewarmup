@@ -26,6 +26,9 @@ class ReviewMessage extends Model
             'role' => ReviewMessageRole::class,
             'status' => ReviewMessageStatus::class,
             'suggestions' => 'array',
+            'web_search' => 'boolean',
+            'activity' => 'array',
+            'notice' => 'array',
         ];
     }
 

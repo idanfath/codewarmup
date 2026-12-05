@@ -32,6 +32,8 @@ class Attempt extends Model
             'drafts' => 'array',
             'score_breakdown' => 'array',
             'review_summary_through' => 'integer',
+            'review_warnings' => 'integer',
+            'review_closed_at' => 'datetime',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];

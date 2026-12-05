@@ -24,7 +24,7 @@ class ReviewChatController extends Controller
         abort_unless($attempt->status->isFinished(), 404);
 
         try {
-            $this->chat->ask($attempt, $request->question());
+            $this->chat->ask($attempt, $request->question(), $request->boolean('web_search', true));
         } catch (ReviewBusy $exception) {
             throw ValidationException::withMessages(['question' => $exception->getMessage()]);
         }

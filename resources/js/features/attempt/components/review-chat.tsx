@@ -2,13 +2,18 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import katex from 'katex';
 import {
     ArrowUp,
+    Ban,
     Brain,
     ChevronDown,
     FileText,
+    Globe,
     Mic,
     RotateCcw,
     Sparkles,
     Square,
+    Terminal,
+    TriangleAlert,
+    X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -23,7 +28,12 @@ import app from '@/routes/app';
 
 import { fileLinkTarget, parseReview } from '../lib/review-references';
 import type { ReferenceTargets } from '../lib/review-references';
-import type { ReviewMessage, ReviewPageProps } from '../types';
+import type {
+    ReviewActivity,
+    ReviewMessage,
+    ReviewNotice,
+    ReviewPageProps,
+} from '../types';
 import { MaterialViewer } from './material-viewer';
 import { DiffCard, FileCard, FixCard, SnapCard } from './review-cards';
 
@@ -162,6 +172,8 @@ function AssistantMessage({
                 {message.thinking && (
                     <ThinkingTrace text={message.thinking} live />
                 )}
+                <ReplyActivity activity={message.activity} live />
+                {message.notice && <Notice notice={message.notice} />}
             </div>
         );
     }
@@ -169,6 +181,7 @@ function AssistantMessage({
     return (
         <div className="min-w-0 text-sm">
             {message.thinking && <ThinkingToggle text={message.thinking} />}
+            <ReplyActivity activity={message.activity} live={streaming} />
             {segments.map((segment, index) => {
                 const submit = (number: number) =>
                     submits.find((s) => s.number === number)!;
@@ -245,6 +258,82 @@ function AssistantMessage({
                     className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-xs bg-primary align-text-bottom"
                 />
             )}
+            {message.notice && <Notice notice={message.notice} />}
+        </div>
+    );
+}
+
+const activityIcons = { search: Globe, run: Terminal } as const;
+
+/** What the AI did while writing: web searches and code runs, one line each. */
+function ReplyActivity({
+    activity,
+    live,
+}: {
+    activity: ReviewActivity[];
+    live: boolean;
+}) {
+    if (activity.length === 0) {
+        return null;
+    }
+
+    return (
+        <ul className="mb-3 flex flex-col gap-1 text-xs text-muted-foreground">
+            {activity.map((entry, index) => {
+                const Icon = activityIcons[entry.kind];
+                const running =
+                    live && entry.kind === 'run' && entry.tone === undefined;
+
+                return (
+                    <li key={index} className="flex items-center gap-1.5">
+                        <Icon
+                            className={cn(
+                                'size-3.5 shrink-0',
+                                entry.tone === 'ok' && 'text-success',
+                                entry.tone === 'fail' && 'text-destructive',
+                            )}
+                            aria-hidden="true"
+                        />
+                        <span className={cn(running && 'shimmer')}>
+                            {entry.text}
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+/** A warning the AI gave on a reply, or the closing of the chat. */
+function Notice({ notice }: { notice: ReviewNotice }) {
+    const closed = notice.type === 'closed';
+
+    return (
+        <div
+            role="note"
+            className={cn(
+                'mt-3 flex gap-2 rounded-lg border px-3 py-2.5 text-xs',
+                closed
+                    ? 'border-destructive/40 bg-destructive/5 text-destructive'
+                    : 'border-warning/40 bg-warning/10 text-foreground',
+            )}
+        >
+            {closed ? (
+                <Ban className="mt-px size-4 shrink-0" aria-hidden="true" />
+            ) : (
+                <TriangleAlert
+                    className="mt-px size-4 shrink-0 text-warning"
+                    aria-hidden="true"
+                />
+            )}
+            <p>
+                <span className="font-semibold">
+                    {closed
+                        ? 'Chat ditutup. '
+                        : `Peringatan ${notice.number} dari 2. `}
+                </span>
+                {notice.reason}
+            </p>
         </div>
     );
 }
@@ -361,6 +450,11 @@ function InlineText({ text }: { text: string }) {
 export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
     const { voiceInput } = usePage<{ voiceInput?: boolean }>().props;
     const [question, setQuestion] = useState('');
+    const [webSearch, setWebSearch] = useState(true);
+    // The id of the reply whose suggestions the user closed; the next reply shows new ones.
+    const [hiddenSuggestions, setHiddenSuggestions] = useState<number | null>(
+        null,
+    );
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const listRef = useRef<HTMLDivElement>(null);
@@ -372,7 +466,10 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
     const last = chat.messages.at(-1);
     const busy = chat.busy || sending || last?.status === 'streaming';
     const suggestions =
-        last?.role === 'assistant' && last.status === 'done'
+        last?.role === 'assistant' &&
+        last.status === 'done' &&
+        last.id !== hiddenSuggestions &&
+        !chat.closed
             ? last.suggestions
             : [];
 
@@ -430,7 +527,7 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
 
         router.post(
             app.attempts.review.store.url(attempt.id),
-            { question: trimmed },
+            { question: trimmed, web_search: webSearch },
             {
                 only: ['chat'],
                 preserveScroll: true,
@@ -507,9 +604,21 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
             <div className="flex shrink-0 flex-col gap-3 border-t bg-card px-5 py-4">
                 {suggestions.length > 0 && (
                     <div className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold text-muted-foreground">
-                            Pertanyaan lanjutan
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-muted-foreground">
+                                Pertanyaan lanjutan
+                            </p>
+                            <button
+                                type="button"
+                                aria-label="Tutup saran pertanyaan"
+                                onClick={() =>
+                                    setHiddenSuggestions(last?.id ?? null)
+                                }
+                                className="-m-1 rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                <X className="size-3.5" aria-hidden="true" />
+                            </button>
+                        </div>
                         <div className="flex flex-wrap gap-2">
                             {suggestions.map((suggestion) => (
                                 <button
@@ -526,73 +635,115 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                     </div>
                 )}
 
-                <form
-                    className="flex items-end gap-2 rounded-lg border bg-background p-2 transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        send(question);
-                    }}
-                >
-                    <textarea
-                        value={question}
-                        maxLength={MAX_QUESTION}
-                        rows={1}
-                        placeholder="Tanya tentang attempt ini…"
-                        aria-label="Tanya tentang attempt ini"
-                        onChange={(event) => setQuestion(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (
-                                event.key === 'Enter' &&
-                                !event.shiftKey &&
-                                !event.nativeEvent.isComposing
-                            ) {
-                                event.preventDefault();
-                                send(question);
-                            }
+                {chat.closed ? (
+                    <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
+                        <Ban
+                            className="mt-0.5 size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>
+                            <span className="font-semibold">
+                                Chat ini ditutup oleh AI.{' '}
+                            </span>
+                            {chat.closed.reason}
+                        </span>
+                    </p>
+                ) : (
+                    <form
+                        className="flex items-end gap-2 rounded-lg border bg-background p-2 transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            send(question);
                         }}
-                        className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
-                    />
-                    {voiceInput && (
-                        <Button
-                            type="button"
-                            variant={
-                                voice.state === 'recording'
-                                    ? 'default'
-                                    : 'ghost'
-                            }
-                            size="icon-sm"
-                            className="rounded-full"
-                            aria-label={
-                                voice.state === 'recording'
-                                    ? 'Selesai merekam'
-                                    : 'Tanya dengan suara'
-                            }
-                            disabled={voice.state === 'transcribing'}
-                            onClick={
-                                voice.state === 'recording'
-                                    ? voice.stop
-                                    : voice.start
-                            }
-                        >
-                            {voice.state === 'transcribing' ? (
-                                <Spinner />
-                            ) : voice.state === 'recording' ? (
-                                <Square aria-hidden="true" />
-                            ) : (
-                                <Mic aria-hidden="true" />
-                            )}
-                        </Button>
-                    )}
-                    <Button
-                        type="submit"
-                        size="sm"
-                        disabled={busy || question.trim() === ''}
-                        className={cn('shrink-0')}
                     >
-                        {sending ? <Spinner /> : <ArrowUp aria-hidden="true" />}
-                        Kirim
-                    </Button>
-                </form>
+                        <textarea
+                            value={question}
+                            maxLength={MAX_QUESTION}
+                            rows={1}
+                            placeholder="Tanya tentang attempt ini…"
+                            aria-label="Tanya tentang attempt ini"
+                            onChange={(event) =>
+                                setQuestion(event.target.value)
+                            }
+                            onKeyDown={(event) => {
+                                if (
+                                    event.key === 'Enter' &&
+                                    !event.shiftKey &&
+                                    !event.nativeEvent.isComposing
+                                ) {
+                                    event.preventDefault();
+                                    send(question);
+                                }
+                            }}
+                            className="field-sizing-content max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                        />
+                        {voiceInput && (
+                            <Button
+                                type="button"
+                                variant={
+                                    voice.state === 'recording'
+                                        ? 'default'
+                                        : 'ghost'
+                                }
+                                size="icon-sm"
+                                className="rounded-full"
+                                aria-label={
+                                    voice.state === 'recording'
+                                        ? 'Selesai merekam'
+                                        : 'Tanya dengan suara'
+                                }
+                                disabled={voice.state === 'transcribing'}
+                                onClick={
+                                    voice.state === 'recording'
+                                        ? voice.stop
+                                        : voice.start
+                                }
+                            >
+                                {voice.state === 'transcribing' ? (
+                                    <Spinner />
+                                ) : voice.state === 'recording' ? (
+                                    <Square aria-hidden="true" />
+                                ) : (
+                                    <Mic aria-hidden="true" />
+                                )}
+                            </Button>
+                        )}
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={busy || question.trim() === ''}
+                            className={cn('shrink-0')}
+                        >
+                            {sending ? (
+                                <Spinner />
+                            ) : (
+                                <ArrowUp aria-hidden="true" />
+                            )}
+                            Kirim
+                        </Button>
+                    </form>
+                )}
+                {!chat.closed && (
+                    <button
+                        type="button"
+                        aria-pressed={webSearch}
+                        title={
+                            webSearch
+                                ? 'AI boleh mencari di web. Klik untuk mematikan.'
+                                : 'AI tidak mencari di web. Klik untuk menyalakan.'
+                        }
+                        onClick={() => setWebSearch((on) => !on)}
+                        className={cn(
+                            '-mt-1 inline-flex items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                            webSearch
+                                ? 'border-primary/40 bg-primary/10 text-ember-text'
+                                : 'border-dashed border-border text-muted-foreground hover:text-foreground',
+                        )}
+                    >
+                        <Globe aria-hidden="true" className="size-3.5" />
+                        Cari di web
+                    </button>
+                )}
                 {error && (
                     <p className="text-xs text-destructive" role="alert">
                         {error}

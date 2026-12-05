@@ -80,7 +80,22 @@ export type ReviewMessage = {
     /** 'streaming' while the AI writes; the content grows on each poll. */
     status: 'streaming' | 'done' | 'failed';
     suggestions: string[];
+    /** What the AI did while writing: web searches and code runs. */
+    activity: ReviewActivity[];
+    /** A warning the AI gave on this reply, or the closing of the chat. */
+    notice: ReviewNotice | null;
 };
+
+export type ReviewActivity = {
+    kind: 'search' | 'run';
+    text: string;
+    /** Set once a code run finished. */
+    tone?: 'ok' | 'fail';
+};
+
+export type ReviewNotice =
+    | { type: 'warning'; number: number; reason: string }
+    | { type: 'closed'; reason: string };
 
 /** Props of app/attempts/review (AttemptPresenter::review). */
 export type ReviewPageProps = {
@@ -112,5 +127,10 @@ export type ReviewPageProps = {
     /** Set while another attempt runs: Ulangi soal is blocked (F-17). */
     runningAttemptUrl: string | null;
     materials: ReviewMaterial[];
-    chat: { messages: ReviewMessage[]; busy: boolean };
+    chat: {
+        messages: ReviewMessage[];
+        busy: boolean;
+        /** Set once the AI closed the chat after two warnings; it stays closed. */
+        closed: { reason: string } | null;
+    };
 };
