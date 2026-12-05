@@ -111,6 +111,10 @@ class GenerationController extends Controller
      */
     private function blocked(User $user): ?RedirectResponse
     {
+        if (! $user->canGenerate()) {
+            return back()->with('error', 'Akun admin tidak bisa generate soal. Pakai akun user biasa, ya.');
+        }
+
         if ($running = $this->attempts->runningAttempt($user)) {
             return to_route('app.attempts.show', $running)
                 ->with('error', 'Selesaikan attempt yang sedang berjalan dulu, atau menyerah.');

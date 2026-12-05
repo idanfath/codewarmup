@@ -301,3 +301,18 @@ test('a user may start a limited number of generations a day; runs that failed o
     expect(GenerationJob::count())->toBe(5);
     Queue::assertNothingPushed();
 });
+
+test('admin accounts cannot generate; they use a user account for that', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->get(route('app.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('dashboard.generationQuota', null));
+
+    $this->actingAs($admin)->from(route('app.dashboard'))
+        ->post(route('app.generations.store'), ['description' => 'Soal stack'])
+        ->assertRedirect(route('app.dashboard'))
+        ->assertSessionHas('error');
+
+    expect(GenerationJob::count())->toBe(0);
+    Queue::assertNothingPushed();
+});
