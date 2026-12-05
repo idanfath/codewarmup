@@ -8,6 +8,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 
 import { cn } from '@/lib/utils';
+import { isVisualKind } from '@/lib/visuals';
 
 function DefaultLink(props: ComponentProps<'a'> & ExtraProps) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -25,6 +26,13 @@ function DefaultLink(props: ComponentProps<'a'> & ExtraProps) {
 
 // Mermaid is large, so it only loads on pages whose text has a diagram.
 const MermaidDiagram = lazy(() => import('./mermaid-diagram'));
+// The highlighter (CodeMirror parsers) only loads where text has code.
+const CodeBlock = lazy(() => import('./code-block'));
+const VisualFigure = lazy(() =>
+    import('./visual-figure').then((module) => ({
+        default: module.VisualFigure,
+    })),
+);
 
 const components: Components = {
     h1: (props) => (
@@ -71,12 +79,30 @@ const components: Components = {
             );
         }
 
+        if (isVisualKind(language)) {
+            return (
+                <Suspense fallback={null}>
+                    <VisualFigure kind={language} source={text} />
+                </Suspense>
+            );
+        }
+
         // Fenced blocks end with a newline; inline code never does.
         if (language || text.includes('\n')) {
-            return (
-                <pre className="mt-3 overflow-x-auto rounded-md border bg-muted/40 px-3 py-2.5 font-mono text-[13px] leading-relaxed">
-                    <code {...props}>{text.replace(/\n$/, '')}</code>
+            const fallback = (
+                <pre className="mt-3 overflow-x-auto rounded-lg bg-ink px-3 py-3 font-mono text-[13px] leading-relaxed text-cream">
+                    {text.replace(/\n$/, '')}
                 </pre>
+            );
+
+            return (
+                <Suspense fallback={fallback}>
+                    <CodeBlock
+                        code={text}
+                        language={language}
+                        className="mt-3 scrollbar-subtle overflow-x-auto rounded-lg bg-ink py-3 font-mono text-[13px] leading-relaxed text-cream"
+                    />
+                </Suspense>
             );
         }
 

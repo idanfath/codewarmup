@@ -94,12 +94,13 @@ function useSmoothText(target: string, streaming: boolean): string {
 }
 
 /**
- * While a reply streams, a Mermaid block that is not closed yet would render
- * as a parse error; it is held back until its closing fence arrives.
+ * While a reply streams, a picture block (Mermaid, array, grid, bars, svg)
+ * that is not closed yet would render as an error; it is held back until its
+ * closing fence arrives.
  */
 function withoutOpenDiagram(text: string): { text: string; drawing: boolean } {
     const start = text.search(
-        /^[ \t]*```mermaid[^\n]*$(?![\s\S]*^[ \t]*```[ \t]*$)/m,
+        /^[ \t]*```(?:mermaid|array|grid|bars|svg)[^\n]*$(?![\s\S]*^[ \t]*```[ \t]*$)/m,
     );
 
     return start === -1

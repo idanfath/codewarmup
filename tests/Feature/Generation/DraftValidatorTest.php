@@ -292,8 +292,25 @@ test('mermaid diagrams are limited per text and must parse', function () {
         'editorial_md' => "Ide.\n\n{$broken}",
     ]))->feedback();
 
-    expect($feedback)->toContain('[diagrams] statement_md has 3 Mermaid diagrams; use at most 2')
-        ->and($feedback)->toContain('[diagrams] editorial_md diagram 1 does not parse as Mermaid: Parse error on line');
+    expect($feedback)->toContain('[diagrams] statement_md has 3 pictures (diagrams and visual blocks); use at most 2')
+        ->and($feedback)->toContain('[diagrams] editorial_md picture 1 (```mermaid) does not parse as Mermaid: Parse error on line');
+});
+
+test('visual blocks count as pictures and must be drawable', function () {
+    scriptRunner();
+    $array = "```array\nvalues: 3 1 4\nhighlight: 0-1 ember \"jendela\"\n```";
+    $bars = "```bars\nheights: 2 0 2\nwater: 0 2 0\n```";
+    $svg = "```svg\n<svg viewBox=\"0 0 100 40\"><rect class=\"block\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"/></svg>\n```";
+
+    expect(validateDraft(draft(['statement_md' => "Soal.\n\n{$array}\n\n{$bars}", 'editorial_md' => "Ide.\n\n{$svg}"]))->passed())->toBeTrue();
+
+    $feedback = validateDraft(draft([
+        'statement_md' => "Soal.\n\n```array\nvalues: 3 1\npointer: 5 \"i\"\n```",
+        'editorial_md' => "Ide.\n\n```svg\n<svg viewBox=\"0 0 10 10\"><rect style=\"fill:red\"/></svg>\n```",
+    ]))->feedback();
+
+    expect($feedback)->toContain('[diagrams] statement_md picture 1 (```array) cannot be drawn: index 5 is outside the array (0–1)')
+        ->and($feedback)->toContain('[diagrams] editorial_md picture 1 (```svg) cannot be drawn: attribute style is not allowed');
 });
 
 test('diagrams pass when the mermaid check cannot run', function () {

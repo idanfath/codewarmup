@@ -43,6 +43,7 @@ class DraftValidator
         private readonly CodeRunner $runner,
         private readonly Embedder $embedder,
         private readonly MermaidChecker $mermaid,
+        private readonly VisualChecker $visuals,
     ) {}
 
     /**
@@ -139,9 +140,10 @@ class DraftValidator
     }
 
     /**
-     * Step 7: at most a couple of Mermaid diagrams per text, each one valid.
-     * When the check cannot run (no Node), the diagrams are let through: the
-     * page shows a notice in place of one that fails to render.
+     * Step 7: at most a couple of pictures per text (Mermaid diagrams and
+     * ```array, ```grid, ```bars or ```svg blocks), each one valid. When a
+     * check cannot run (no Node), the pictures are let through: the page
+     * shows a notice in place of one that fails to render.
      *
      * @return list<array{step: string, message: string}>
      */
@@ -150,22 +152,37 @@ class DraftValidator
         $max = (int) config('ai.generation.max_diagrams');
         $failures = [];
         $charts = [];
+        $visuals = [];
 
         foreach (['statement_md' => $draft->statementMd, 'editorial_md' => $draft->editorialMd] as $field => $text) {
-            preg_match_all('/^[ \t]*```mermaid[ \t]*\n(.*?)^[ \t]*```[ \t]*$/ms', $text, $matches);
+            preg_match_all('/^[ \t]*```(mermaid|array|grid|bars|svg)[ \t]*\n(.*?)^[ \t]*```[ \t]*$/ms', $text, $matches, PREG_SET_ORDER);
 
-            if (count($matches[1]) > $max) {
-                $failures[] = ['step' => 'diagrams', 'message' => sprintf('%s has %d Mermaid diagrams; use at most %d, only where they really help.', $field, count($matches[1]), $max)];
+            if (count($matches) > $max) {
+                $failures[] = ['step' => 'diagrams', 'message' => sprintf('%s has %d pictures (diagrams and visual blocks); use at most %d, only where they really help.', $field, count($matches), $max)];
             }
 
-            foreach ($matches[1] as $i => $chart) {
-                $charts[] = ['where' => sprintf('%s diagram %d', $field, $i + 1), 'chart' => $chart];
+            foreach ($matches as $i => [, $kind, $source]) {
+                $where = sprintf('%s picture %d (```%s)', $field, $i + 1, $kind);
+
+                if ($kind === 'mermaid') {
+                    $charts[] = ['where' => $where, 'chart' => $source];
+                } else {
+                    $visuals[] = ['where' => $where, 'kind' => $kind, 'source' => $source];
+                }
             }
         }
 
         foreach ($this->mermaid->check(array_column($charts, 'chart')) ?? [] as $i => $error) {
             if ($error !== null) {
                 $failures[] = ['step' => 'diagrams', 'message' => "{$charts[$i]['where']} does not parse as Mermaid: {$error}"];
+            }
+        }
+
+        $blocks = array_map(fn (array $visual): array => ['kind' => $visual['kind'], 'source' => $visual['source']], $visuals);
+
+        foreach ($this->visuals->check($blocks) ?? [] as $i => $error) {
+            if ($error !== null) {
+                $failures[] = ['step' => 'diagrams', 'message' => "{$visuals[$i]['where']} cannot be drawn: {$error}"];
             }
         }
 

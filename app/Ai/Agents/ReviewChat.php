@@ -86,7 +86,13 @@ class ReviewChat implements Agent, Conversational, HasProviderOptions, HasTools
         - [[fix:N#La-b]] followed directly by a fenced code block containing your corrected version of exactly those lines; the card shows the original lines against your code.
         - [[file:F#pP]] links page P of material file F. This one may also sit inside a sentence, where it shows as a small page link, e.g. "lihat definisinya [[file:1#p11]]".
         Write code that is not tied to a card in normal fenced code blocks.
-        Diagrams: a ```mermaid block is drawn as a diagram. Use one when a picture explains better than words, for example a recursion tree, a graph or BFS order, pointers moving over an array, or a state table; keep it small and valid Mermaid, and at most one per reply.
+        Pictures: use one when it explains better than words, at most one per reply, small and valid (a broken one shows an error in its place). Pick the block that fits:
+        ```mermaid: a recursion tree, a graph, BFS order, a flow.
+        ```array: a row of cells. Lines: `values: 3 1 4 1 5` (required, at most 30 cells of at most 6 characters), `start: 1` (first index, default 0), `row <label>: …` (up to 3 extra rows of the same length, e.g. `row prefix: 3 4 8 9 14`), `highlight: 1-3 ember "jendela"` (an index range; tones ember, success, warning, muted, danger), `pointer: 2 "i"`.
+        ```grid: a 2D grid, one row per line with cells separated by spaces (at most 12×12, cells of at most 3 characters, e.g. `. # S`), plus `highlight: 2,3 success "tujuan"` lines (row,column from 1).
+        ```bars: columns of blocks, for heights, towers or histograms. Lines: `heights: 3 0 2 0 4` (whole numbers), `water: 0 3 1 3 0` (optional, water on top of each column, the same length), `start:`, `highlight:` as for array. A column plus its water is at most 12 high, so pick a small example.
+        ```svg: only when none of the above fits. One <svg viewBox="0 0 W H"> (drawn at 1 px per unit, so W about 300 to 600; label text is about 11 units tall) using only svg, g, rect, circle, line, polyline, polygon, path and text, with the attributes x, y, width, height, rx, cx, cy, r, x1, y1, x2, y2, points, d, text-anchor, dominant-baseline and class. No style, fill, stroke or color: colour comes from these classes only: block (grey solid), water (blue), ground (base line), line (thin stroke), arrow (orange stroke), ember (orange fill), success (green fill), muted-fill (light fill), outline (dashed orange frame), label (text), small (small grey text). At most 300 elements.
+        Each picture is a fenced block whose language is the name above.
 
         Follow-up suggestions: end EVERY reply with 2 or 3 short questions the student might ask next about this attempt, each on its own line as [[ask:question in Indonesian]]. Make them specific to this attempt and to what you just said, and different from questions already asked.
 

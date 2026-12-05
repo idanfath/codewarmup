@@ -1,11 +1,11 @@
 import { Link, router } from '@inertiajs/react';
 import { ChevronDown, Lightbulb, Maximize2 } from 'lucide-react';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { LanguageIcon } from '@/components/brand/language-icon';
 import { languages } from '@/components/brand/languages';
-import type { LanguageId } from '@/components/brand/languages';
 import { ScoreRing } from '@/components/brand/score-ring';
+import CodeBlock from '@/components/code-block';
 import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { highlightLines } from '@/features/editor/lib/highlight';
 import { cn } from '@/lib/utils';
 import app from '@/routes/app';
 
@@ -335,41 +334,6 @@ function SubmitList({
                 </p>
             )}
         </Card>
-    );
-}
-
-function CodeBlock({ code, language }: { code: string; language: LanguageId }) {
-    const lines = useMemo(
-        () => highlightLines(code.replace(/\n$/, ''), language),
-        [code, language],
-    );
-
-    return (
-        <pre className="overflow-x-auto rounded-lg bg-ink py-3 font-mono text-[13px] leading-relaxed text-cream">
-            <code className="table min-w-full">
-                {lines.map((tokens, i) => (
-                    <span key={i} className="table-row">
-                        <span className="table-cell w-10 pr-4 pl-3 text-right text-cream/35 select-none">
-                            {i + 1}
-                        </span>
-                        <span className="table-cell pr-4 whitespace-pre">
-                            {tokens.length === 0
-                                ? ' '
-                                : tokens.map((token, j) => (
-                                      <span
-                                          key={j}
-                                          className={
-                                              token.className || undefined
-                                          }
-                                      >
-                                          {token.text}
-                                      </span>
-                                  ))}
-                        </span>
-                    </span>
-                ))}
-            </code>
-        </pre>
     );
 }
 
