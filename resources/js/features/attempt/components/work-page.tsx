@@ -1,6 +1,15 @@
 import type { EditorView } from '@codemirror/view';
 import { router } from '@inertiajs/react';
-import { Flag, Laptop, Lightbulb, MoreVertical, Play, X } from 'lucide-react';
+import {
+    ChevronDown,
+    ChevronUp,
+    Flag,
+    Laptop,
+    Lightbulb,
+    MoreVertical,
+    Play,
+    X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -63,6 +72,25 @@ function readNoticeDismissed(): boolean {
     }
 }
 
+const PANEL_KEY = 'codewarmup:result-panel-collapsed';
+
+/** The desktop result panel can be shrunk to its tabs to give the editor room. */
+function readPanelCollapsed(): boolean {
+    try {
+        return window.localStorage.getItem(PANEL_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function writePanelCollapsed(collapsed: boolean): void {
+    try {
+        window.localStorage.setItem(PANEL_KEY, collapsed ? '1' : '0');
+    } catch {
+        // Private mode: the choice just isn't remembered.
+    }
+}
+
 /**
  * The problem page of a running attempt (SRS F-06–F-09, F-25; Figma 04 and
  * M1–M4): statement, editor, Jalankan on the samples, Submit on every test,
@@ -81,7 +109,18 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
     const [stdin, setStdin] = useState(problem.samples[0]?.input ?? '');
     const [submitting, setSubmitting] = useState(false);
     const [shown, setShown] = useState<'samples' | 'submit'>('submit');
-    const [panel, setPanel] = useState<'result' | 'own'>('result');
+    const [panel, setPanelState] = useState<'result' | 'own'>('result');
+    const [panelCollapsed, setPanelCollapsedState] =
+        useState(readPanelCollapsed);
+    const setPanelCollapsed = (collapsed: boolean) => {
+        setPanelCollapsedState(collapsed);
+        writePanelCollapsed(collapsed);
+    };
+    // Showing a tab (or a new result) always opens the panel again.
+    const setPanel = (next: 'result' | 'own') => {
+        setPanelState(next);
+        setPanelCollapsed(false);
+    };
     const [mobileTab, setMobileTab] = useState<'statement' | 'code' | 'result'>(
         'statement',
     );
@@ -319,11 +358,19 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
                         {editor}
                     </div>
 
-                    <Card className="gap-4 p-5 lg:max-h-[45%] lg:min-h-0 lg:shrink-0">
+                    <Card
+                        className={cn(
+                            'gap-4 p-5 lg:max-h-[45%] lg:min-h-0 lg:shrink-0',
+                            panelCollapsed && 'gap-0 py-3',
+                        )}
+                    >
                         <div
                             role="tablist"
                             aria-label="Hasil"
-                            className="flex gap-1 border-b"
+                            className={cn(
+                                'flex items-end gap-1',
+                                !panelCollapsed && 'border-b',
+                            )}
                         >
                             {(
                                 [
@@ -339,17 +386,54 @@ export function WorkPage({ problem, attempt, lastSubmit }: WorkPageProps) {
                                     onClick={() => setPanel(id)}
                                     className={cn(
                                         'relative -mb-px px-3 pb-2.5 text-sm font-semibold text-muted-foreground outline-none focus-visible:text-foreground',
+                                        panelCollapsed && 'pb-0',
                                         panel === id &&
+                                            !panelCollapsed &&
                                             'text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary',
                                     )}
                                 >
                                     {label}
                                 </button>
                             ))}
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setPanelCollapsed(!panelCollapsed)
+                                }
+                                aria-expanded={!panelCollapsed}
+                                title={
+                                    panelCollapsed
+                                        ? 'Tampilkan panel'
+                                        : 'Kecilkan panel'
+                                }
+                                className={cn(
+                                    'ml-auto grid size-7 place-items-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                                    !panelCollapsed && 'mb-1.5',
+                                )}
+                            >
+                                {panelCollapsed ? (
+                                    <ChevronUp
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <ChevronDown
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                                <span className="sr-only">
+                                    {panelCollapsed
+                                        ? 'Tampilkan panel hasil'
+                                        : 'Kecilkan panel hasil'}
+                                </span>
+                            </button>
                         </div>
-                        <div className="min-h-0 scrollbar-subtle overflow-y-auto">
-                            {panel === 'result' ? resultContent : ownInput}
-                        </div>
+                        {!panelCollapsed && (
+                            <div className="min-h-0 scrollbar-subtle overflow-y-auto">
+                                {panel === 'result' ? resultContent : ownInput}
+                            </div>
+                        )}
                     </Card>
                     {confirmDialog}
                 </div>
