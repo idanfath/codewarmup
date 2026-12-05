@@ -90,12 +90,12 @@ Dibuat untuk **IT Competition 2026**, subtema Pendidikan dan Literasi.
 | AI | Gemini di Vertex AI (penyusun soal, tutor, embedding), Groq Whisper, LlamaParse |
 | Code runner | Piston (self-hosted) |
 | Layanan lain | Pusher (notifikasi langsung), Resend (email), Cloudflare R2 (foto profil), Google Sign-In |
-| Database | SQLite (default) atau PostgreSQL |
+| Database | PostgreSQL (atau SQLite untuk coba cepat) |
 | Tes dan tooling | Pest, Pint, ESLint, Prettier, `tsc` |
 
 ## Menjalankan di komputer sendiri
 
-**Yang dibutuhkan:** PHP 8.5 (dengan `pdo_sqlite`, `gd`), Composer, Node 20+, pnpm, dan Docker untuk Piston.
+**Yang dibutuhkan:** PHP 8.5 (dengan `pdo_pgsql`, `gd`), PostgreSQL, Composer, Node 20+, pnpm, dan Docker untuk Piston.
 
 ```bash
 git clone https://github.com/idanfath/codewarmup.git
@@ -106,7 +106,7 @@ pnpm install
 
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
+# buat database dulu: createdb codewarmup, lalu isi DB_* di .env
 php artisan migrate --seed
 
 composer dev   # server :8000, queue worker, log, dan Vite
