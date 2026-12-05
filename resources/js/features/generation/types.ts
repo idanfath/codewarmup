@@ -43,6 +43,8 @@ export type Generation = {
     id: number;
     status: GenerationStatus;
     description: string;
+    /** Whether the AI may search the web; "Buat ulang" starts from it. */
+    webSearch: boolean;
     materials: { name: string; kind: 'pdf' | 'image' }[];
     pageCount: number;
     previousProblemCount: number;

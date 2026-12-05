@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\GenerationStatus;
 use App\Http\Requests\AnswerGenerationRequest;
+use App\Http\Requests\RetryGenerationRequest;
 use App\Http\Requests\StoreGenerationRequest;
 use App\Jobs\RunGeneration;
 use App\Models\GenerationJob;
@@ -14,7 +15,6 @@ use App\Services\Generation\GenerationPresenter;
 use App\Services\Materials\MaterialStore;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -84,12 +84,11 @@ class GenerationController extends Controller
     }
 
     /**
-     * "Generate ulang": a new job with the same description and materials.
+     * "Buat ulang": a new job with the same materials and the description
+     * and web search choice as edited on the ended generation's page.
      */
-    public function retry(Request $request, GenerationJob $generation): RedirectResponse
+    public function retry(RetryGenerationRequest $request, GenerationJob $generation): RedirectResponse
     {
-        Gate::authorize('update', $generation);
-
         if ($generation->status->isActive() || $generation->status === GenerationStatus::Succeeded) {
             return to_route('app.generations.show', $generation);
         }
@@ -100,9 +99,9 @@ class GenerationController extends Controller
 
         return $this->start(
             $request->user(),
-            $generation->description,
+            $request->description(),
             $generation->materials->map(fn (Material $material): array => [$material, $material->pivot->file_name])->all(),
-            $generation->web_search,
+            $request->webSearch(),
         );
     }
 

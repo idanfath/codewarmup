@@ -290,10 +290,10 @@ test('a generation in progress is listed in Soal Saya and on the dashboard until
         ->assertInertia(fn (Assert $page) => $page->where('activeGeneration', null));
 });
 
-test('a user may start a limited number of generations a day; runs that failed on our side are given back', function () {
+test('a user may start a limited number of generations a day; runs that failed on our side or were declined are given back', function () {
     config(['ai.generation.daily_limit' => 3]);
     $finished = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Succeeded);
-    $finished->count(2)->create();
+    $finished->count(3)->create();
     $finished->create(['created_at' => now()->subDays(2)]);
     GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['failure_reason' => 'runner_unavailable']);
     GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['failure_reason' => 'declined']);
@@ -306,7 +306,7 @@ test('a user may start a limited number of generations a day; runs that failed o
         ->assertRedirect(route('app.dashboard'))
         ->assertSessionHas('error');
 
-    expect(GenerationJob::count())->toBe(5);
+    expect(GenerationJob::count())->toBe(6);
     Queue::assertNothingPushed();
 });
 
@@ -323,4 +323,30 @@ test('admin accounts cannot generate; they use a user account for that', functio
 
     expect(GenerationJob::count())->toBe(0);
     Queue::assertNothingPushed();
+});
+
+test('buat ulang can change the description and web search; the materials stay', function () {
+    $declined = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)
+        ->create(['description' => 'Soal GUI kalkulator', 'failure_reason' => 'declined', 'web_search' => true]);
+    $declined->materials()->attach(Material::factory()->create(), ['file_name' => 'modul.pdf', 'position' => 1]);
+
+    $this->actingAs($this->user)
+        ->post(route('app.generations.retry', $declined), ['description' => '  Soal kalkulator lewat stdin  ', 'web_search' => '0'])
+        ->assertRedirect();
+
+    $retry = GenerationJob::latest('id')->first();
+    expect($retry->isNot($declined))->toBeTrue()
+        ->and($retry->description)->toBe('Soal kalkulator lewat stdin')
+        ->and($retry->web_search)->toBeFalse()
+        ->and($retry->materials->sole()->pivot->file_name)->toBe('modul.pdf');
+});
+
+test('buat ulang needs a description when there are no materials', function () {
+    $failed = GenerationJob::factory()->for($this->user)->status(GenerationStatus::Failed)->create(['description' => 'Soal graf']);
+
+    $this->actingAs($this->user)
+        ->post(route('app.generations.retry', $failed), ['description' => '   '])
+        ->assertSessionHasErrors(['description' => 'Tulis dulu soal seperti apa yang kamu mau.']);
+
+    expect(GenerationJob::count())->toBe(1);
 });

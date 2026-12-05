@@ -18,6 +18,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { WebSearchBadge } from '@/components/brand/web-search-badge';
 import { Markdown } from '@/components/markdown';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -724,25 +725,11 @@ export function ReviewChat({ attempt, submits, materials, chat }: ChatProps) {
                     </form>
                 )}
                 {!chat.closed && (
-                    <button
-                        type="button"
-                        aria-pressed={webSearch}
-                        title={
-                            webSearch
-                                ? 'AI boleh mencari di web. Klik untuk mematikan.'
-                                : 'AI tidak mencari di web. Klik untuk menyalakan.'
-                        }
-                        onClick={() => setWebSearch((on) => !on)}
-                        className={cn(
-                            '-mt-1 inline-flex items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                            webSearch
-                                ? 'border-primary/40 bg-primary/10 text-ember-text'
-                                : 'border-dashed border-border text-muted-foreground hover:text-foreground',
-                        )}
-                    >
-                        <Globe aria-hidden="true" className="size-3.5" />
-                        Cari di web
-                    </button>
+                    <WebSearchBadge
+                        on={webSearch}
+                        onChange={setWebSearch}
+                        className="-mt-1 self-start"
+                    />
                 )}
                 {error && (
                     <p className="text-xs text-destructive" role="alert">

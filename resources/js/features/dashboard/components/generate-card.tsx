@@ -1,15 +1,15 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Globe, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
 import { FileCard } from '@/components/brand/file-card';
 import { PromptBox } from '@/components/brand/prompt-box';
 import { UploadZone } from '@/components/brand/upload-zone';
+import { WebSearchBadge } from '@/components/brand/web-search-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
 import app from '@/routes/app';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { formatFileSize } from '../lib/format';
@@ -224,25 +224,7 @@ export function GenerateCard({
             ) : null}
             <div className="flex flex-wrap items-center gap-3 md:justify-end">
                 <div className="max-md:w-full md:mr-auto">
-                    <button
-                        type="button"
-                        aria-pressed={webSearch}
-                        title={
-                            webSearch
-                                ? 'AI boleh mencari di web. Klik untuk mematikan.'
-                                : 'AI tidak mencari di web. Klik untuk menyalakan.'
-                        }
-                        onClick={() => setWebSearch((on) => !on)}
-                        className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                            webSearch
-                                ? 'border-primary/40 bg-primary/10 text-ember-text'
-                                : 'border-dashed border-border text-muted-foreground hover:text-foreground',
-                        )}
-                    >
-                        <Globe aria-hidden="true" className="size-3.5" />
-                        Cari di web
-                    </button>
+                    <WebSearchBadge on={webSearch} onChange={setWebSearch} />
                 </div>
                 <Button
                     type="button"

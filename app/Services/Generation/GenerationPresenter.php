@@ -26,6 +26,7 @@ class GenerationPresenter
             'id' => $generation->id,
             'status' => $generation->status->value,
             'description' => $generation->description,
+            'webSearch' => $generation->web_search,
             'materials' => $generation->materials->map(fn (Material $material): array => [
                 'name' => $material->pivot->file_name,
                 'kind' => $material->isPdf() ? 'pdf' : 'image',

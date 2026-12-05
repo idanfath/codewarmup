@@ -88,7 +88,7 @@ class User extends Authenticatable implements MustVerifyEmail
         $used = $this->generationJobs()
             ->where('created_at', '>=', $this->localToday()->utc())
             ->where(fn ($query) => $query->whereNull('failure_reason')
-                ->orWhereNotIn('failure_reason', [GenerationService::RUNNER_UNAVAILABLE, GenerationService::ERROR]))
+                ->orWhereNotIn('failure_reason', [GenerationService::RUNNER_UNAVAILABLE, GenerationService::ERROR, GenerationService::DECLINED]))
             ->count();
 
         return max(0, (int) config('ai.generation.daily_limit') - $used);
