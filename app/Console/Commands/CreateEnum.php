@@ -45,6 +45,9 @@ class CreateEnum extends Command
         $this->info("Enum created: {$namespace}\\{$className}");
         $this->line("Path: {$filePath}");
 
+        // Keep resources/js/types/enum.generated.ts in step with the PHP enums.
+        $this->call('enum:types');
+
         return self::SUCCESS;
     }
 
@@ -153,23 +156,23 @@ class CreateEnum extends Command
             '',
             "enum {$className}: string",
             '{',
-            '  use HasValues;',
+            '    use HasValues;',
             '',
         ];
 
         foreach ($cases as $case) {
             $escapedValue = str_replace(['\\', "'"], ['\\\\', "\'"], $case['value']);
-            $lines[] = "  case {$case['name']} = '{$escapedValue}';";
+            $lines[] = "    case {$case['name']} = '{$escapedValue}';";
         }
 
         if ($cases !== []) {
             $defaultCaseName = $cases[0]['name'];
 
             $lines[] = '';
-            $lines[] = '  public static function defaultValue(): string';
-            $lines[] = '  {';
-            $lines[] = "    return self::{$defaultCaseName}->value;";
-            $lines[] = '  }';
+            $lines[] = '    public static function defaultValue(): string';
+            $lines[] = '    {';
+            $lines[] = "        return self::{$defaultCaseName}->value;";
+            $lines[] = '    }';
         }
 
         $lines[] = '}';

@@ -51,7 +51,7 @@ class MakePageCommand extends Command
             $layout = select(
                 label: 'Which layout should be used?',
                 options: array_merge(['None'], $layouts),
-                default: 'None'
+                default: in_array('AppLayout', $layouts, true) ? 'AppLayout' : 'None'
             );
         }
 
@@ -113,39 +113,28 @@ class MakePageCommand extends Command
      */
     protected function getTemplate(string $componentName, ?string $layout): string
     {
-        $imports = [
-            "import { Head } from '@inertiajs/react';",
-            "import { ReactElement, ReactNode } from 'react';",
-        ];
+        $title = Str::headline($componentName);
+        $layoutImport = $layout ? "import {$layout} from '@/layout/{$layout}';\n" : '';
+        $layoutAssign = $layout
+            ? "\n{$componentName}.layout = (page: ReactNode) => (\n    <{$layout} title=\"{$title}\">{page}</{$layout}>\n);\n"
+            : '';
+        $head = $layout ? '' : "            <Head title=\"{$title}\" />\n";
+        $headImport = $layout ? '' : "import { Head } from '@inertiajs/react';\n";
 
-        if ($layout) {
-            $imports[] = "import {$layout} from '@/layout/{$layout}';";
-        }
+        return <<<TSX
+        {$headImport}import type { ReactNode } from 'react';
 
-        $template = implode("\n", $imports)."\n\n";
+        {$layoutImport}
+        type {$componentName}Props = Record<string, never>;
 
-        $template .= "type InertiaPageWithLayout = (() => ReactElement) & {\n";
-        $template .= "  layout?: (page: ReactNode) => ReactNode;\n";
-        $template .= "};\n\n";
+        const {$componentName}: InertiaPageWithLayout<{$componentName}Props> = () => (
+            <>
+        {$head}        <h1 className="font-heading text-2xl font-bold tracking-tight">{$title}</h1>
+            </>
+        );
+        {$layoutAssign}
+        export default {$componentName};
 
-        $template .= "const {$componentName}: InertiaPageWithLayout = () => {\n";
-        $template .= "    return (\n";
-        $template .= "      <>\n";
-        $template .= "        <Head title=\"{$componentName}\" />\n";
-        $template .= "        <div className=\"p-6\">\n";
-        $template .= "            <h1 className=\"text-2xl font-bold\">{$componentName} Page</h1>\n";
-        $template .= "            <p className=\"mt-4\">Start building your page here.</p>\n";
-        $template .= "        </div>\n";
-        $template .= "      </>\n";
-        $template .= "    );\n";
-        $template .= "}\n\n";
-
-        if ($layout) {
-            $template .= "{$componentName}.layout = (page: ReactNode) => <{$layout}>{page}</{$layout}>;\n\n";
-        }
-
-        $template .= "export default {$componentName};\n";
-
-        return $template;
+        TSX;
     }
 }

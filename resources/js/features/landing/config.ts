@@ -5,7 +5,7 @@ import { legalContactEmail } from '@/features/legal/config';
  * empty links render as "segera" instead of a dead link.
  */
 export const projectLinks = {
-    github: '',
+    github: 'https://github.com/idanfath/codewarmup',
     proposal: '',
     video: '',
 };

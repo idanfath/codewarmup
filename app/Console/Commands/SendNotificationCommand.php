@@ -3,139 +3,109 @@
 namespace App\Console\Commands;
 
 use App\Enums\NotificationTargetType;
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\NotificationService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 use function Laravel\Prompts\confirm;
-use function Laravel\Prompts\info;
-use function Laravel\Prompts\search;
 use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
+/**
+ * The console twin of the admin "Kirim notifikasi" page. With --title it runs
+ * without prompts (scripts, cron); without it, it asks for each field.
+ */
+#[Signature('notification:send
+    {--title= : Title; giving it skips the prompts}
+    {--body= : Message text (required)}
+    {--to=users : users (every user account), admins, everyone, or comma-separated emails}
+    {--url= : Button link, starting with / or https://}
+    {--label=Buka : Button label}
+    {--mail : Also send it by email}')]
+#[Description('Send a notification to users, admins, everyone, or some accounts by email.')]
 class SendNotificationCommand extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'notification:send';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Send real-time interactive notifications to users';
-
-    /**
-     * Execute the console command.
-     */
-    public function handle(NotificationService $notificationService)
+    public function handle(NotificationService $notifications): int
     {
-        $target = select(
-            label: 'Pilih target notifikasi',
-            options: [
-                'everyone' => 'Semua User (Everyone)',
-                'role' => 'Berdasarkan Peran (Role)',
-                'user' => 'Satu User Spesifik (User)',
-                'users' => 'Beberapa User Spesifik (Users)',
-            ],
-            default: 'everyone'
-        );
+        $interactive = blank($this->option('title'));
 
-        $targetType = NotificationTargetType::from($target);
-        $role = null;
-        $recipientIds = null;
+        $title = $interactive ? text(label: 'Judul', required: true) : (string) $this->option('title');
+        $body = $interactive ? text(label: 'Isi pesan', required: true) : trim((string) $this->option('body'));
 
-        if ($targetType === NotificationTargetType::Role) {
-            $role = select(
-                label: 'Pilih peran',
-                options: [
-                    'user' => 'User',
-                    'admin' => 'Admin',
-                ]
-            );
-        } elseif ($targetType === NotificationTargetType::User) {
-            $userId = search(
-                label: 'Cari user berdasarkan nama atau email',
-                options: fn (string $value) => User::where('name', 'like', "%{$value}%")
-                    ->orWhere('email', 'like', "%{$value}%")
-                    ->take(10)
-                    ->pluck('email', 'id')
-                    ->all(),
-                placeholder: 'Ketik nama/email...'
-            );
-            $recipientIds = [(int) $userId];
-        } elseif ($targetType === NotificationTargetType::Users) {
-            $emailsInput = text(
-                label: 'Masukkan email-email user (pisahkan dengan koma)',
-                placeholder: 'user1@mail.com, user2@mail.com',
-                validate: function (string $value) {
-                    if (empty(trim($value))) {
-                        return 'Email tidak boleh kosong.';
-                    }
+        if ($body === '') {
+            $this->error('A message body is required (--body).');
 
-                    return null;
-                }
-            );
-
-            $emails = array_filter(array_map('trim', explode(',', $emailsInput)));
-            $recipientIds = User::whereIn('email', $emails)->pluck('id')->all();
-
-            if (empty($recipientIds)) {
-                $this->error('Tidak ada user yang cocok dengan email tersebut.');
-
-                return 1;
-            }
+            return self::FAILURE;
         }
 
-        $title = text(
-            label: 'Masukkan Judul Notifikasi',
-            placeholder: 'Info Penting!',
-            required: true
-        );
+        $to = $interactive
+            ? select(label: 'Kirim ke', options: ['users' => 'Semua pengguna', 'admins' => 'Semua admin', 'everyone' => 'Semua akun', 'emails' => 'Email tertentu'], default: 'users')
+            : (string) $this->option('to');
 
-        $body = text(
-            label: 'Masukkan Detail Pesan (Body)',
-            placeholder: 'Detail isi pesan...'
-        );
-
-        $actionUrl = text(
-            label: 'Masukkan Action URL (Opsional)',
-            placeholder: 'https://...'
-        );
-
-        $actionLabel = null;
-        if (! empty($actionUrl)) {
-            $actionLabel = text(
-                label: 'Masukkan Tombol Action Label (Opsional)',
-                placeholder: 'Buka Link',
-                default: 'Buka'
-            );
+        if ($to === 'emails') {
+            $to = text(label: 'Email penerima (pisahkan dengan koma)', required: true);
         }
 
-        $sendEmail = confirm(
-            label: 'Kirim notifikasi via email juga?',
-            default: false
-        );
+        $url = $interactive ? text(label: 'Link tombol (opsional)', placeholder: '/dashboard atau https://…') : (string) $this->option('url');
 
-        // Send notification using the service
-        $notificationService->send(
+        if ($url !== '' && ! preg_match('#^(/|https://)#', $url)) {
+            $this->error('The link must start with / (a page in the app) or https://.');
+
+            return self::FAILURE;
+        }
+
+        $label = $url === '' ? null : ($interactive ? text(label: 'Label tombol', default: 'Buka') : (string) $this->option('label'));
+        $mail = $interactive ? confirm(label: 'Kirim lewat email juga?', default: false) : (bool) $this->option('mail');
+
+        [$targetType, $role, $recipientIds] = match ($to) {
+            'users' => [NotificationTargetType::Role, UserRole::User->value, null],
+            'admins' => [NotificationTargetType::Role, UserRole::Admin->value, null],
+            'everyone' => [NotificationTargetType::Everyone, null, null],
+            default => [NotificationTargetType::Users, null, $this->recipientIds($to)],
+        };
+
+        if ($recipientIds === []) {
+            return self::FAILURE;
+        }
+
+        $notifications->send(
             title: $title,
             targetType: $targetType,
-            createdBy: null, // sent by system command
-            body: ! empty($body) ? $body : null,
+            createdBy: null,
+            body: $body,
             recipientIds: $recipientIds,
             role: $role,
-            action_url: ! empty($actionUrl) ? $actionUrl : null,
-            action_label: ! empty($actionLabel) ? $actionLabel : null,
-            sendEmail: $sendEmail
+            action_url: $url !== '' ? $url : null,
+            action_label: $label,
+            sendEmail: $mail,
         );
 
-        info('Notifikasi berhasil dikirim dan di-broadcast!');
+        $this->info('Notification sent.');
 
-        return 0;
+        return self::SUCCESS;
+    }
+
+    /**
+     * Account ids for the given emails, or an empty list (with the error
+     * printed) when one of them has no account.
+     *
+     * @return list<int>
+     */
+    private function recipientIds(string $emails): array
+    {
+        $emails = array_values(array_unique(array_filter(array_map(fn (string $email): string => mb_strtolower(trim($email)), preg_split('/[\s,;]+/', $emails) ?: []))));
+        $ids = User::query()->whereIn('email', $emails)->pluck('id', 'email');
+        $missing = array_diff($emails, $ids->keys()->all());
+
+        if ($emails === [] || $missing !== []) {
+            $this->error($emails === [] ? 'No emails given.' : 'No account for: '.implode(', ', $missing));
+
+            return [];
+        }
+
+        return $ids->values()->all();
     }
 }
