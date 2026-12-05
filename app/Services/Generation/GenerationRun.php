@@ -37,9 +37,6 @@ class GenerationRun
     /** Longest thought title shown. */
     private const TITLE_CHARS = 120;
 
-    /** Longest search query shown in the feed. */
-    private const SEARCH_QUERY_CHARS = 100;
-
     /** Most activity entries kept; the oldest drop out first. */
     public const MAX_ACTIVITY = 200;
 
@@ -162,23 +159,9 @@ class GenerationRun
         } elseif ($event instanceof ToolInputStart && $event->toolName === 'submit_problem') {
             $this->note('write', 'Menulis soal: pernyataan, solusi, test, dan hint');
         } elseif ($event instanceof ProviderToolEvent && $event->type === 'google_search' && $event->status === 'completed') {
-            $this->noteSearch($event->data['arguments']['queries'] ?? []);
+            // Gemini runs the search itself. The queries are left out: they can name the intended technique.
+            $this->note('search', 'Mencari di web');
         }
-    }
-
-    /**
-     * One line per Google search the model runs (Gemini runs it, not our
-     * code), with the queries it sent.
-     *
-     * @param  array<int, mixed>  $queries
-     */
-    private function noteSearch(array $queries): void
-    {
-        $quoted = collect($queries)
-            ->filter(fn (mixed $query): bool => is_string($query) && trim($query) !== '')
-            ->map(fn (string $query): string => '"'.mb_substr(trim($query), 0, self::SEARCH_QUERY_CHARS).'"');
-
-        $this->note('search', $quoted->isEmpty() ? 'Mencari di web' : 'Mencari di web: '.$quoted->implode(', '));
     }
 
     /**

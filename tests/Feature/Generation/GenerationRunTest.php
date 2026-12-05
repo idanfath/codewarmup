@@ -188,7 +188,7 @@ test('only the title of each streamed thought is kept, and writing the problem g
     ])->and(json_encode($activity))->not->toContain('prefix sum');
 });
 
-test('each web search the model runs gets a line with its queries; the results do not', function () {
+test('each web search the model runs gets a line, without its queries or results', function () {
     $run = new GenerationRun(GenerationJob::factory()->create());
     $search = fn (string $status, array $data): ProviderToolEvent => new ProviderToolEvent('e', 's1', 'google_search', $data, $status, time(), 'gemini');
 
@@ -196,10 +196,12 @@ test('each web search the model runs gets a line with its queries; the results d
     $run->record($search('result_received', ['type' => 'google_search_result', 'result' => []]));
     $run->record($search('completed', ['type' => 'google_search_call', 'arguments' => []]));
 
-    expect(array_map(fn (array $entry): array => [$entry['kind'], $entry['text']], $run->job->fresh()->activity))->toBe([
-        ['search', 'Mencari di web: "segment tree lazy", "range update"'],
+    $activity = $run->job->fresh()->activity;
+
+    expect(array_map(fn (array $entry): array => [$entry['kind'], $entry['text']], $activity))->toBe([
         ['search', 'Mencari di web'],
-    ]);
+        ['search', 'Mencari di web'],
+    ])->and(json_encode($activity))->not->toContain('segment tree');
 });
 
 test('a failed submission comes back to the agent, which fixes it', function () {
