@@ -12,7 +12,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Removes everything demo:seed made: the demo accounts (with their problems,
+ * Removes everything demo:seed made: the demo and judge accounts (with their problems,
  * attempts, chats and moderation copies), their AI usage rows and the demo
  * admin notifications. Real accounts are untouched.
  */
@@ -22,7 +22,10 @@ class DemoClearCommand extends Command
 {
     public function handle(DeleteAccountAction $deleteAccount): int
     {
-        $users = User::query()->where('email', 'like', '%@'.DemoSeeder::EMAIL_DOMAIN)->get();
+        $users = User::query()
+            ->where('email', 'like', '%@'.DemoSeeder::EMAIL_DOMAIN)
+            ->orWhereIn('email', [DemoSeeder::JURY_EMAIL, DemoSeeder::JURY_ADMIN_EMAIL])
+            ->get();
 
         AiUsageLog::query()->whereIn('user_id', $users->modelKeys())->delete();
         $users->each(fn (User $user) => $deleteAccount->handle($user));

@@ -29,6 +29,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -45,6 +46,10 @@ use Random\Randomizer;
 class DemoSeeder extends Seeder
 {
     public const EMAIL_DOMAIN = 'demo.codewarmup.test';
+
+    public const JURY_EMAIL = 'juri@codewarmup.zidanbox.com';
+
+    public const JURY_ADMIN_EMAIL = 'juri-admin@codewarmup.zidanbox.com';
 
     /**
      * Titles of the admin notifications this seeder sends, so demo:clear can
@@ -65,6 +70,11 @@ class DemoSeeder extends Seeder
     private Randomizer $random;
 
     private CarbonImmutable $realNow;
+
+    private ?string $demoPassword = null;
+
+    /** @var list<array{0: string, 1: string}> */
+    private array $juryCredentials = [];
 
     /** @var array<class-string<SeedProblem>, list<array<string, mixed>>> */
     private array $testCaseCache = [];
@@ -93,6 +103,9 @@ class DemoSeeder extends Seeder
                 $users[] = $this->seedPersona($persona, $realNow);
             }
 
+            $users[] = $this->seedPersona($this->jury($realNow), $realNow);
+            $users[] = $this->seedJuryAdmin($realNow);
+
             $this->seedNotifications($users, $realNow);
         } finally {
             Carbon::setTestNow();
@@ -100,6 +113,51 @@ class DemoSeeder extends Seeder
         }
 
         $this->command?->info('Seeded demo users: '.count($users));
+        $this->command?->table(['Judge account', 'Password'], $this->juryCredentials);
+    }
+
+    /**
+     * The judge's own account: tester mode, a few days of practice, one
+     * attempt still open and one problem not started yet.
+     *
+     * @return array<string, mixed>
+     */
+    private function jury(CarbonImmutable $realNow): array
+    {
+        $until = config('demo.jury_tester_until');
+
+        return ['name' => 'Juri', 'slug' => 'juri', 'email' => self::JURY_EMAIL, 'joined' => 7, 'streak' => 3, 'chat' => 2,
+            'tester' => true, 'testerUntil' => $until ? CarbonImmutable::parse($until)->endOfDay() : $realNow->addDays(30),
+            'password' => $this->juryPassword(self::JURY_EMAIL, config('demo.jury_password')),
+            'sessions' => [[6, 'pass'], [4, 'gaveup'], [2, 'pass'], [1, 'struggle'], [0, 'pass'], [0, 'unsolved'], [0, 'running']]];
+    }
+
+    private function seedJuryAdmin(CarbonImmutable $realNow): User
+    {
+        $joinedAt = $this->at($realNow, 7, 9);
+        $this->travel($joinedAt);
+
+        return User::query()->create([
+            'name' => 'Juri (Admin)',
+            'email' => self::JURY_ADMIN_EMAIL,
+            'password' => Hash::make($this->juryPassword(self::JURY_ADMIN_EMAIL, config('demo.jury_admin_password'))),
+            'role' => UserRole::Admin,
+            'email_verified_at' => $joinedAt,
+            'terms_accepted_at' => $joinedAt,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+    }
+
+    /**
+     * The configured password, "password" locally, or a fresh random one.
+     * Recorded so demo:seed can print it once.
+     */
+    private function juryPassword(string $email, ?string $configured): string
+    {
+        $password = filled($configured) ? $configured : (app()->isLocal() || app()->runningUnitTests() ? 'password' : Str::password(16, symbols: false));
+        $this->juryCredentials[] = [$email, filled($configured) ? '(from .env)' : $password];
+
+        return $password;
     }
 
     /**
@@ -170,15 +228,15 @@ class DemoSeeder extends Seeder
 
         $user = User::query()->create([
             'name' => $persona['name'],
-            'email' => $persona['slug'].'@'.self::EMAIL_DOMAIN,
+            'email' => $persona['email'] ?? $persona['slug'].'@'.self::EMAIL_DOMAIN,
             'google_id' => ($persona['google'] ?? false) ? 'demo-google-'.$persona['slug'] : null,
-            'password' => ($persona['google'] ?? false) ? null : Hash::make('password'),
+            'password' => ($persona['google'] ?? false) ? null : Hash::make($persona['password'] ?? $this->demoPassword()),
             'role' => UserRole::User,
             'email_verified_at' => ($persona['unverified'] ?? false) ? null : $joinedAt,
             'terms_accepted_at' => $joinedAt,
             'timezone' => 'Asia/Jakarta',
             'is_tester' => $persona['tester'] ?? false,
-            'tester_until' => ($persona['tester'] ?? false) ? $realNow->addDays(20) : null,
+            'tester_until' => ($persona['tester'] ?? false) ? ($persona['testerUntil'] ?? $realNow->addDays(20)) : null,
         ]);
 
         $sessions = $persona['sessions'];
@@ -708,6 +766,15 @@ class DemoSeeder extends Seeder
     /**
      * Moves the clock for the records created next, never past the real now.
      */
+    /**
+     * Demo personas only need to exist: locally they log in with
+     * "password", elsewhere with a password nobody knows.
+     */
+    private function demoPassword(): string
+    {
+        return $this->demoPassword ??= app()->isLocal() || app()->runningUnitTests() ? 'password' : Str::random(40);
+    }
+
     private function travel(CarbonImmutable $moment): void
     {
         $moment = $moment->min($this->realNow);
