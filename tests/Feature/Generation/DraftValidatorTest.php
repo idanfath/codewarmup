@@ -107,9 +107,10 @@ test('a valid draft passes with expected outputs, samples, time limit and embedd
 
     $generatorRun = collect($runner->calls)->firstWhere('code', 'GEN');
     expect($generatorRun['output_limit'])->toBe(config('ai.generation.max_input_bytes'))
-        // Reference twice on all 9 tests, brute force on the 6 small ones.
+        // Reference twice on all 9 tests, brute force on the 6 small ones, then on the 3 large ones under the time limit.
         ->and(collect($runner->calls)->filter(fn ($call) => str_starts_with($call['code'], 'REF')))->toHaveCount(18)
-        ->and(collect($runner->calls)->where('code', 'BRUTE'))->toHaveCount(6);
+        ->and(collect($runner->calls)->where('code', 'BRUTE'))->toHaveCount(9)
+        ->and(collect($runner->calls)->where('code', 'BRUTE')->last()['time_limit_ms'])->toBe(1800);
 });
 
 test('the time limit is at least one second', function () {
@@ -256,3 +257,25 @@ test('a generator over the input cap is told the cap', function () {
     expect(validateDraft(draft())->feedback())
         ->toContain('test 9: the generator printed more than the 2 MB input cap');
 });
+
+test('on an easy problem the naive brute force must pass the large tests in time', function () {
+    scriptRunner(fn (string $code, string $stdin) => $code === 'BRUTE' && $stdin === "1000 2000 3000\n"
+        ? new RunResult(RunStatus::Timeout, '', '', null, 1000, 3000)
+        : null);
+
+    expect(validateDraft(draft())->feedback())
+        ->toContain('[difficulty] test 9: this is an easy problem, so the naive brute force must pass every test within the time limit (1000 ms), but it ended with timeout');
+});
+
+test('on a medium or hard problem the naive brute force must time out on a large test', function (string $difficulty) {
+    scriptRunner();
+
+    expect(validateDraft(draft(['difficulty' => $difficulty]))->feedback())
+        ->toContain("[difficulty] the naive brute force passes every large test within the time limit (1000 ms), so the problem is not {$difficulty}");
+
+    scriptRunner(fn (string $code, string $stdin) => $code === 'BRUTE' && $stdin === "1000 2000 3000\n"
+        ? new RunResult(RunStatus::Timeout, '', '', null, 1000, 3000)
+        : null);
+
+    expect(validateDraft(draft(['difficulty' => $difficulty]))->passed())->toBeTrue();
+})->with(['medium', 'hard']);

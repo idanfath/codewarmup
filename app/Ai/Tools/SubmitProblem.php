@@ -33,7 +33,7 @@ class SubmitProblem implements Tool
     public function description(): Stringable|string
     {
         return sprintf(
-            'Submit the finished problem for validation. The reference runs on every test (twice), the brute force on the small tests, '
+            'Submit the finished problem for validation. The reference runs on every test (twice), the brute force on the small tests and then on the large ones under the time limit (it must pass them on easy, time out on at least one on medium or hard), '
             .'and the hints and similarity to the user\'s earlier problems are checked. You get either a pass (done) or every failure to fix. '
             .'You have %d submission(s) left; test with run_python first.',
             $this->run->submissionsLeft(),

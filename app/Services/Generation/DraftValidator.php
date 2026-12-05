@@ -2,6 +2,7 @@
 
 namespace App\Services\Generation;
 
+use App\Enums\Difficulty;
 use App\Enums\ProgrammingLanguage;
 use App\Models\User;
 use App\Services\Ai\Embedder;
@@ -207,6 +208,12 @@ class DraftValidator
         $failures = $this->bruteForce($draft, $inputs, $first);
 
         $slowest = max(array_map(fn (RunResult $result): int => $result->timeMs ?? 0, [...$first, ...$second]));
+        $timeLimitMs = max(1000, 3 * $slowest);
+
+        if ($failures === []) {
+            $failures = $this->difficulty($draft, $inputs, $first, $timeLimitMs);
+        }
+
         $tests = array_map(fn (int $i): array => [
             'input' => $inputs[$i],
             'expected_output' => $first[$i]->stdout,
@@ -214,7 +221,7 @@ class DraftValidator
             'is_small' => $draft->tests[$i]->small,
         ], array_keys($inputs));
 
-        return [$tests, max(1000, 3 * $slowest), $failures];
+        return [$tests, $timeLimitMs, $failures];
     }
 
     /**
@@ -313,6 +320,55 @@ class DraftValidator
         }
 
         return $failures;
+    }
+
+    /**
+     * Step 5: the limits must match the difficulty. The brute force runs on
+     * the large tests under the problem's time limit: on an easy problem the
+     * naive solution passes every one; on medium and hard it must be too slow
+     * on at least one, so the efficient idea is really needed.
+     *
+     * @param  list<string>  $inputs
+     * @param  list<RunResult>  $reference
+     * @return list<array{step: string, message: string}>
+     */
+    private function difficulty(ProblemDraft $draft, array $inputs, array $reference, int $timeLimitMs): array
+    {
+        $large = array_keys(array_filter($draft->tests, fn (DraftTest $test): bool => ! $test->small));
+        $results = $large === [] ? [] : $this->runner->runMany(
+            ProgrammingLanguage::Python,
+            $draft->bruteForceSolution,
+            array_map(fn (int $i): string => $inputs[$i], $large),
+            $timeLimitMs,
+        );
+
+        if ($draft->difficulty === Difficulty::Easy) {
+            foreach ($large as $k => $i) {
+                $result = $results[$k];
+
+                if ($result->status !== RunStatus::Ok || ! OutputMatcher::matches($reference[$i]->stdout, $result->stdout)) {
+                    return [['step' => 'difficulty', 'message' => sprintf(
+                        'test %d: this is an easy problem, so the naive brute force must pass every test within the time limit (%d ms), but it ended with %s. '
+                        .'Lower the limits in the statement and the large tests (for example N up to 1000), or make the problem medium.',
+                        $i + 1, $timeLimitMs, $result->status === RunStatus::Ok ? 'a wrong answer' : $result->status->value,
+                    )]];
+                }
+            }
+
+            return [];
+        }
+
+        foreach ($results as $result) {
+            if ($result->status === RunStatus::Timeout) {
+                return [];
+            }
+        }
+
+        return [['step' => 'difficulty', 'message' => sprintf(
+            'the naive brute force passes every large test within the time limit (%d ms), so the problem is not %s. '
+            .'Raise the limits and add large tests where it times out, or make the problem easy.',
+            $timeLimitMs, $draft->difficulty?->value,
+        )]];
     }
 
     /**

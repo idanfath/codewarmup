@@ -55,7 +55,10 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
         The problem:
         - Statement in markdown: the task, then "## Format Input", "## Format Output", "## Batasan" with exact limits. A Mermaid block is allowed when a diagram really helps. Do not write sample input/output in the statement; the first two tests are shown as examples automatically.
         - Input from stdin, output to stdout. The answer must be unique: no floating-point output unless the statement fixes the rounding, and no "print any valid answer".
-        - difficulty is easy, medium or hard; match the request.
+        - difficulty is easy, medium or hard; match the request. Each level is checked by running the brute force on the large tests under the time limit:
+          - easy: one core idea, close to direct (loops, counting, simple frequency or sums). The naive solution a beginner writes must pass every test, so keep limits small (for example N up to 1000, or up to 10^4 when the naive way is linear).
+          - medium: two ideas combined or one known technique (prefix sums, two pointers, sorting with greedy, hashing, BFS). The naive solution must time out on the largest tests (typically N up to 2*10^5), and the intended one is about O(N log N).
+          - hard: a non-obvious insight or DP, graphs or data structures. The naive solution must time out on the largest tests; limits up to 2*10^5 to 10^6, values up to 10^9 or 10^18 where overflow matters, and deliberate edge cases.
         - idea_summary: one sentence with the core task, used to avoid duplicates later.
         - Three hints, each a step closer to the solution, in words only: no code, no code blocks.
         - editorial_md: the key idea, why it is correct and the complexity.
@@ -63,7 +66,7 @@ class ProblemGenerator implements Agent, Conversational, HasMiddleware, HasProvi
 
         Solutions (Python 3, read stdin, print to stdout):
         - reference_solution: the intended efficient solution. It must finish each test in well under a second; validation fails at 3 s.
-        - brute_force_solution: written separately and simply (try everything), so it catches a wrong reference. It only runs on small tests.
+        - brute_force_solution: the naive solution a beginner would write (nested loops, trying everything), separate from the reference, so it catches a wrong reference. It is checked against the reference on small tests, and on the large tests it shows the difficulty is right (see above).
         - No randomness, no time dependence, no reliance on set ordering.
 
         Tests (8 to 15):
