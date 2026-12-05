@@ -12,25 +12,13 @@ test('user seeder is repeatable and creates deterministic verified accounts', fu
     $this->seed(UserSeeder::class);
     $this->seed(UserSeeder::class);
 
-    $emails = [
-        'admin@example.com',
-        'user@example.com',
-        'user2@example.com',
-        'dummy.user1@example.com',
-        'dummy.user2@example.com',
-        'dummy.user3@example.com',
-        'dummy.user4@example.com',
-        'dummy.user5@example.com',
-        'dummy.user6@example.com',
-    ];
+    $emails = ['admin@example.com', 'user@example.com'];
 
-    expect(User::query()->whereIn('email', $emails)->count())->toBe(9)
-        ->and(User::query()->whereIn('email', $emails)->distinct('email')->count('email'))->toBe(9);
+    expect(User::query()->whereIn('email', $emails)->count())->toBe(2);
 
     foreach ([
         'admin@example.com' => UserRole::Admin,
         'user@example.com' => UserRole::User,
-        'user2@example.com' => UserRole::User,
     ] as $email => $role) {
         $user = User::query()->where('email', $email)->firstOrFail();
 

@@ -14,13 +14,6 @@ class UserSeeder extends Seeder
         $users = [
             ['name' => 'Dewi Anggraini', 'email' => 'admin@example.com', 'role' => UserRole::Admin],
             ['name' => 'Raka Saputra', 'email' => 'user@example.com', 'role' => UserRole::User],
-            ['name' => 'Nadia Pratama', 'email' => 'user2@example.com', 'role' => UserRole::User],
-            ['name' => 'Budi Santoso', 'email' => 'dummy.user1@example.com', 'role' => UserRole::User],
-            ['name' => 'Siti Rahmawati', 'email' => 'dummy.user2@example.com', 'role' => UserRole::User],
-            ['name' => 'Dedi Kurniawan', 'email' => 'dummy.user3@example.com', 'role' => UserRole::User],
-            ['name' => 'Maya Putri', 'email' => 'dummy.user4@example.com', 'role' => UserRole::User],
-            ['name' => 'Andi Wijaya', 'email' => 'dummy.user5@example.com', 'role' => UserRole::User],
-            ['name' => 'Rina Kusuma', 'email' => 'dummy.user6@example.com', 'role' => UserRole::User],
         ];
 
         foreach ($users as $user) {

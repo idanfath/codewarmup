@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ProblemSeeder extends Seeder
 {
-    public const OWNERS = ['user@example.com', 'user2@example.com'];
+    public const OWNERS = ['user@example.com'];
 
     /**
      * @return list<SeedProblem>
