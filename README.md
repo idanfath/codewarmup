@@ -98,7 +98,7 @@ Coba langsung: **[codewarmup.zidanbox.com](https://codewarmup.zidanbox.com/)**
 
 ## Menjalankan di komputer sendiri
 
-**Yang dibutuhkan:** PHP 8.5 (dengan `pdo_pgsql`, `gd`), PostgreSQL (atau SQLite, lihat di bawah), Composer, Node 20+, pnpm, dan Docker untuk Piston.
+**Yang dibutuhkan:** PHP 8.5 (dengan `pdo_pgsql`, `gd`), PostgreSQL (atau SQLite, lihat di bawah), Composer, Node 20+, pnpm, poppler-utils (`pdftoppm` dan `pdfinfo` untuk materi PDF), dan Docker untuk Piston.
 
 ```bash
 git clone https://github.com/idanfath/codewarmup.git
