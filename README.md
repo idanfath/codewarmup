@@ -12,6 +12,8 @@ lalu AI tutor membahas tiap percobaan sampai kamu paham.
 
 Dibuat untuk **IT Competition 2026**, subtema Pendidikan dan Literasi.
 
+Coba langsung: **[codewarmup.zidanbox.com](https://codewarmup.zidanbox.com/)**
+
 [![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Inertia v3](https://img.shields.io/badge/Inertia-v3-9553E9)](https://inertiajs.com)
@@ -49,7 +51,7 @@ Dibuat untuk **IT Competition 2026**, subtema Pendidikan dan Literasi.
   <img src=".github/readme/mobile-dashboard.png" alt="Dashboard di ponsel" width="260">
   &nbsp;&nbsp;
   <img src=".github/readme/mobile-review.png" alt="Review di ponsel" width="260">
-  <br><sub>Nyaman dipakai di ponsel.</sub>
+  <br><sub>Tampilan ponsel.</sub>
 </p>
 
 ## Fitur
@@ -63,7 +65,7 @@ Dibuat untuk **IT Competition 2026**, subtema Pendidikan dan Literasi.
 
 **Mengerjakan dan menilai**
 - Kode dijalankan di [Piston](https://github.com/engineer-man/piston) milik sendiri, tanpa akses jaringan.
-- Hint berjenjang, opsi menyerah, dan skor dengan rumus tetap. Lolos atau tidaknya ditentukan test case, bukan AI.
+- Hint berjenjang, opsi menyerah, dan skor dengan rumus tetap. Lolos atau tidaknya hanya ditentukan oleh test case; AI tidak ikut menilai.
 - Streak harian sesuai zona waktu pengguna.
 
 **AI tutor**
@@ -95,7 +97,7 @@ Dibuat untuk **IT Competition 2026**, subtema Pendidikan dan Literasi.
 
 ## Menjalankan di komputer sendiri
 
-**Yang dibutuhkan:** PHP 8.5 (dengan `pdo_pgsql`, `gd`), PostgreSQL, Composer, Node 20+, pnpm, dan Docker untuk Piston.
+**Yang dibutuhkan:** PHP 8.5 (dengan `pdo_pgsql`, `gd`), PostgreSQL (atau SQLite, lihat di bawah), Composer, Node 20+, pnpm, dan Docker untuk Piston.
 
 ```bash
 git clone https://github.com/idanfath/codewarmup.git
@@ -113,6 +115,29 @@ composer dev   # server :8000, queue worker, log, dan Vite
 ```
 
 Buka http://127.0.0.1:8000. Seeder membuat akun `admin@example.com` dan `user@example.com` (password `password`) serta beberapa soal contoh.
+
+Supaya dashboard dan halaman admin langsung berisi, jalankan `php artisan demo:seed`. Perintah ini membuat 16 akun demo dengan aktivitas sebulan (soal, percobaan, review, chat, biaya AI, notifikasi), ditambah satu akun penguji dan satu akun admin untuk juri. Di lokal semua akun demo berpassword `password`. `php artisan demo:clear` menghapus semuanya lagi.
+
+<details>
+<summary><b>Coba cepat dengan SQLite</b></summary>
+
+Kalau belum ada PostgreSQL, ubah bagian database di `.env` menjadi:
+
+```dotenv
+DB_CONNECTION=sqlite
+# DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, dan DB_PASSWORD dikomentari atau dihapus
+```
+
+Lalu buat file database-nya dan jalankan migrasi:
+
+```bash
+touch database/database.sqlite
+php artisan migrate --seed
+```
+
+PHP butuh ekstensi `pdo_sqlite`. Tes otomatis juga berjalan di SQLite, tapi server produksi memakai PostgreSQL.
+
+</details>
 
 ### Kunci di `.env`
 
@@ -165,6 +190,7 @@ php artisan problems:verify-seeds
 ### Perintah berguna
 
 ```bash
+php artisan demo:seed                                  # isi data demo (demo:clear untuk menghapus)
 php artisan user:make-admin email@contoh.com          # jadikan admin (tambahkan --revoke untuk mencabut)
 php artisan notification:send --title="..." --body="..." --to=users
 php artisan enum:types                                 # sinkronkan enum PHP ke TypeScript
