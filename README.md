@@ -10,7 +10,7 @@
 AI menyusun soal dari deskripsi atau materi kuliah (PDF, foto), kodemu dinilai di sandbox,<br>
 lalu AI tutor membahas tiap percobaan sampai kamu paham.
 
-Dibuat untuk **IT Competition 2026**, subtema Pendidikan dan Literasi.
+Dibuat oleh **Deburechas** untuk **IT Competition 2026**, subtema Pendidikan dan Literasi.
 
 Coba langsung: **[codewarmup.zidanbox.com](https://codewarmup.zidanbox.com/)**
 
@@ -215,4 +215,4 @@ Semua panggilan AI di tes memakai fake, jadi tes tidak memakan kuota Gemini.
 
 ## Lisensi
 
-Proyek kompetisi. Hak cipta pada tim pembuat.
+[MIT](LICENSE) © 2026 Deburechas.
