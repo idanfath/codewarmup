@@ -65,7 +65,7 @@ Coba langsung: **[codewarmup.zidanbox.com](https://codewarmup.zidanbox.com/)**
 
 **Mengerjakan dan menilai**
 - Kode dijalankan di [Piston](https://github.com/engineer-man/piston) milik sendiri, tanpa akses jaringan.
-- Hint berjenjang, opsi menyerah, dan skor dengan rumus tetap. Lolos atau tidaknya hanya ditentukan oleh test case; AI tidak ikut menilai.
+- Hint berjenjang, opsi menyerah, dan skor dengan rumus tetap. Lolos atau tidaknya hanya ditentukan oleh test case, AI tidak ikut menilai.
 - Streak harian sesuai zona waktu pengguna.
 
 **AI tutor**
@@ -177,7 +177,7 @@ for pkg in "python 3.12.0" "gcc 10.2.0" "java 15.0.2" "node 20.11.1" "go 1.16.2"
 done
 ```
 
-Piston tidak punya autentikasi. **Jangan buka ke internet**; cukup di localhost atau jaringan lokal. Piston bawaan membatasi body request 100 KB dan memotong stdin di atas ~200 KB, jadi soal dengan input besar butuh Piston yang sudah di-patch.
+Piston tidak punya autentikasi. **Jangan buka ke internet**, cukup di localhost atau jaringan lokal. Piston bawaan membatasi body request 100 KB dan memotong stdin di atas ~200 KB, jadi soal dengan input besar butuh Piston yang sudah di-patch.
 
 Cek soal contoh terhadap Piston:
 
@@ -208,7 +208,7 @@ Semua panggilan AI di tes memakai fake, jadi tes tidak memakan kuota Gemini.
 
 ## Catatan produksi
 
-- Jalankan minimal **dua queue worker**; satu penyusunan soal yang lama bisa menahan balasan chat kalau hanya ada satu.
+- Jalankan minimal **dua queue worker**. Kalau hanya ada satu, penyusunan soal yang lama bisa menahan balasan chat.
 - Jalankan scheduler (`schedule:run` tiap menit). Halaman status admin menandai scheduler mati kalau heartbeat-nya terlambat.
 - Naikkan batas unggah PHP: `upload_max_filesize=10M`, `post_max_size=55M`.
 - Piston hanya boleh bisa dijangkau dari server aplikasi.
