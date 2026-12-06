@@ -14,6 +14,7 @@ Dibuat oleh **Deburechas** untuk **IT Competition 2026**, subtema Pendidikan dan
 
 Coba langsung: **[codewarmup.zidanbox.com](https://codewarmup.zidanbox.com/)**
 
+[![CI](https://github.com/idanfath/codewarmup/actions/workflows/ci.yml/badge.svg)](https://github.com/idanfath/codewarmup/actions/workflows/ci.yml)
 [![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Inertia v3](https://img.shields.io/badge/Inertia-v3-9553E9)](https://inertiajs.com)
